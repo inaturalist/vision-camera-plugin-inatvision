@@ -2088,7 +2088,7 @@ PODS:
     - ReactNativeDependencies
     - VisionCamera
     - Yoga
-  - VisionCameraPluginInatVision (6.0.0):
+  - VisionCameraPluginInatVision (7.0.0-alpha.0):
     - hermes-engine
     - NitroModules
     - RCTRequired
@@ -2480,7 +2480,7 @@ SPEC CHECKSUMS:
   RNWorklets: a6ebd7b1ae53f150d747986d70bfc34932d7ffb4
   VisionCamera: 1cd566ccd9734eee4f5b76ba5f73531e59c1a3e2
   VisionCameraLocation: 327fc67cbcd2958c5150711c4adf481344470513
-  VisionCameraPluginInatVision: fbdc641ef50411936efbe4528b2934fae9d52825
+  VisionCameraPluginInatVision: 1569d192ea117c3369cbe129070b054c1c6c882e
   VisionCameraWorklets: 8e708f7ea3932ed4cf0ca10605d61b952fed70ff
   Yoga: c0b3f2c7e8d3e327e450223a2414ca3fa296b9a2
 

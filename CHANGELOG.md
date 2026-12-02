@@ -19,6 +19,8 @@ for any bug fixes.
 in case of vulnerabilities.
 
 ## [Unreleased] - YYYY-MM-DD
+### Changed
+- Updated example app and dev dependencies to React Native 0.85.3
 ## [7.0.0] - 2026-09-06
 ### Added
 - Nitro hybrid frame processor for Vision Camera 5

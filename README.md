@@ -1,6 +1,6 @@
 # vision-camera-plugin-inatvision
 
-A [VisionCamera](https://github.com/mrousavy/react-native-vision-camera) Frame Processor Plugin to label images using iNaturalist's computer vision model on device.
+A [VisionCamera](https://github.com/margelo/react-native-vision-camera) Frame Processor Plugin to label images using iNaturalist's computer vision model on device.
 
 ## Installation
 
@@ -20,30 +20,33 @@ npm install
 cd ios && pod install
 ```
 
-3. Add the plugin to your `babel.config.js`:
+### Babel
+
+Add the worklets plugin to your app's `babel.config.js`:
 
 ```js
+import { inatVision } from "vision-camera-plugin-inatvision";
 module.exports = {
-  plugins: [
-    ['react-native-worklets-core/plugin'],
-
-    // ...
+  presets: ['module:@react-native/babel-preset'],
+  plugins: ['react-native-worklets/plugin'],
+};
 ```
-
-> Note: You have to restart metro-bundler for changes in the `babel.config.js` file to take effect.
 
 ## Usage
 
 ```js
-import { inatVision } from "vision-camera-plugin-inatvision";
-
 // ...
-
-const frameProcessor = useFrameProcessor((frame) => {
-  'worklet';
-  const labels = inatVision(frame);
-}, []);
+const frameOutput = useFrameOutput({
+  onFrame(frame) {
+    'worklet';
+    const labels = inatVision(frame, options);
+  }
+});
 ```
+
+## Migration
+
+See [MIGRATION.md](./MIGRATION.md) for a checklist when upgrading from 6.x to 7.0.
 
 ## Contributing
 

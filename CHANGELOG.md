@@ -19,7 +19,7 @@ for any bug fixes.
 in case of vulnerabilities.
 
 ## [Unreleased] - YYYY-MM-DD
-## [7.0.0-alpha.0] - 2026-09-06
+## [7.0.0] - 2026-09-06
 ### Added
 - Nitro hybrid frame processor for Vision Camera 5
 - `getCellLocation` helper for geomodel use with the frame processor

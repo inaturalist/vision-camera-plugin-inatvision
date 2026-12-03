@@ -59,7 +59,8 @@ env:
   HARNESS_ANDROID_DISK_SIZE: 1G
   HARNESS_ANDROID_HEAP_SIZE: 1G
   HARNESS_ANDROID_EMULATOR: ${{ github.event.inputs.emulator_name || 'Pixel_API_35' }}
-  HARNESS_ANDROID_EMULATOR_OPTIONS: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+  # The back camera renders the fixture image, used by inatvision.camera.android.harness.ts
+  HARNESS_ANDROID_EMULATOR_OPTIONS: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back imagefile:${{ github.workspace }}/example/__tests__/fixtures/fixture.jpg -camera-front none
   HARNESS_ANDROID_EMULATOR_BOOT_TIMEOUT_SECONDS: 240
   HARNESS_ANDROID_STARTUP_TIMEOUT_SECONDS: 60
   HARNESS_ANDROID_TEST_TIMEOUT_SECONDS: 600

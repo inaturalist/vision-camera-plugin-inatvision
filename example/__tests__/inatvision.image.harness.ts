@@ -6,11 +6,7 @@ import {
   modelVersion,
   taxonomyPath,
 } from '../src/modelFiles';
-import { stageFixture } from './fixture';
-
-// Taxon the CV model (small_2) predicts for fixtures/fixture.jpg on both
-// platforms: 58991, Portulaca oleracea. Update it when the model changes.
-const EXPECTED_TAXON_ID = 58991;
+import { EXPECTED_TAXON_ID, stageFixture } from './fixture';
 
 const confidenceThreshold = 70;
 

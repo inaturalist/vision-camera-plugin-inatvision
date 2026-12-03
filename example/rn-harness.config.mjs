@@ -46,6 +46,14 @@ const iosAppLaunchOptions =
     ? undefined
     : { arguments: ['-RCT_jsLocation', `localhost:${metroPort}`] };
 
+// The camera test needs CAMERA, which harness grants on Android via adb.
+// On iOS, `permissions` would start an XCTest agent that no test needs, so
+// only enable it when running the android runner.
+const runnerArgIndex = process.argv.indexOf('--harnessRunner');
+const selectedRunner =
+  runnerArgIndex === -1 ? 'ios' : process.argv[runnerArgIndex + 1];
+const permissions = selectedRunner === 'android';
+
 const isCI = process.env.CI === 'true';
 const bundleStartTimeout = isCI ? 90000 : 15000;
 const bridgeTimeout = isCI ? 120000 : 45000;
@@ -85,8 +93,7 @@ const config = {
   detectNativeCrashes: true,
   resetEnvironmentBetweenTestFiles: true,
   forwardClientLogs: true,
-  // The tests below need neither camera nor location permissions.
-  permissions: false,
+  permissions,
 };
 
 export default config;

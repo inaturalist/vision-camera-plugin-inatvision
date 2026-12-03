@@ -84,7 +84,15 @@ Defaults for the simulator and emulator are in `example/rn-harness.config.mjs` a
 - `HARNESS_ANDROID_DEVICE_MODE=physical` with `HARNESS_ANDROID_DEVICE_MANUFACTURER` / `HARNESS_ANDROID_DEVICE_MODEL`: run on a connected phone.
 - `HARNESS_METRO_PORT`: Metro port if 8081 is taken by another app's packager.
 
-The image tests use `example/__tests__/fixtures/fixture.jpg`. The same tests run in CI on every pull request (`.github/workflows/harness.yml`).
+The image tests use `example/__tests__/fixtures/fixture.jpg`.
+
+`inatvision.camera.android.harness.ts` runs the frame processor on a real camera session and only runs on Android, because the iOS Simulator has no camera. It needs the emulator to render the fixture as its back camera, so start the emulator yourself before running the tests:
+
+```sh
+emulator -avd <name> -camera-back imagefile:$PWD/example/__tests__/fixtures/fixture.jpg
+```
+
+Without this flag the emulator shows its default camera scene and the taxon assertion fails. The same tests run in CI on every pull request (`.github/workflows/harness.yml`).
 
 To edit the Objective-C or Swift files, open `example/ios/VisionCameraPluginInatVisionExample.xcworkspace` in XCode and find the source files at `Pods > Development Pods > vision-camera-plugin-inatvision`.
 

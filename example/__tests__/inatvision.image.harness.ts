@@ -8,7 +8,8 @@ import {
 } from '../src/modelFiles';
 import { EXPECTED_TAXON_ID, stageFixture } from './fixture';
 
-const confidenceThreshold = 70;
+// Default confidenceThreshold of getPredictionsForImage
+const DEFAULT_CONFIDENCE_THRESHOLD = 70;
 
 describe('getPredictionsForImage', () => {
   let fixtureUri: string;
@@ -18,20 +19,18 @@ describe('getPredictionsForImage', () => {
     fixtureUri = await stageFixture();
   });
 
-  it('returns top KPCOFGS predictions above the threshold in BEST_BRANCH mode', async () => {
+  it('returns top KPCOFGS predictions above the default threshold in the default BEST_BRANCH mode', async () => {
     const result = await InatVision.getPredictionsForImage({
       uri: fixtureUri,
       version: modelVersion,
       modelPath,
       taxonomyPath,
-      mode: InatVision.MODE.BEST_BRANCH,
-      confidenceThreshold,
     });
 
     expect(result.predictions.length).toBeGreaterThan(0);
     for (const prediction of result.predictions) {
       expect(prediction.rank_level % 10).toBe(0);
-      expect(prediction.score).toBeGreaterThan(confidenceThreshold);
+      expect(prediction.score).toBeGreaterThan(DEFAULT_CONFIDENCE_THRESHOLD);
     }
   });
 

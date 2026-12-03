@@ -233,7 +233,9 @@ export default function App(): React.JSX.Element {
           const uri = asset
             ? Platform.OS === 'ios'
               ? asset.uri
-              : asset.originalPath
+              : // originalPath is null for document-provider URIs (e.g. the
+                // Android 12 system picker), fall back to the cached file copy
+                (asset.originalPath ?? asset.uri)
             : '';
           console.log('Image URI: ', uri);
           if (uri) {

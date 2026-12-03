@@ -157,7 +157,7 @@ jobs:
   test-ios:
     name: Test iOS
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
         with:
@@ -254,12 +254,20 @@ jobs:
           xcrun simctl boot "$SIM_UDID"
           xcrun simctl bootstatus "$SIM_UDID"
           xcrun simctl install "$SIM_UDID" "${HARNESS_IOS_DERIVED_DATA_OUTPUT}/Build/Products/Debug-iphonesimulator/VisionCameraPluginInatVisionExample.app"
+          # Launch the app once before Harness, like the Android CI script, so
+          # first-launch work on the fresh simulator does not count against the tests
+          BUNDLE_ID="org.reactjs.native.example.VisionCameraPluginInatVisionExample"
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          sleep 15
+          xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
 
       - name: Run Harness tests on iOS
         working-directory: example
-        # Hard timeout like the Android script, GNU timeout is not available on macOS
-        timeout-minutes: 10
-        run: yarn test:harness:ios
+        # Hard timeout like the Android script, GNU timeout is not available on macOS.
+        # The suite takes ~30s locally but several minutes on macOS runners.
+        timeout-minutes: 20
+        # --verbose logs each test's duration
+        run: yarn test:harness:ios --verbose
 
       - name: Collect simulator logs
         if: failure()

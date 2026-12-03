@@ -36,6 +36,6 @@ export default defineConfig([
     },
   },
   {
-    ignores: ['.yarn/', 'node_modules/', 'lib/'],
+    ignores: ['.yarn/', 'node_modules/', 'lib/', '**/.harness/'],
   },
 ]);

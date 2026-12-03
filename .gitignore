@@ -88,3 +88,6 @@ android/generated
 *.tflite
 *.mlmodel
 **/ios/*.json
+
+# React Native Harness
+.harness/

@@ -1,0 +1,276 @@
+name: Harness
+
+# Runs the on-device tests in example/__tests__ with react-native-harness.
+# Mirrors react-native-vision-camera v5.2.2:
+# - Android: .github/workflows/harness-android-emulator.yml
+# - iOS: the "Build iOS" job of .github/workflows/harness-aws-device.yml,
+#   targeting the simulator instead of AWS Device Farm.
+
+# In PRs, this has the same head_ref and cancels in-progress runs.
+# On main, this has no head_ref, so it uses run_id - which is unique
+# per run, making cancel-in-progress useless and allowing parallel runs
+# for the main branch.
+concurrency:
+  group: harness-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_level:
+        description: 'Android API level for the emulator'
+        required: false
+        default: '35'
+        type: string
+      device_arch:
+        description: 'Device architecture (x86_64, arm64-v8a)'
+        required: false
+        default: 'x86_64'
+        type: choice
+        options:
+          - x86_64
+          - arm64-v8a
+      device_profile:
+        description: 'Android emulator profile'
+        required: false
+        default: 'pixel'
+        type: string
+      emulator_name:
+        description: 'Android emulator (AVD) name from rn-harness config'
+        required: false
+        default: 'Pixel_API_35'
+        type: string
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+env:
+  HARNESS_PROJECT_ROOT: example
+  # Android
+  HARNESS_ANDROID_APP_BUILD_OUTPUT: example/android/app/build/outputs/apk/debug/app-debug.apk
+  HARNESS_ANDROID_BUNDLE_ID: com.visioncameraplugininatvisionexample
+  HARNESS_ANDROID_DEVICE_MODE: emulator
+  HARNESS_ANDROID_API_LEVEL: ${{ github.event.inputs.api_level || '35' }}
+  HARNESS_ANDROID_DEVICE_ARCH: ${{ github.event.inputs.device_arch || 'x86_64' }}
+  HARNESS_ANDROID_DEVICE_PROFILE: ${{ github.event.inputs.device_profile || 'pixel' }}
+  HARNESS_ANDROID_DISK_SIZE: 1G
+  HARNESS_ANDROID_HEAP_SIZE: 1G
+  HARNESS_ANDROID_EMULATOR: ${{ github.event.inputs.emulator_name || 'Pixel_API_35' }}
+  HARNESS_ANDROID_EMULATOR_OPTIONS: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+  HARNESS_ANDROID_EMULATOR_BOOT_TIMEOUT_SECONDS: 240
+  HARNESS_ANDROID_STARTUP_TIMEOUT_SECONDS: 60
+  HARNESS_ANDROID_TEST_TIMEOUT_SECONDS: 600
+  # iOS
+  USE_CCACHE: 1
+  HARNESS_XCODE_VERSION: '26.2'
+  HARNESS_IOS_SIMULATOR: iPhone 17 Pro
+  HARNESS_IOS_SIMULATOR_VERSION: '26.2'
+  HARNESS_IOS_DERIVED_DATA_OUTPUT: example/ios/build/DerivedData
+
+jobs:
+  test-android:
+    name: Test Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '17'
+
+      - name: Restore Gradle/CMake cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            example/android/.gradle
+            example/android/app/.cxx
+            android/.cxx
+          key: ${{ runner.os }}-gradle-${{ env.HARNESS_ANDROID_DEVICE_ARCH }}-${{ hashFiles('example/android/**/*.gradle*', 'example/android/**/gradle-wrapper.properties', 'android/**/*.gradle*', 'android/CMakeLists.txt', 'yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-${{ env.HARNESS_ANDROID_DEVICE_ARCH }}-
+            ${{ runner.os }}-gradle-
+
+      - name: Download example model files
+        run: yarn add-example-model --platform android
+
+      - name: Build Android app
+        working-directory: example/android
+        run: ./gradlew assembleDebug -PreactNativeArchitectures=${{ env.HARNESS_ANDROID_DEVICE_ARCH }} --no-daemon --build-cache --console=plain
+
+      - name: Verify Android app artifact
+        run: test -f ${{ env.HARNESS_ANDROID_APP_BUILD_OUTPUT }}
+
+      - name: Enable KVM group perms
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls /dev/kvm
+
+      - name: Run Harness tests on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          working-directory: ${{ env.HARNESS_PROJECT_ROOT }}
+          api-level: ${{ env.HARNESS_ANDROID_API_LEVEL }}
+          arch: ${{ env.HARNESS_ANDROID_DEVICE_ARCH }}
+          profile: ${{ env.HARNESS_ANDROID_DEVICE_PROFILE }}
+          disk-size: ${{ env.HARNESS_ANDROID_DISK_SIZE }}
+          heap-size: ${{ env.HARNESS_ANDROID_HEAP_SIZE }}
+          force-avd-creation: true
+          avd-name: ${{ env.HARNESS_ANDROID_EMULATOR }}
+          emulator-boot-timeout: ${{ env.HARNESS_ANDROID_EMULATOR_BOOT_TIMEOUT_SECONDS }}
+          disable-animations: true
+          emulator-options: ${{ env.HARNESS_ANDROID_EMULATOR_OPTIONS }}
+          # The emulator is gone after this step, so logcat is captured here on failure
+          script: bash ./scripts/run-harness-android-ci.sh || { adb logcat -d > harness-device.log; exit 1; }
+
+      - name: Upload Harness logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: harness-android-logs
+          path: |
+            example/harness-device.log
+            example/.harness/
+          if-no-files-found: ignore
+          include-hidden-files: true
+
+      - name: Stop Gradle Daemon
+        if: always()
+        working-directory: example/android
+        run: ./gradlew --stop
+
+  test-ios:
+    name: Test iOS
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Install Ccache
+        uses: hendrikmuhs/ccache-action@v1.2.23
+        with:
+          max-size: 1.5G
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode${{ env.HARNESS_XCODE_VERSION }}-ccache-harness-ios
+          create-symlink: true
+
+      - name: Setup ccache behavior
+        run: |
+          echo "CCACHE_SLOPPINESS=clang_index_store,file_stat_matches,include_file_ctime,include_file_mtime,ivfsoverlay,pch_defines,modules,system_headers,time_macros" >> $GITHUB_ENV
+          echo "CCACHE_FILECLONE=true" >> $GITHUB_ENV
+          echo "CCACHE_DEPEND=true" >> $GITHUB_ENV
+          echo "CCACHE_INODECACHE=true" >> $GITHUB_ENV
+
+      - name: Setup Ruby (bundle)
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+          working-directory: example/
+
+      - name: Select Xcode ${{ env.HARNESS_XCODE_VERSION }}
+        run: sudo xcode-select -s "/Applications/Xcode_${{ env.HARNESS_XCODE_VERSION }}.app/Contents/Developer"
+
+      - name: Download example model files
+        run: yarn add-example-model --platform ios
+
+      - name: Restore CocoaPods cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            example/ios/Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('example/ios/Podfile.lock', 'example/package.json', 'yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Install Pods
+        working-directory: example/ios
+        env:
+          RCT_USE_PREBUILT_RNCORE: '0'
+        run: bundle exec pod install
+
+      - name: Restore DerivedData cache
+        id: cache-deriveddata-restore
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.HARNESS_IOS_DERIVED_DATA_OUTPUT }}
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode${{ env.HARNESS_XCODE_VERSION }}-dd-${{ hashFiles('yarn.lock', 'example/Gemfile.lock', 'example/ios/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-xcode${{ env.HARNESS_XCODE_VERSION }}-dd-
+
+      - name: Build iOS app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            CC=clang CPLUSPLUS=clang++ LD=clang LDPLUSPLUS=clang++ \
+            -workspace example/ios/VisionCameraPluginInatVisionExample.xcworkspace \
+            -scheme VisionCameraPluginInatVisionExample \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,name=${HARNESS_IOS_SIMULATOR},OS=${HARNESS_IOS_SIMULATOR_VERSION}" \
+            -derivedDataPath "${HARNESS_IOS_DERIVED_DATA_OUTPUT}" \
+            -showBuildTimingSummary \
+            ONLY_ACTIVE_ARCH=YES \
+            build \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO | xcbeautify --renderer github-actions
+
+      - name: Save DerivedData cache
+        if: steps.cache-deriveddata-restore.outputs.cache-hit != 'true' && success()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.HARNESS_IOS_DERIVED_DATA_OUTPUT }}
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode${{ env.HARNESS_XCODE_VERSION }}-dd-${{ hashFiles('yarn.lock', 'example/Gemfile.lock', 'example/ios/Podfile.lock') }}
+
+      - name: Boot simulator and install app
+        run: |
+          set -euo pipefail
+          RUNTIME="com.apple.CoreSimulator.SimRuntime.iOS-${HARNESS_IOS_SIMULATOR_VERSION//./-}"
+          SIM_UDID="$(xcrun simctl list devices available -j | jq -r --arg runtime "$RUNTIME" --arg name "$HARNESS_IOS_SIMULATOR" '.devices[$runtime][]? | select(.name == $name) | .udid' | head -n 1)"
+          if [[ -z "$SIM_UDID" ]]; then
+            echo "No available '${HARNESS_IOS_SIMULATOR}' simulator for ${RUNTIME}."
+            xcrun simctl list devices available
+            exit 1
+          fi
+          xcrun simctl boot "$SIM_UDID"
+          xcrun simctl bootstatus "$SIM_UDID"
+          xcrun simctl install "$SIM_UDID" "${HARNESS_IOS_DERIVED_DATA_OUTPUT}/Build/Products/Debug-iphonesimulator/VisionCameraPluginInatVisionExample.app"
+
+      - name: Run Harness tests on iOS
+        working-directory: example
+        # Hard timeout like the Android script, GNU timeout is not available on macOS
+        timeout-minutes: 10
+        run: yarn test:harness:ios
+
+      - name: Collect simulator logs
+        if: failure()
+        run: xcrun simctl spawn booted log show --last 15m --style compact > example/harness-device.log || true
+
+      - name: Upload Harness logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: harness-ios-logs
+          path: |
+            example/harness-device.log
+            example/.harness/
+          if-no-files-found: ignore
+          include-hidden-files: true

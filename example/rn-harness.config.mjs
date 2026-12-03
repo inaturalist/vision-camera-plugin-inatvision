@@ -1,0 +1,92 @@
+import {
+  androidEmulator,
+  androidPlatform,
+  physicalAndroidDevice,
+} from '@react-native-harness/platform-android';
+import {
+  applePlatform,
+  appleSimulator,
+} from '@react-native-harness/platform-apple';
+
+// Mirrors apps/simple-camera/rn-harness.config.mjs of react-native-vision-camera v5.2.2.
+// Every value can be overridden through HARNESS_* environment variables, which CI uses.
+
+const androidEmulatorName =
+  process.env.HARNESS_ANDROID_EMULATOR ?? 'Pixel_API_35';
+const androidApiLevel = Number.parseInt(
+  process.env.HARNESS_ANDROID_API_LEVEL ?? '35',
+  10,
+);
+const androidDeviceProfile =
+  process.env.HARNESS_ANDROID_DEVICE_PROFILE ?? 'pixel';
+const androidDiskSize = process.env.HARNESS_ANDROID_DISK_SIZE ?? '1G';
+const androidHeapSize = process.env.HARNESS_ANDROID_HEAP_SIZE ?? '1G';
+const androidBundleId =
+  process.env.HARNESS_ANDROID_BUNDLE_ID ??
+  'com.visioncameraplugininatvisionexample';
+const androidPhysicalManufacturer =
+  process.env.HARNESS_ANDROID_DEVICE_MANUFACTURER ?? 'Google';
+const androidPhysicalModel =
+  process.env.HARNESS_ANDROID_DEVICE_MODEL ?? 'Pixel 7';
+const androidDeviceMode =
+  process.env.HARNESS_ANDROID_DEVICE_MODE?.trim().toLowerCase() ?? 'emulator';
+
+const iosBundleId =
+  process.env.HARNESS_IOS_BUNDLE_ID ??
+  'org.reactjs.native.example.VisionCameraPluginInatVisionExample';
+const iosSimulatorName = process.env.HARNESS_IOS_SIMULATOR ?? 'iPhone 17 Pro';
+const iosSimulatorVersion = process.env.HARNESS_IOS_SIMULATOR_VERSION ?? '26.2';
+
+// Use another Metro port when 8081 is taken by a different app's packager.
+// iOS reads the packager location from the RCT_jsLocation user default,
+// which launch arguments populate.
+const metroPort = Number.parseInt(process.env.HARNESS_METRO_PORT ?? '8081', 10);
+const iosAppLaunchOptions =
+  metroPort === 8081
+    ? undefined
+    : { arguments: ['-RCT_jsLocation', `localhost:${metroPort}`] };
+
+const isCI = process.env.CI === 'true';
+const bundleStartTimeout = isCI ? 90000 : 15000;
+const bridgeTimeout = isCI ? 120000 : 45000;
+const maxAppRestarts = isCI ? 4 : 2;
+
+const androidDevice =
+  androidDeviceMode === 'physical'
+    ? physicalAndroidDevice(androidPhysicalManufacturer, androidPhysicalModel)
+    : androidEmulator(androidEmulatorName, {
+        apiLevel: androidApiLevel,
+        profile: androidDeviceProfile,
+        diskSize: androidDiskSize,
+        heapSize: androidHeapSize,
+      });
+
+const config = {
+  entryPoint: './index.js',
+  appRegistryComponentName: 'VisionCameraPluginInatVisionExample',
+  runners: [
+    androidPlatform({
+      name: 'android',
+      device: androidDevice,
+      bundleId: androidBundleId,
+    }),
+    applePlatform({
+      name: 'ios',
+      device: appleSimulator(iosSimulatorName, iosSimulatorVersion),
+      bundleId: iosBundleId,
+      appLaunchOptions: iosAppLaunchOptions,
+    }),
+  ],
+  defaultRunner: 'ios',
+  metroPort,
+  bridgeTimeout,
+  bundleStartTimeout,
+  maxAppRestarts,
+  detectNativeCrashes: true,
+  resetEnvironmentBetweenTestFiles: true,
+  forwardClientLogs: true,
+  // The tests below need neither camera nor location permissions.
+  permissions: false,
+};
+
+export default config;

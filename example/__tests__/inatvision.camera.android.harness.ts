@@ -151,6 +151,10 @@ describe('inatVision frame processor', () => {
           // predicts a butterfly (85024) while API 33 predicts 52764; with
           // 0.9 both predict EXPECTED_CAMERA_TAXON_ID.
           cropRatio: 0.9,
+          // Not the default (5): this test asserts per-frame predictions.
+          // With smoothing over stored results, one early, high-scoring
+          // frame (Passer domesticus, 13858) won all five results on CI.
+          numStoredResults: 1,
         });
         scheduleOnRN(onResult, result.predictions);
       } catch (e) {

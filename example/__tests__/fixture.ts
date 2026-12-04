@@ -1,12 +1,12 @@
 import { Image } from 'react-native';
 import { CachesDirectoryPath, downloadFile } from '@dr.pogodin/react-native-fs';
 
-// Taxon the CV model (small_2) predicts for fixtures/fixture.jpg, an iris:
-// 82816, Viola sororia. The model misidentifies the flower, but consistently:
-// the image API on iOS and Android and the frame processor with the fixture
-// as Android emulator camera all predict it. Update it when the model or the
-// fixture changes.
-export const EXPECTED_TAXON_ID = 82816;
+// Taxon the CV model (small_2) predicts for fixtures/fixture.jpg, two
+// mallards: 6930, Anas platyrhynchos. The image API on iOS and Android and
+// the frame processor with the fixture as Android emulator camera all
+// predict it with ~96% confidence. Update it when the model or the fixture
+// changes.
+export const EXPECTED_TAXON_ID = 6930;
 
 /**
  * Copies the fixture image from the Metro dev server onto the device and

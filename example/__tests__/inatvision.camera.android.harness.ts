@@ -15,7 +15,7 @@ import {
   VisionCamera,
 } from 'react-native-vision-camera';
 import { provider as workletsProvider } from 'react-native-vision-camera-worklets';
-import { scheduleOnRN } from 'react-native-worklets';
+import { createSynchronizable, scheduleOnRN } from 'react-native-worklets';
 import * as InatVision from 'vision-camera-plugin-inatvision';
 import {
   ensureModelFiles,
@@ -82,10 +82,15 @@ describe('inatVision frame processor', () => {
     const onError = (message: string) => collected.reject(new Error(message));
     const errorSub = session.addOnErrorListener(collected.reject);
 
+    // Only classify the frames the test needs. Running the model on every
+    // frame keeps the slow CI emulator so busy that the app stops responding.
+    const processedFrames = createSynchronizable(0);
     const runtime = workletsProvider.createRuntimeForThread(frameOutput.thread);
     runtime.setOnFrameCallback(frameOutput, (frame) => {
       'worklet';
       try {
+        if (processedFrames.getBlocking() >= RESULTS_TO_COLLECT) return;
+        processedFrames.setBlocking((count) => count + 1);
         const result = InatVision.inatVision(frame, {
           version: modelVersion,
           modelPath,
@@ -170,10 +175,15 @@ describe('inatVision frame processor', () => {
     const onError = (message: string) => collected.reject(new Error(message));
     const errorSub = session.addOnErrorListener(collected.reject);
 
+    // Only classify the frames the test needs. Running the model on every
+    // frame keeps the slow CI emulator so busy that the app stops responding.
+    const processedFrames = createSynchronizable(0);
     const runtime = workletsProvider.createRuntimeForThread(frameOutput.thread);
     runtime.setOnFrameCallback(frameOutput, (frame) => {
       'worklet';
       try {
+        if (processedFrames.getBlocking() >= RESULTS_TO_COLLECT) return;
+        processedFrames.setBlocking((count) => count + 1);
         const result = InatVision.inatVision(frame, {
           version: modelVersion,
           modelPath,

@@ -80,6 +80,9 @@ describe('inatVision frame processor', () => {
           version: modelVersion,
           modelPath,
           taxonomyPath,
+          confidenceThreshold: 0,
+          numStoredResults: 1,
+          cropRatio: 0.9,
         });
         scheduleOnRN(onResult, result.predictions);
       } catch (e) {
@@ -146,6 +149,9 @@ describe('inatVision frame processor', () => {
           version: modelVersion,
           modelPath,
           taxonomyPath,
+          confidenceThreshold: 0,
+          numStoredResults: 1,
+          cropRatio: 0.9,
         });
         scheduleOnRN(onResult, result.predictions);
       } catch (e) {

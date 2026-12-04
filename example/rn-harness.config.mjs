@@ -12,13 +12,13 @@ import {
 // Every value can be overridden through HARNESS_* environment variables, which CI uses.
 
 const androidEmulatorName =
-  process.env.HARNESS_ANDROID_EMULATOR ?? 'Pixel_API_35';
+  process.env.HARNESS_ANDROID_EMULATOR ?? 'Pixel_4_API_33';
 const androidApiLevel = Number.parseInt(
-  process.env.HARNESS_ANDROID_API_LEVEL ?? '35',
+  process.env.HARNESS_ANDROID_API_LEVEL ?? '33',
   10,
 );
 const androidDeviceProfile =
-  process.env.HARNESS_ANDROID_DEVICE_PROFILE ?? 'pixel';
+  process.env.HARNESS_ANDROID_DEVICE_PROFILE ?? 'pixel_4';
 const androidDiskSize = process.env.HARNESS_ANDROID_DISK_SIZE ?? '1G';
 const androidHeapSize = process.env.HARNESS_ANDROID_HEAP_SIZE ?? '1G';
 const androidBundleId =

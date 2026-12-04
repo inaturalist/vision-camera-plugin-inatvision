@@ -25,49 +25,15 @@ import { useCameraRoll } from '@react-native-camera-roll/camera-roll';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as InatVision from 'vision-camera-plugin-inatvision';
 import {
-  copyFileAssets,
-  DocumentDirectoryPath,
-  MainBundlePath,
-  readDir,
-} from '@dr.pogodin/react-native-fs';
-
-const testLocationEurope = {
-  latitude: 54.29,
-  longitude: 18.95,
-  elevation: 15,
-};
-
-const testLocationEuropeNoElevation = {
-  latitude: 54.29,
-  longitude: 18.95,
-};
-
-const testLocationAmerica = {
-  latitude: 37.87,
-  longitude: -122.25,
-  elevation: 15,
-};
-
-const modelFilenameAndroid = 'INatVision_Small_2_fact256_8bit.tflite';
-const taxonomyFilenameAndroid = 'taxonomy.csv';
-const geomodelFilenameAndroid = 'INatGeomodel_Small_2_8bit.tflite';
-const modelFilenameIOS = 'INatVision_Small_2_fact256_8bit.mlmodelc';
-const taxonomyFilenameIOS = 'taxonomy.json';
-const geomodelFilenameIOS = 'INatGeomodel_Small_2_8bit.mlmodelc';
-const modelVersion = 'small_2';
-
-const modelPath =
-  Platform.OS === 'ios'
-    ? `${MainBundlePath}/${modelFilenameIOS}`
-    : `${DocumentDirectoryPath}/${modelFilenameAndroid}`;
-const geomodelPath =
-  Platform.OS === 'ios'
-    ? `${MainBundlePath}/${geomodelFilenameIOS}`
-    : `${DocumentDirectoryPath}/${geomodelFilenameAndroid}`;
-const taxonomyPath =
-  Platform.OS === 'ios'
-    ? `${MainBundlePath}/${taxonomyFilenameIOS}`
-    : `${DocumentDirectoryPath}/${taxonomyFilenameAndroid}`;
+  ensureModelFiles,
+  geomodelPath,
+  modelPath,
+  modelVersion,
+  taxonomyPath,
+  testLocationAmerica,
+  testLocationEurope,
+  testLocationEuropeNoElevation,
+} from './modelFiles';
 
 export default function App(): React.JSX.Element {
   const { hasPermission, requestPermission } = useCameraPermission();
@@ -132,46 +98,13 @@ export default function App(): React.JSX.Element {
     };
   }, []);
 
-  const checkForModelFilesIOS = () => {
-    if (MainBundlePath === undefined) {
-      return;
-    }
-    readDir(MainBundlePath).then((files) => {
-      const hasModel = files.find((r) => r.name === modelFilenameIOS);
-      const hasTaxonomy = files.find((r) => r.name === taxonomyFilenameIOS);
-      const hasGeomodel = files.find((r) => r.name === geomodelFilenameIOS);
-      if (
-        hasModel !== undefined &&
-        hasTaxonomy !== undefined &&
-        hasGeomodel !== undefined
-      ) {
-        console.log('CV Model, and geomodel, and taxonomy assets found.');
-      } else {
-        console.log('No model asset found to copy into document directory.');
-        Alert.alert('Model file not found');
-      }
-    });
-  };
-
   useEffect(() => {
-    if (Platform.OS === 'ios') {
-      checkForModelFilesIOS();
-    } else {
-      (async () => {
-        await copyFileAssets(
-          modelFilenameAndroid,
-          `${DocumentDirectoryPath}/${modelFilenameAndroid}`,
-        );
-        await copyFileAssets(
-          taxonomyFilenameAndroid,
-          `${DocumentDirectoryPath}/${taxonomyFilenameAndroid}`,
-        );
-        await copyFileAssets(
-          geomodelFilenameAndroid,
-          `${DocumentDirectoryPath}/${geomodelFilenameAndroid}`,
-        );
-      })();
-    }
+    ensureModelFiles()
+      .then(() => console.log('CV Model, and geomodel, and taxonomy found.'))
+      .catch((error) => {
+        console.log('Model files not found', error);
+        Alert.alert('Model file not found');
+      });
   }, []);
 
   const geoModelCellLocation = InatVision.getCellLocation(

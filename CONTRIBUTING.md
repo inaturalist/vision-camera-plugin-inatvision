@@ -14,6 +14,12 @@ yarn
 
 > While it's possible to use [`npm`](https://github.com/npm/cli), the tooling is built around [`yarn`](https://classic.yarnpkg.com/), so you'll have an easier time if you use `yarn` for development.
 
+The example app needs the computer vision model files, which are not checked in. Download them with:
+
+```sh
+yarn add-example-model
+```
+
 While developing, you can run the [example app](/example/) to test your changes. Any changes you make in your library's JavaScript code will be reflected in the example app without a rebuild. If you change any native code, then you'll need to rebuild the example app.
 
 To start the packager:
@@ -52,6 +58,41 @@ Remember to add tests for your change if possible. Run the unit tests by:
 ```sh
 yarn test
 ```
+
+### On-device tests
+
+The unit tests mock the native module. To test the native code with the real models, `example/__tests__/*.harness.ts` runs inside the example app on a simulator or emulator with [react-native-harness](https://www.react-native-harness.dev). The setup mirrors the one in react-native-vision-camera, keep the harness versions in lockstep with its `apps/simple-camera` example.
+
+Harness does not build the app, so build and install a debug build first:
+
+```sh
+yarn add-example-model
+# iOS
+yarn pods && yarn example ios
+yarn example test:harness:ios
+# Android
+yarn example android
+yarn example test:harness:android
+# Only one file
+yarn example test:harness:ios --testPathPatterns=geomodel
+```
+
+Defaults for the simulator and emulator are in `example/rn-harness.config.mjs` and can be overridden with environment variables, for example:
+
+- `HARNESS_IOS_SIMULATOR` / `HARNESS_IOS_SIMULATOR_VERSION`: name and iOS version of the simulator, e.g. `"iPhone 17 Pro"` and `26.5`.
+- `HARNESS_ANDROID_EMULATOR` / `HARNESS_ANDROID_API_LEVEL`: AVD name and API level of the emulator.
+- `HARNESS_ANDROID_DEVICE_MODE=physical` with `HARNESS_ANDROID_DEVICE_MANUFACTURER` / `HARNESS_ANDROID_DEVICE_MODEL`: run on a connected phone.
+- `HARNESS_METRO_PORT`: Metro port if 8081 is taken by another app's packager.
+
+The image tests use `example/__tests__/fixtures/fixture.jpg`.
+
+`inatvision.camera.android.harness.ts` runs the frame processor on a real camera session and only runs on Android, because the iOS Simulator has no camera. It needs the emulator to render the fixture as its back camera, so start the emulator yourself before running the tests:
+
+```sh
+emulator -avd <name> -camera-back imagefile:$PWD/example/__tests__/fixtures/fixture.jpg
+```
+
+Without this flag the emulator shows its default camera scene and the taxon assertion fails. The same tests run in CI on every pull request (`.github/workflows/harness.yml`).
 
 To edit the Objective-C or Swift files, open `example/ios/VisionCameraPluginInatVisionExample.xcworkspace` in XCode and find the source files at `Pods > Development Pods > vision-camera-plugin-inatvision`.
 
@@ -111,6 +152,8 @@ The `package.json` file contains various scripts for common tasks:
 - `yarn example android`: run the example app on Android.
 - `yarn example ios`: run the example app on iOS.
 - `yarn pods`: install CocoaPods for the example app.
+- `yarn add-example-model`: download the model files for the example app (`--platform android|ios`).
+- `yarn example test:harness:ios` / `yarn example test:harness:android`: run the on-device tests.
 
 ### Sending a pull request
 

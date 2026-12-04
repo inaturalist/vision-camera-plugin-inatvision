@@ -7,7 +7,10 @@
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "start": "react-native start",
-    "pods": "pod-install --quiet"
+    "pods": "pod-install --quiet",
+    "test:harness": "react-native-harness",
+    "test:harness:android": "react-native-harness --harnessRunner android",
+    "test:harness:ios": "react-native-harness --harnessRunner ios"
   },
   "dependencies": {
     "@dr.pogodin/react-native-fs": "2.38.2",
@@ -32,6 +35,8 @@
     "@react-native-community/cli": "20.1.0",
     "@react-native-community/cli-platform-android": "20.1.0",
     "@react-native-community/cli-platform-ios": "20.1.0",
+    "@react-native-harness/platform-android": "1.4.0-rc.1",
+    "@react-native-harness/platform-apple": "1.4.0-rc.1",
     "@react-native/babel-preset": "0.85.3",
     "@react-native/eslint-config": "0.85.3",
     "@react-native/jest-preset": "0.85.3",
@@ -42,7 +47,9 @@
     "@types/react-test-renderer": "^19.1.0",
     "eslint": "^8.57.1",
     "jest": "^29.6.3",
+    "jest-cli": "30.2.0",
     "prettier": "2.8.8",
+    "react-native-harness": "1.4.0-rc.1",
     "react-test-renderer": "19.2.3",
     "typescript": "^5.8.3"
   }

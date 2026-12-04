@@ -88,3 +88,9 @@ android/generated
 *.tflite
 *.mlmodel
 **/ios/*.json
+
+# React Native Harness
+.harness/
+
+# Harness CI debugging output (example/scripts/run-harness-android-ci.sh)
+harness-artifacts/

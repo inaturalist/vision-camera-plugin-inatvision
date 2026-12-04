@@ -45,7 +45,8 @@
     "ios": "yarn example ios",
     "android": "yarn example android",
     "pods": "yarn example pods",
-    "clean": "del-cli android/build example/android/build example/android/app/build example/ios/build"
+    "clean": "del-cli android/build example/android/build example/android/app/build example/ios/build",
+    "add-example-model": "node scripts/add-example-model.js"
   },
   "workspaces": [
     "example"
@@ -85,12 +86,12 @@
     "@types/react": "^19.2.3",
     "csv-parser": "^3.2.0",
     "del-cli": "^5.1.0",
-    "download": "^8.0.0",
     "eslint": "^9.39.2",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",
     "jest": "^28.1.1",
     "nitrogen": "0.36.5",
+    "node-downloader-helper": "^2.1.10",
     "pod-install": "^0.1.0",
     "prettier": "^3.0.3",
     "react": "19.2.3",
@@ -104,7 +105,8 @@
     "react-native-vision-camera-worklets": "5.2.2",
     "react-native-worklets": "0.9.1",
     "release-it": "^17.10.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "yargs": "^17.7.2"
   },
   "peerDependencies": {
     "react": "*",

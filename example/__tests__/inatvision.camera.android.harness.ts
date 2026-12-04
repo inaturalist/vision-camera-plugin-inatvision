@@ -1,0 +1,220 @@
+import {
+  afterEach,
+  assert,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from 'react-native-harness';
+import { ExternalDirectoryPath, mkdir } from '@dr.pogodin/react-native-fs';
+import type { Image } from 'react-native-nitro-image';
+import type { CameraDevice } from 'react-native-vision-camera';
+import {
+  CommonResolutions,
+  HybridFrameConverter,
+  VisionCamera,
+} from 'react-native-vision-camera';
+import { provider as workletsProvider } from 'react-native-vision-camera-worklets';
+import { createSynchronizable, scheduleOnRN } from 'react-native-worklets';
+import * as InatVision from 'vision-camera-plugin-inatvision';
+import {
+  ensureModelFiles,
+  modelPath,
+  modelVersion,
+  taxonomyPath,
+} from '../src/modelFiles';
+import { EXPECTED_TAXON_ID } from './fixture';
+import { deferred, withTimeout } from './test-utils';
+
+// Android only: the iOS Simulator has no camera.
+// The emulator must render fixtures/fixture.jpg as its back camera, i.e. be
+// started with `-camera-back imagefile:<absolute path to fixture.jpg>`.
+
+const RESULTS_TO_COLLECT = 5;
+
+// Camera frames of the taxon test are saved here for debugging. The CI
+// workflow pulls this folder from the emulator when the tests fail.
+const FRAMES_DIR = `${ExternalDirectoryPath}/harness-camera-frames`;
+
+describe('inatVision frame processor', () => {
+  let backDevice: CameraDevice;
+
+  beforeAll(async () => {
+    await ensureModelFiles();
+    await VisionCamera.requestCameraPermission();
+    expect(VisionCamera.cameraPermissionStatus).toBe('authorized');
+    const factory = await VisionCamera.createDeviceFactory();
+    const back = factory.getDefaultCamera('back');
+    assert.exists(back, 'no back camera');
+    backDevice = back;
+  });
+
+  afterEach(() => {
+    InatVision.resetStoredResults();
+  });
+
+  it('returns top KPCOFGS predictions for camera frames', async () => {
+    const session = await VisionCamera.createCameraSession(false);
+    const frameOutput = VisionCamera.createFrameOutput({
+      targetResolution: CommonResolutions.HD_16_9,
+      pixelFormat: 'yuv',
+      enablePreviewSizedOutputBuffers: false,
+      enablePhysicalBufferRotation: true,
+      enableCameraMatrixDelivery: false,
+      allowDeferredStart: false,
+      dropFramesWhileBusy: true,
+    });
+    await session.configure([
+      {
+        input: backDevice,
+        outputs: [{ output: frameOutput, mirrorMode: 'auto' }],
+        constraints: [],
+      },
+    ]);
+
+    const results: InatVision.Prediction[][] = [];
+    const collected = deferred();
+    const onResult = (predictions: InatVision.Prediction[]) => {
+      if (results.length >= RESULTS_TO_COLLECT) return;
+      results.push(predictions);
+      if (results.length === RESULTS_TO_COLLECT) collected.resolve();
+    };
+    const onError = (message: string) => collected.reject(new Error(message));
+    const errorSub = session.addOnErrorListener(collected.reject);
+
+    // Only classify the frames the test needs. Running the model on every
+    // frame keeps the slow CI emulator so busy that the app stops responding.
+    const processedFrames = createSynchronizable(0);
+    const runtime = workletsProvider.createRuntimeForThread(frameOutput.thread);
+    runtime.setOnFrameCallback(frameOutput, (frame) => {
+      'worklet';
+      try {
+        if (processedFrames.getBlocking() >= RESULTS_TO_COLLECT) return;
+        processedFrames.setBlocking((count) => count + 1);
+        const result = InatVision.inatVision(frame, {
+          version: modelVersion,
+          modelPath,
+          taxonomyPath,
+          confidenceThreshold: 0,
+          numStoredResults: 1,
+          cropRatio: 0.9,
+        });
+        scheduleOnRN(onResult, result.predictions);
+      } catch (e) {
+        scheduleOnRN(onError, String(e));
+      } finally {
+        frame.dispose();
+      }
+    });
+
+    await session.start();
+    try {
+      await withTimeout(collected.promise, 60_000, 'collect frame results');
+    } finally {
+      runtime.setOnFrameCallback(frameOutput, undefined);
+      errorSub.remove();
+      await session.stop();
+    }
+
+    for (const predictions of results) {
+      expect(predictions.length).toBeGreaterThan(0);
+      for (const prediction of predictions) {
+        expect(prediction.rank_level % 10).toBe(0);
+      }
+    }
+  });
+
+  it('predicts the fixture taxon from the emulator camera', async () => {
+    const session = await VisionCamera.createCameraSession(false);
+    const frameOutput = VisionCamera.createFrameOutput({
+      targetResolution: CommonResolutions.HD_16_9,
+      pixelFormat: 'yuv',
+      enablePreviewSizedOutputBuffers: false,
+      enablePhysicalBufferRotation: true,
+      enableCameraMatrixDelivery: false,
+      allowDeferredStart: false,
+      dropFramesWhileBusy: true,
+    });
+    await session.configure([
+      {
+        input: backDevice,
+        outputs: [{ output: frameOutput, mirrorMode: 'auto' }],
+        constraints: [],
+      },
+    ]);
+
+    await mkdir(FRAMES_DIR);
+    const finestTaxonIds: number[] = [];
+    const frameSummaries: string[] = [];
+    const savedFrames: Promise<void>[] = [];
+    const collected = deferred();
+    const onResult = (predictions: InatVision.Prediction[], image: Image) => {
+      if (finestTaxonIds.length >= RESULTS_TO_COLLECT) {
+        image.dispose();
+        return;
+      }
+      const index = finestTaxonIds.length;
+      const byRank = [...predictions].sort(
+        (a, b) => a.rank_level - b.rank_level,
+      );
+      finestTaxonIds.push(byRank[0]?.taxon_id ?? -1);
+      const top = byRank
+        .slice(0, 3)
+        .map((p) => `${p.name} (${p.taxon_id}) ${p.score.toFixed(1)}`)
+        .join(', ');
+      frameSummaries.push(
+        `frame ${index} (${image.width}x${image.height}): ${top}`,
+      );
+      savedFrames.push(
+        image
+          .saveToFileAsync(`${FRAMES_DIR}/frame-${index}.jpg`, 'jpg', 90)
+          .finally(() => image.dispose()),
+      );
+      if (finestTaxonIds.length === RESULTS_TO_COLLECT) collected.resolve();
+    };
+    const onError = (message: string) => collected.reject(new Error(message));
+    const errorSub = session.addOnErrorListener(collected.reject);
+
+    // Only classify the frames the test needs. Running the model on every
+    // frame keeps the slow CI emulator so busy that the app stops responding.
+    const processedFrames = createSynchronizable(0);
+    const runtime = workletsProvider.createRuntimeForThread(frameOutput.thread);
+    runtime.setOnFrameCallback(frameOutput, (frame) => {
+      'worklet';
+      try {
+        if (processedFrames.getBlocking() >= RESULTS_TO_COLLECT) return;
+        processedFrames.setBlocking((count) => count + 1);
+        const result = InatVision.inatVision(frame, {
+          version: modelVersion,
+          modelPath,
+          taxonomyPath,
+          confidenceThreshold: 0,
+          numStoredResults: 1,
+          cropRatio: 0.9,
+        });
+        const image = HybridFrameConverter.convertFrameToImage(frame);
+        scheduleOnRN(onResult, result.predictions, image);
+      } catch (e) {
+        scheduleOnRN(onError, String(e));
+      } finally {
+        frame.dispose();
+      }
+    });
+
+    await session.start();
+    try {
+      await withTimeout(collected.promise, 60_000, 'collect frame results');
+    } finally {
+      runtime.setOnFrameCallback(frameOutput, undefined);
+      errorSub.remove();
+      await session.stop();
+      await Promise.allSettled(savedFrames);
+    }
+
+    const matches = finestTaxonIds.filter((id) => id === EXPECTED_TAXON_ID);
+    expect(
+      matches.length,
+      `top predictions per frame (saved to ${FRAMES_DIR}):\n${frameSummaries.join('\n')}\n`,
+    ).toBeGreaterThanOrEqual(3);
+  });
+});

@@ -17,7 +17,7 @@ import {
   modelVersion,
   taxonomyPath,
 } from '../src/modelFiles';
-import { EXPECTED_CAMERA_TAXON_ID } from './fixture';
+import { EXPECTED_TAXON_ID } from './fixture';
 import { deferred, withTimeout } from './test-utils';
 
 // Android only: the iOS Simulator has no camera.
@@ -170,9 +170,7 @@ describe('inatVision frame processor', () => {
       await session.stop();
     }
 
-    const matches = finestTaxonIds.filter(
-      (id) => id === EXPECTED_CAMERA_TAXON_ID,
-    );
+    const matches = finestTaxonIds.filter((id) => id === EXPECTED_TAXON_ID);
     expect(
       matches.length,
       `finest taxon per frame: ${finestTaxonIds.join(', ')}`,

@@ -91,3 +91,6 @@ android/generated
 
 # React Native Harness
 .harness/
+
+# Harness CI debugging output (example/scripts/run-harness-android-ci.sh)
+harness-artifacts/

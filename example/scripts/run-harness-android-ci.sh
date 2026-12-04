@@ -43,11 +43,37 @@ fi
 
 adb shell am force-stop "${BUNDLE_ID}" || true
 
+# Record the emulator screen while the tests run. screenrecord stops after
+# 180s at most, so record consecutive segments.
+(
+  for segment in 0 1 2 3; do
+    adb shell screenrecord --time-limit 180 "/sdcard/harness-screen-${segment}.mp4" || break
+  done
+) &
+recorder_pid=$!
+
 echo "Running harness tests (hard timeout: ${HARNESS_TIMEOUT_SECONDS}s)..."
 set +e
 timeout --foreground --kill-after=30s "${HARNESS_TIMEOUT_SECONDS}" yarn test:harness:android
 exit_code=$?
 set -e
+
+kill "${recorder_pid}" 2>/dev/null || true
+adb shell pkill -INT screenrecord || true
+wait "${recorder_pid}" 2>/dev/null || true
+
+if [[ "${exit_code}" -ne 0 ]]; then
+  # The emulator is gone after this script, so collect debugging output now.
+  # The workflow uploads ./harness-artifacts when the tests fail.
+  echo "Collecting screen recordings, camera frames and logcat..."
+  mkdir -p harness-artifacts
+  sleep 2 # let screenrecord finalize the mp4
+  for recording in $(adb shell ls /sdcard/ | tr -d '\r' | grep '^harness-screen-.*\.mp4$'); do
+    adb pull "/sdcard/${recording}" harness-artifacts/ || true
+  done
+  adb pull "/sdcard/Android/data/${BUNDLE_ID}/files/harness-camera-frames" harness-artifacts/ || true
+  adb logcat -d > harness-artifacts/logcat.txt || true
+fi
 
 if [[ "${exit_code}" -eq 124 ]]; then
   echo "Harness tests exceeded ${HARNESS_TIMEOUT_SECONDS}s and were aborted."

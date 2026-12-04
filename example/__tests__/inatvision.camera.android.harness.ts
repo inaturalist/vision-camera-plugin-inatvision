@@ -6,8 +6,14 @@ import {
   expect,
   it,
 } from 'react-native-harness';
+import { ExternalDirectoryPath, mkdir } from '@dr.pogodin/react-native-fs';
+import type { Image } from 'react-native-nitro-image';
 import type { CameraDevice } from 'react-native-vision-camera';
-import { CommonResolutions, VisionCamera } from 'react-native-vision-camera';
+import {
+  CommonResolutions,
+  HybridFrameConverter,
+  VisionCamera,
+} from 'react-native-vision-camera';
 import { provider as workletsProvider } from 'react-native-vision-camera-worklets';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as InatVision from 'vision-camera-plugin-inatvision';
@@ -25,6 +31,10 @@ import { deferred, withTimeout } from './test-utils';
 // started with `-camera-back imagefile:<absolute path to fixture.jpg>`.
 
 const RESULTS_TO_COLLECT = 5;
+
+// Camera frames of the taxon test are saved here for debugging. The CI
+// workflow pulls this folder from the emulator when the tests fail.
+const FRAMES_DIR = `${ExternalDirectoryPath}/harness-camera-frames`;
 
 describe('inatVision frame processor', () => {
   let backDevice: CameraDevice;
@@ -128,14 +138,33 @@ describe('inatVision frame processor', () => {
       },
     ]);
 
+    await mkdir(FRAMES_DIR);
     const finestTaxonIds: number[] = [];
+    const frameSummaries: string[] = [];
+    const savedFrames: Promise<void>[] = [];
     const collected = deferred();
-    const onResult = (predictions: InatVision.Prediction[]) => {
-      if (finestTaxonIds.length >= RESULTS_TO_COLLECT) return;
-      const finest = [...predictions].sort(
+    const onResult = (predictions: InatVision.Prediction[], image: Image) => {
+      if (finestTaxonIds.length >= RESULTS_TO_COLLECT) {
+        image.dispose();
+        return;
+      }
+      const index = finestTaxonIds.length;
+      const byRank = [...predictions].sort(
         (a, b) => a.rank_level - b.rank_level,
-      )[0];
-      finestTaxonIds.push(finest?.taxon_id ?? -1);
+      );
+      finestTaxonIds.push(byRank[0]?.taxon_id ?? -1);
+      const top = byRank
+        .slice(0, 3)
+        .map((p) => `${p.name} (${p.taxon_id}) ${p.score.toFixed(1)}`)
+        .join(', ');
+      frameSummaries.push(
+        `frame ${index} (${image.width}x${image.height}): ${top}`,
+      );
+      savedFrames.push(
+        image
+          .saveToFileAsync(`${FRAMES_DIR}/frame-${index}.jpg`, 'jpg', 90)
+          .finally(() => image.dispose()),
+      );
       if (finestTaxonIds.length === RESULTS_TO_COLLECT) collected.resolve();
     };
     const onError = (message: string) => collected.reject(new Error(message));
@@ -153,7 +182,8 @@ describe('inatVision frame processor', () => {
           numStoredResults: 1,
           cropRatio: 0.9,
         });
-        scheduleOnRN(onResult, result.predictions);
+        const image = HybridFrameConverter.convertFrameToImage(frame);
+        scheduleOnRN(onResult, result.predictions, image);
       } catch (e) {
         scheduleOnRN(onError, String(e));
       } finally {
@@ -168,12 +198,13 @@ describe('inatVision frame processor', () => {
       runtime.setOnFrameCallback(frameOutput, undefined);
       errorSub.remove();
       await session.stop();
+      await Promise.allSettled(savedFrames);
     }
 
     const matches = finestTaxonIds.filter((id) => id === EXPECTED_TAXON_ID);
     expect(
       matches.length,
-      `finest taxon per frame: ${finestTaxonIds.join(', ')}`,
+      `top predictions per frame (saved to ${FRAMES_DIR}):\n${frameSummaries.join('\n')}\n`,
     ).toBeGreaterThanOrEqual(3);
   });
 });

@@ -148,8 +148,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: harness-android-logs
+          # harness-artifacts: screen recordings, camera frames of the camera
+          # test and logcat, collected by scripts/run-harness-android-ci.sh
           path: |
             example/harness-device.log
+            example/harness-artifacts/
             example/.harness/
           if-no-files-found: ignore
           include-hidden-files: true

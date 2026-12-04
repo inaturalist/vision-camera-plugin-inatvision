@@ -146,11 +146,6 @@ describe('inatVision frame processor', () => {
           version: modelVersion,
           modelPath,
           taxonomyPath,
-          // Not the default (1.0): the emulators render the fixture
-          // differently at the frame edges. With 1.0 the API 35 CI emulator
-          // predicts a butterfly (85024) while API 33 predicts 52764; with
-          // 0.9 both predict EXPECTED_CAMERA_TAXON_ID.
-          cropRatio: 0.9,
         });
         scheduleOnRN(onResult, result.predictions);
       } catch (e) {

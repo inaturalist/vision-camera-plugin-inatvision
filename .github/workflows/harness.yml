@@ -62,6 +62,10 @@ env:
   HARNESS_ANDROID_DEVICE_PROFILE: ${{ github.event.inputs.device_profile || 'pixel_4' }}
   HARNESS_ANDROID_DISK_SIZE: 1G
   HARNESS_ANDROID_HEAP_SIZE: 1G
+  # GitHub's Linux runners have 4 vCPUs. With the default 2 emulator cores the
+  # frame processor's first model load starved the app's JS thread and Harness
+  # lost the app heartbeat in the camera test.
+  HARNESS_ANDROID_EMULATOR_CORES: 4
   HARNESS_ANDROID_EMULATOR: ${{ github.event.inputs.emulator_name || 'Pixel_4_API_33' }}
   # The back camera renders the fixture image, used by inatvision.camera.android.harness.ts
   HARNESS_ANDROID_EMULATOR_OPTIONS: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back imagefile:${{ github.workspace }}/example/__tests__/fixtures/fixture.jpg -camera-front none
@@ -135,6 +139,7 @@ jobs:
           profile: ${{ env.HARNESS_ANDROID_DEVICE_PROFILE }}
           disk-size: ${{ env.HARNESS_ANDROID_DISK_SIZE }}
           heap-size: ${{ env.HARNESS_ANDROID_HEAP_SIZE }}
+          cores: ${{ env.HARNESS_ANDROID_EMULATOR_CORES }}
           force-avd-creation: true
           avd-name: ${{ env.HARNESS_ANDROID_EMULATOR }}
           emulator-boot-timeout: ${{ env.HARNESS_ANDROID_EMULATOR_BOOT_TIMEOUT_SECONDS }}

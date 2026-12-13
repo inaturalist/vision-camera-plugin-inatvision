@@ -12175,18 +12175,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nitrogen@npm:0.36.5":
-  version: 0.36.5
-  resolution: "nitrogen@npm:0.36.5"
+"nitro-core@npm:0.37.2":
+  version: 0.37.2
+  resolution: "nitro-core@npm:0.37.2"
+  checksum: 10c0/03f5a50ed5a88777e10851de80808f8576a49443b48cbd933016a87bbc4b6d1381c98701ae0ebfc1163624e33214a760e4033c132daf931268db6f0e8c2cafd1
+  languageName: node
+  linkType: hard
+
+"nitrogen@npm:0.37.2":
+  version: 0.37.2
+  resolution: "nitrogen@npm:0.37.2"
   dependencies:
     chalk: "npm:^5.3.0"
-    react-native-nitro-modules: "npm:^0.36.5"
+    nitro-core: "npm:0.37.2"
     ts-morph: "npm:^28.0.0"
     yargs: "npm:^18.0.0"
     zod: "npm:^4.4.3"
   bin:
     nitrogen: lib/index.js
-  checksum: 10c0/c3241b92ea5e3823a5edc8107f39dafd1b7b2ddbf1842cb7f365c68dbc82c02d57d38c1c79fb39d8a81e4c0beb1f58469f3372c5543faa06dfc0c28fe73a9516
+  checksum: 10c0/cf6bbbd07ec14afd0d7fd55f9f071093962efb328a98dd9809f224c57e97a0259d624a0b6dae2116c5043c8a04f744f4fb6160ffc4e93694f630763c022fa4f9
   languageName: node
   linkType: hard
 
@@ -13250,24 +13257,29 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-nitro-image@npm:0.15.1":
-  version: 0.15.1
-  resolution: "react-native-nitro-image@npm:0.15.1"
+"react-native-nitro-image@npm:0.15.2":
+  version: 0.15.2
+  resolution: "react-native-nitro-image@npm:0.15.2"
   peerDependencies:
     react: "*"
     react-native: "*"
     react-native-nitro-modules: "*"
-  checksum: 10c0/c8599543167ce1f53c838c2ec4a38923b617945d6dbea9717383a21688fa30d409f91a03a4d2645efa2fcd3523a4f06bdc97484507e99ebf10ac7236da55d735
+  peerDependenciesMeta:
+    react-native-nitro-modules:
+      optional: true
+  checksum: 10c0/25ac98e5bdbdaf05bfdab704e7098e54541b053e6022b03f1d3053297f84e13b876006fc4d600223fb82b322b271f74ba42fff1234dc6474b35bf244326eab0c
   languageName: node
   linkType: hard
 
-"react-native-nitro-modules@npm:0.36.5, react-native-nitro-modules@npm:^0.36.5":
-  version: 0.36.5
-  resolution: "react-native-nitro-modules@npm:0.36.5"
+"react-native-nitro-modules@npm:0.37.2":
+  version: 0.37.2
+  resolution: "react-native-nitro-modules@npm:0.37.2"
+  dependencies:
+    nitro-core: "npm:0.37.2"
   peerDependencies:
     react: "*"
     react-native: "*"
-  checksum: 10c0/c7b2133f924967b68c0f0f678b5a5dce1a784a7e22f57ebf203ef5803a5c9c745b6d4dda8c9bcedd13f7c5ca53a8707784e98572a2ca8a864fe0b905163a34b5
+  checksum: 10c0/226396e7e355e4c1962b8f8742eea9efd6f04bc322b264b7d6133757c16a59d431005610ca2f4dd2e7ef125cc5e05e5c3be042a1bb0d5846b995f77af6647541
   languageName: node
   linkType: hard
 
@@ -13292,40 +13304,49 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-vision-camera-location@npm:5.2.2":
-  version: 5.2.2
-  resolution: "react-native-vision-camera-location@npm:5.2.2"
+"react-native-vision-camera-location@npm:5.2.5":
+  version: 5.2.5
+  resolution: "react-native-vision-camera-location@npm:5.2.5"
   peerDependencies:
     react: "*"
     react-native: "*"
-    react-native-nitro-modules: "*"
+    react-native-nitro-modules: ">=0.37.2"
     react-native-vision-camera: "*"
-  checksum: 10c0/c9e5bb3ef3157bde60bcd1611895442837615cafb8ce841a49f411b9ece822935141bc6de7bde174dde098c92904588abb850a4d0dc829e8da858f593d207a18
+  peerDependenciesMeta:
+    react-native-nitro-modules:
+      optional: true
+  checksum: 10c0/b97477e73ffb64a80cc369eab051617178a941191338f8f408b74982a096a473598e62345d29ea719b48d58fca5c0e84d80235dbbf47580c2acac948d3ab5d4f
   languageName: node
   linkType: hard
 
-"react-native-vision-camera-worklets@npm:5.2.2":
-  version: 5.2.2
-  resolution: "react-native-vision-camera-worklets@npm:5.2.2"
+"react-native-vision-camera-worklets@npm:5.2.5":
+  version: 5.2.5
+  resolution: "react-native-vision-camera-worklets@npm:5.2.5"
   peerDependencies:
     react: "*"
     react-native: "*"
-    react-native-nitro-modules: "*"
+    react-native-nitro-modules: ">=0.37.2"
     react-native-vision-camera: "*"
     react-native-worklets: "*"
-  checksum: 10c0/fa78767867f7d2392a7992884e7990232d6404202bc3b66dc50e112e6e11f76d805f0be1b7d327ea3fba1470fdd2e3371b1a576a31f9820ef5f58dda6341e296
+  peerDependenciesMeta:
+    react-native-nitro-modules:
+      optional: true
+  checksum: 10c0/d8daacf44220295c3370694101813b46a2e8e5a8e2e4063992f40f03d2db42ca61df4bb1458f5c992447bac244930a8f2039786f25d4f5af75e46fdea925fd77
   languageName: node
   linkType: hard
 
-"react-native-vision-camera@npm:5.2.2":
-  version: 5.2.2
-  resolution: "react-native-vision-camera@npm:5.2.2"
+"react-native-vision-camera@npm:5.2.5":
+  version: 5.2.5
+  resolution: "react-native-vision-camera@npm:5.2.5"
   peerDependencies:
     react: "*"
     react-native: "*"
     react-native-nitro-image: "*"
-    react-native-nitro-modules: "*"
-  checksum: 10c0/acbdac2b54ac4f917dc7ada94455be3ff92a99c5799e6fd0043539e89cdabaed41d0f76913a26987d43fbb36b4d25f702de8d33dc6beadf025fdcf58c8e434c4
+    react-native-nitro-modules: ">=0.37.2"
+  peerDependenciesMeta:
+    react-native-nitro-modules:
+      optional: true
+  checksum: 10c0/b8ac7453b461633184f49dae421b951f39e0d2624f2ae252e2d27f12a08eb47ff36291e49858c1aed198d6741de0c798837bbba5ccb224c994bead0250a18545
   languageName: node
   linkType: hard
 
@@ -15312,12 +15333,12 @@ __metadata:
     react-native: "npm:0.85.3"
     react-native-harness: "npm:1.4.0-rc.1"
     react-native-image-picker: "npm:8.2.1"
-    react-native-nitro-image: "npm:0.15.1"
-    react-native-nitro-modules: "npm:0.36.5"
+    react-native-nitro-image: "npm:0.15.2"
+    react-native-nitro-modules: "npm:0.37.2"
     react-native-safe-area-context: "npm:5.8.0"
-    react-native-vision-camera: "npm:5.2.2"
-    react-native-vision-camera-location: "npm:5.2.2"
-    react-native-vision-camera-worklets: "npm:5.2.2"
+    react-native-vision-camera: "npm:5.2.5"
+    react-native-vision-camera-location: "npm:5.2.5"
+    react-native-vision-camera-worklets: "npm:5.2.5"
     react-native-worklets: "npm:0.9.1"
     react-test-renderer: "npm:19.2.3"
     typescript: "npm:^5.8.3"
@@ -15345,7 +15366,7 @@ __metadata:
     eslint-plugin-prettier: "npm:^5.5.4"
     h3-js: "npm:^4.4.0"
     jest: "npm:^28.1.1"
-    nitrogen: "npm:0.36.5"
+    nitrogen: "npm:0.37.2"
     node-downloader-helper: "npm:^2.1.10"
     pod-install: "npm:^0.1.0"
     prettier: "npm:^3.0.3"
@@ -15353,11 +15374,11 @@ __metadata:
     react-native: "npm:0.85.3"
     react-native-builder-bob: "npm:^0.40.17"
     react-native-monorepo-config: "npm:^0.3.1"
-    react-native-nitro-image: "npm:0.15.1"
-    react-native-nitro-modules: "npm:0.36.5"
-    react-native-vision-camera: "npm:5.2.2"
-    react-native-vision-camera-location: "npm:5.2.2"
-    react-native-vision-camera-worklets: "npm:5.2.2"
+    react-native-nitro-image: "npm:0.15.2"
+    react-native-nitro-modules: "npm:0.37.2"
+    react-native-vision-camera: "npm:5.2.5"
+    react-native-vision-camera-location: "npm:5.2.5"
+    react-native-vision-camera-worklets: "npm:5.2.5"
     react-native-worklets: "npm:0.9.1"
     release-it: "npm:^17.10.0"
     typescript: "npm:^5.9.3"
@@ -15365,8 +15386,8 @@ __metadata:
   peerDependencies:
     react: "*"
     react-native: ">=0.73.0"
-    react-native-nitro-modules: "*"
-    react-native-vision-camera: ">=5.0.0 <5.2.3"
+    react-native-nitro-modules: ">=0.37.2"
+    react-native-vision-camera: ">=5.2.5 <5.2.6"
     react-native-worklets: "*"
   peerDependenciesMeta:
     react-native-nitro-modules:

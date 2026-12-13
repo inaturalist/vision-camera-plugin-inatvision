@@ -1,18 +1,18 @@
 # Migrating from 6.x to 7.0
 
-Version 7.0 is currently in alpha on the `version-7` branch. Install it with:
+Version 7.0.0 is released. The peer ranges below match this branch (`version-7.1`). Install it with:
 
 ```json
-"vision-camera-plugin-inatvision": "github:inaturalist/vision-camera-plugin-inatvision#version-7"
+"vision-camera-plugin-inatvision": "github:inaturalist/vision-camera-plugin-inatvision#version-7.1"
 ```
 
 ## Peer dependency changes
 
-| Package | 6.x | 7.0 |
+| Package | 6.x | 7.x |
 |---------|-----|-----|
-| `react-native-vision-camera` | `>=4.1.0` | `>=5.0.0 <5.2.3` |
+| `react-native-vision-camera` | `>=4.1.0` | `>=5.2.5 <5.2.6` |
 | Worklets | `react-native-worklets-core` | `react-native-worklets` |
-| Nitro | — | `react-native-nitro-modules` (required for frames) |
+| Nitro | — | `react-native-nitro-modules >=0.37.2` (required for frames) |
 | Node.js | `>=20` | `>=22.11.0` |
 
 Also install `react-native-vision-camera-worklets` alongside Vision Camera 5.

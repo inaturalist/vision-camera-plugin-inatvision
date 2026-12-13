@@ -8,7 +8,7 @@ import {
   appleSimulator,
 } from '@react-native-harness/platform-apple';
 
-// Mirrors apps/simple-camera/rn-harness.config.mjs of react-native-vision-camera v5.2.2.
+// Mirrors apps/simple-camera/rn-harness.config.mjs of react-native-vision-camera v5.2.3.
 // Every value can be overridden through HARNESS_* environment variables, which CI uses.
 
 const androidEmulatorName =

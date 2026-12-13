@@ -1,7 +1,7 @@
 name: Harness
 
 # Runs the on-device tests in example/__tests__ with react-native-harness.
-# Mirrors react-native-vision-camera v5.2.2:
+# Mirrors react-native-vision-camera v5.2.5:
 # - Android: .github/workflows/harness-android-emulator.yml
 # - iOS: the "Build iOS" job of .github/workflows/harness-aws-device.yml,
 #   targeting the simulator instead of AWS Device Farm.

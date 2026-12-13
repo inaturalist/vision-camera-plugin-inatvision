@@ -148,6 +148,30 @@ describe('getPredictionsForImage', () => {
     });
   }
 
+  // `uri` accepts a `file://` URL or a bare filesystem path. iOS used to
+  // reject bare paths with "invalid_image" (#101).
+  const uriCases = [
+    { label: 'a file:// URL', toUri: (fileUri: string) => fileUri },
+    {
+      label: 'a bare filesystem path',
+      toUri: (fileUri: string) => fileUri.replace(/^file:\/\//, ''),
+    },
+  ];
+
+  for (const { label, toUri } of uriCases) {
+    it(`accepts ${label} as uri`, async () => {
+      const result = await InatVision.getPredictionsForImage({
+        uri: toUri(fixtureUri),
+        version: modelVersion,
+        modelPath,
+        taxonomyPath,
+        mode: InatVision.MODE.COMMON_ANCESTOR,
+      });
+
+      expect(result.predictions[0]?.taxon_id).toBe(EXPECTED_TAXON_ID);
+    });
+  }
+
   it('rejects when the image does not exist', async () => {
     await expect(
       InatVision.getPredictionsForImage({

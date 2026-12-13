@@ -21,8 +21,9 @@ in case of vulnerabilities.
 ## [Unreleased] - YYYY-MM-DD
 ### Changed
 - Updated example app and dev dependencies to React Native 0.85.3
-- Breaking: Requires react-native-vision-camera >= 5.2.3 and react-native-nitro-modules 0.37. Updated to VisionCamera 5.2.3, Nitro 0.37.0 and NitroImage 0.15.2
-- Updated Android CameraX dependency to 1.7.0-alpha03, matching VisionCamera 5.2.3
+- Breaking: Requires react-native-vision-camera >= 5.2.5 and react-native-nitro-modules >= 0.37.2. Updated to VisionCamera 5.2.5, Nitro 0.37.2 and NitroImage 0.15.2
+- Regenerated Nitro specs with nitrogen 0.37.2, needed for Kotlin 2.4
+- Updated Android CameraX dependency to 1.7.0-rc02, matching VisionCamera 5.2.5
 ## [7.0.0] - 2026-09-06
 ### Added
 - Nitro hybrid frame processor for Vision Camera 5

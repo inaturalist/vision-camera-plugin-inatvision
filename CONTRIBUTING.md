@@ -155,29 +155,6 @@ The `package.json` file contains various scripts for common tasks:
 - `yarn add-example-model`: download the model files for the example app (`--platform android|ios`).
 - `yarn example test:harness:ios` / `yarn example test:harness:android`: run the on-device tests.
 
-### Scaffolding
-
-The project scaffolding (root tooling configs and devDependencies, Yarn and Node versions, the example app's React Native template files) follows [`@dr.pogodin/react-native-fs`](https://github.com/birdofpreyru/react-native-fs), which resets its scaffolding with `create-react-native-library` for each React Native version.
-
-Currently synced to: **react-native-fs `bca99db`** (v2.38.2, React Native 0.85).
-
-When upgrading React Native, find the react-native-fs release for the new version and port the scaffolding changes since the commit above, then update it here:
-
-```sh
-git clone https://github.com/birdofpreyru/react-native-fs.git && cd react-native-fs
-git log --oneline bca99db..<target>
-git diff bca99db..<target> -- . ':!src' ':!ios' ':!android/src' ':!windows' \
-  ':!example/src' ':!yarn.lock' ':!*/*/Podfile.lock' ':!.yarn/releases' ':!.README' ':!CHANGELOG.md'
-```
-
-Deliberate differences from react-native-fs:
-
-- Nitro module (nitrogen, `nitro.json`, podspec) instead of a TurboModule.
-- VisionCamera, Nitro, worklets and the on-device test harness follow the [VisionCamera](https://github.com/mrousavy/react-native-vision-camera) tag of the installed version instead.
-- CI runs on GitHub Actions instead of CircleCI. No Windows target, no pre-commit hooks.
-- `.prettierrc.js` has no `arrowParens: 'avoid'`.
-- The example app keeps its own devDependency list (only versions are aligned), plus Jest unit tests and release-it at the root.
-
 ### Sending a pull request
 
 > **Working on your first pull request?** You can learn how from this _free_ series: [How to Contribute to an Open Source Project on GitHub](https://app.egghead.io/playlists/how-to-contribute-to-an-open-source-project-on-github).

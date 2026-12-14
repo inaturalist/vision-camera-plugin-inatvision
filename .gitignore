@@ -87,7 +87,7 @@ android/generated
 **/assets/**/*.csv
 *.tflite
 *.mlmodel
-**/ios/*.json
+**/ios/*.csv
 
 # React Native Harness
 .harness/

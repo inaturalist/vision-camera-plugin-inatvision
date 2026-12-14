@@ -39,7 +39,7 @@ const platforms = {
     files: [
       `${cvModelFilename}.${iosExt}`,
       `${geomodelFilename}.${iosExt}`,
-      'taxonomy.json',
+      'taxonomy.csv',
     ],
   },
 };

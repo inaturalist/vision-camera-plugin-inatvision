@@ -1,3 +1,16 @@
+# Unreleased: iOS uses taxonomy.csv
+
+Breaking change: iOS now reads the same `taxonomy.csv` file as Android. The `taxonomy.json` file is no longer supported.
+
+On iOS, bundle `taxonomy.csv` instead of `taxonomy.json` and point `taxonomyPath` to it, for the frame processor, `getPredictionsForImage` and `getPredictionsForLocation`:
+
+```diff
+-const taxonomyPath = `${MainBundlePath}/taxonomy.json`;
++const taxonomyPath = `${MainBundlePath}/taxonomy.csv`;
+```
+
+Use the `taxonomy.csv` file that ships with the model, the same one you use on Android.
+
 # Migrating from 6.x to 7.0
 
 Version 7.0.0 is released. The peer ranges below match this branch (`version-7.1`). Install it with:

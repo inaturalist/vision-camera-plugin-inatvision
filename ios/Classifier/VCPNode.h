@@ -20,7 +20,7 @@
 @property (weak) VCPNode *parent;
 @property NSMutableArray <VCPNode *> *children;
 
-- (instancetype)initWithDictionary:(NSDictionary *)dict;
+- (instancetype)initWithHeaders:(NSArray<NSString *> *)headers line:(NSString *)line;
 - (void)addChild:(VCPNode *)child;
 - (NSDictionary *)asDict;
 

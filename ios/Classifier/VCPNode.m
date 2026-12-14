@@ -14,32 +14,60 @@
 
 @implementation VCPNode
 
-- (instancetype)initWithDictionary:(NSDictionary *)dict {
+// Initialize the node from a taxonomy CSV row, mirroring Node.java on Android.
+// Columns are looked up by header name, so files with additional columns or a
+// different column order work too. The row is split into at most as many fields
+// as there are headers, so the last column (name) may contain commas.
+- (instancetype)initWithHeaders:(NSArray<NSString *> *)headers line:(NSString *)line {
     if (self = [super init]) {
-        if ([dict valueForKey:@"parent_taxon_id"] && [dict valueForKey:@"parent_taxon_id"] != [NSNull null]) {
-            self.parentTaxonId = [dict valueForKey:@"parent_taxon_id"];
+        NSMutableArray<NSString *> *parts = [[line componentsSeparatedByString:@","] mutableCopy];
+        if (parts.count > headers.count && headers.count > 0) {
+            NSRange rest = NSMakeRange(headers.count - 1, parts.count - headers.count + 1);
+            NSString *last = [[parts subarrayWithRange:rest] componentsJoinedByString:@","];
+            [parts replaceObjectsInRange:rest withObjectsFromArray:@[last]];
         }
 
-        if ([dict valueForKey:@"taxon_id"] && [dict valueForKey:@"taxon_id"] != [NSNull null]) {
-            self.taxonId = [dict valueForKey:@"taxon_id"];
+        NSString *(^field)(NSString *) = ^NSString *(NSString *header) {
+            NSUInteger index = [headers indexOfObject:header];
+            if (index == NSNotFound || index >= parts.count) {
+                return nil;
+            }
+            NSString *value = parts[index];
+            return value.length > 0 ? value : nil;
+        };
+
+        NSString *parentTaxonId = field(@"parent_taxon_id");
+        if (parentTaxonId) {
+            self.parentTaxonId = @(parentTaxonId.longLongValue);
         }
 
-        if ([dict valueForKey:@"rank_level"] && [dict valueForKey:@"rank_level"] != [NSNull null]) {
-            self.rank = [dict valueForKey:@"rank_level"];
+        NSString *taxonId = field(@"taxon_id");
+        if (taxonId) {
+            self.taxonId = @(taxonId.longLongValue);
         }
 
-        if ([dict valueForKey:@"leaf_class_id"] && [dict valueForKey:@"leaf_class_id"] != [NSNull null]) {
-            self.leafId = [dict valueForKey:@"leaf_class_id"];
+        NSString *rank = field(@"rank_level");
+        if (rank) {
+            // rank_level is not always an integer, e.g. 34.5 for parvorder
+            double rankValue = rank.doubleValue;
+            self.rank = (rankValue == floor(rankValue)) ? @((long long)rankValue) : @(rankValue);
         }
 
-        if ([dict valueForKey:@"name"] && [dict valueForKey:@"name"] != [NSNull null]) {
-            self.name = [dict valueForKey:@"name"];
+        NSString *leafId = field(@"leaf_class_id");
+        if (leafId) {
+            self.leafId = @(leafId.longLongValue);
+        }
+
+        NSString *name = field(@"name");
+        if (name) {
+            self.name = name;
         }
 
         // Information available when combined with geomodel thresholds file,
         // as done in scripts/createTaxonomy.js
-        if ([dict valueForKey:@"geo_threshold"] && [dict valueForKey:@"geo_threshold"] != [NSNull null]) {
-            self.geoThreshold = [dict valueForKey:@"geo_threshold"];
+        NSString *geoThreshold = field(@"geo_threshold");
+        if (geoThreshold) {
+            self.geoThreshold = @(geoThreshold.doubleValue);
         }
 
         self.children = [NSMutableArray array];

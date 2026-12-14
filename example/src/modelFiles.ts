@@ -7,12 +7,12 @@ import {
 } from '@dr.pogodin/react-native-fs';
 
 // Model files are downloaded by `yarn add-example-model` (scripts/add-example-model.js).
+// The same taxonomy file is used on both platforms
+const taxonomyFilename = 'taxonomy.csv';
 const modelFilenameAndroid = 'INatVision_Small_2_fact256_8bit.tflite';
-const taxonomyFilenameAndroid = 'taxonomy.csv';
 const geomodelFilenameAndroid = 'INatGeomodel_Small_2_8bit.tflite';
 // On iOS, Xcode compiles the bundled .mlmodel files into .mlmodelc directories
 const modelFilenameIOS = 'INatVision_Small_2_fact256_8bit.mlmodelc';
-const taxonomyFilenameIOS = 'taxonomy.json';
 const geomodelFilenameIOS = 'INatGeomodel_Small_2_8bit.mlmodelc';
 
 export const modelVersion = 'small_2';
@@ -27,8 +27,8 @@ export const geomodelPath =
     : `${DocumentDirectoryPath}/${geomodelFilenameAndroid}`;
 export const taxonomyPath =
   Platform.OS === 'ios'
-    ? `${MainBundlePath}/${taxonomyFilenameIOS}`
-    : `${DocumentDirectoryPath}/${taxonomyFilenameAndroid}`;
+    ? `${MainBundlePath}/${taxonomyFilename}`
+    : `${DocumentDirectoryPath}/${taxonomyFilename}`;
 
 export const testLocationEurope = {
   latitude: 54.29,
@@ -61,7 +61,7 @@ export async function ensureModelFiles(): Promise<void> {
     const files = await readDir(MainBundlePath);
     const missing = [
       modelFilenameIOS,
-      taxonomyFilenameIOS,
+      taxonomyFilename,
       geomodelFilenameIOS,
     ].filter((name) => !files.some((file) => file.name === name));
     if (missing.length > 0) {
@@ -74,7 +74,7 @@ export async function ensureModelFiles(): Promise<void> {
 
   for (const filename of [
     modelFilenameAndroid,
-    taxonomyFilenameAndroid,
+    taxonomyFilename,
     geomodelFilenameAndroid,
   ]) {
     await copyFileAssets(filename, `${DocumentDirectoryPath}/${filename}`);

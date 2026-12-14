@@ -331,7 +331,7 @@ interface BaseOptions {
    */
   modelPath: string;
   /**
-   * The path to the taxonomy file.
+   * The path to the taxonomy .csv file. The same file is used on Android and iOS.
    */
   taxonomyPath: string;
   // Optional
@@ -638,6 +638,9 @@ export function getPredictionsForImage(
 
 interface OptionsForLocation {
   // Required
+  /**
+   * The path to the taxonomy .csv file. The same file is used on Android and iOS.
+   */
   taxonomyPath: string;
   geomodelPath: string;
   location: Location;

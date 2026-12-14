@@ -3,6 +3,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/** Error domain for failures in the prediction pipeline (model loading, inference, score handling). */
+FOUNDATION_EXPORT NSErrorDomain const VCPErrorDomain;
+
+/** Convenience to build an NSError in VCPErrorDomain with a localized description. */
+FOUNDATION_EXPORT NSError *VCPMakeError(NSInteger code, NSString *description);
+
 @interface VCPMLUtils : NSObject
 
 /**
@@ -23,6 +29,14 @@ NS_ASSUME_NONNULL_BEGIN
 + (MLMultiArray * _Nullable)combineVisionScores:(MLMultiArray *)visionScores
                                            with:(MLMultiArray *)geoScores
                                           error:(NSError **)error;
+
+/**
+ * Combines vision and geo scores by element-wise multiplication and normalizes the result.
+ * @return The combined, normalized MLMultiArray, or nil if an error occurred
+ */
++ (MLMultiArray * _Nullable)combineAndNormalizeVisionScores:(MLMultiArray *)visionScores
+                                                       with:(MLMultiArray *)geoScores
+                                                      error:(NSError **)error;
 
 @end
 

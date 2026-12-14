@@ -7,6 +7,7 @@
 //
 
 #import "VCPGeomodel.h"
+#import "VCPMLUtils.h"
 
 @interface VCPGeomodel ()
 
@@ -70,13 +71,23 @@
     return @[ @(a), @(b), @(c), @(d), @(normElev) ];
 }
 
-- (MLMultiArray *)predictionsForLat:(float)latitude lng:(float)longitude elevation:(float)elevation {
+- (MLMultiArray * _Nullable)predictionsForLat:(float)latitude
+                                           lng:(float)longitude
+                                     elevation:(float)elevation
+                                         error:(NSError **)error {
     if (!self.cachedGeoResult ||
         fabs(latitude - self.cachedLatitude) > self.locationChangeThreshold ||
         fabs(longitude - self.cachedLongitude) > self.locationChangeThreshold ||
         fabs(elevation - self.cachedElevation) > self.locationChangeThreshold)
     {
-        self.cachedGeoResult = [self geomodelPredictionsForLat:latitude lng:longitude elevation:elevation];
+        MLMultiArray *geoResult = [self geomodelPredictionsForLat:latitude
+                                                              lng:longitude
+                                                        elevation:elevation
+                                                            error:error];
+        if (!geoResult) {
+            return nil;
+        }
+        self.cachedGeoResult = geoResult;
         self.cachedLatitude = latitude;
         self.cachedLongitude = longitude;
         self.cachedElevation = elevation;
@@ -85,29 +96,41 @@
     return self.cachedGeoResult;
 }
 
-- (MLMultiArray *)geomodelPredictionsForLat:(float)latitude lng:(float)longitude elevation:(float)elevation {
+- (MLMultiArray * _Nullable)geomodelPredictionsForLat:(float)latitude
+                                                  lng:(float)longitude
+                                            elevation:(float)elevation
+                                                error:(NSError **)error {
     NSArray *geomodelInputs = [self normAndEncodeLat:latitude
                                                  lng:longitude
                                            elevation:elevation];
 
-    NSError *err = nil;
     MLMultiArray *mlInputs = [[MLMultiArray alloc] initWithShape:@[@1, @5]
                                                         dataType:MLMultiArrayDataTypeDouble
-                                                           error:&err];
+                                                           error:error];
+    if (!mlInputs) {
+        return nil;
+    }
     for (int i = 0; i < 5; i++) {
         mlInputs[i] = geomodelInputs[i];
     }
     MLFeatureValue *fv = [MLFeatureValue featureValueWithMultiArray:mlInputs];
 
-    NSError *fpError = nil;
     NSDictionary *fpDict = @{ @"input_1": fv };
     MLDictionaryFeatureProvider *fp = [[MLDictionaryFeatureProvider alloc] initWithDictionary:fpDict
-                                                                                        error:&fpError];
+                                                                                        error:error];
+    if (!fp) {
+        return nil;
+    }
 
-    NSError *predError = nil;
-    id <MLFeatureProvider> results = [self.geomodel predictionFromFeatures:fp error:&predError];
-    MLFeatureValue *result = [results featureValueForName:@"Identity"];
-    MLMultiArray *geomodelScores = result.multiArrayValue;
+    id <MLFeatureProvider> results = [self.geomodel predictionFromFeatures:fp error:error];
+    if (!results) {
+        return nil;
+    }
+    MLMultiArray *geomodelScores = [results featureValueForName:@"Identity"].multiArrayValue;
+    if (!geomodelScores) {
+        if (error) *error = VCPMakeError(10, @"Geomodel output has no multi-array feature named \"Identity\"");
+        return nil;
+    }
 
     return geomodelScores;
 }

@@ -7,6 +7,7 @@
 //
 
 #import "VCPVisionModel.h"
+#import "VCPMLUtils.h"
 
 @implementation VCPVisionModel
 
@@ -34,6 +35,10 @@
         NSError *modelError = nil;
         self.visionModel = [VNCoreMLModel modelForMLModel:self.cvModel
                                                     error:&modelError];
+        if (!self.visionModel) {
+            NSLog(@"error making Vision model: %@", modelError.localizedDescription);
+            return nil;
+        }
 
         self.classification = [[VNCoreMLRequest alloc] initWithModel:self.visionModel];
         self.classification.imageCropAndScaleOption = VNImageCropAndScaleOptionCenterCrop;
@@ -43,47 +48,51 @@
     return self;
 }
 
-- (MLMultiArray * _Nullable)performVisionRequestsWithHandler:(VNImageRequestHandler *)handler {
-    NSError *requestError = nil;
-    [handler performRequests:self.requests
-                       error:&requestError];
-    if (requestError) {
-        NSString *errString = [NSString stringWithFormat:@"got a request error: %@",
-                                requestError.localizedDescription];
-        NSLog(@"%@", errString);
-        // reject(@"request_error", errString, nil);
+- (MLMultiArray * _Nullable)performVisionRequestsWithHandler:(VNImageRequestHandler *)handler
+                                                       error:(NSError **)error {
+    if (![handler performRequests:self.requests error:error]) {
+        return nil;
     }
 
     VNCoreMLRequest *request = self.requests.firstObject;
-    VNCoreMLFeatureValueObservation *firstResult = request.results.firstObject;
-    MLFeatureValue *firstFV = firstResult.featureValue;
+    id firstResult = request.results.firstObject;
+    if (![firstResult isKindOfClass:[VNCoreMLFeatureValueObservation class]]) {
+        if (error) *error = VCPMakeError(20, @"Vision request returned no feature value observation");
+        return nil;
+    }
+    MLMultiArray *scores = ((VNCoreMLFeatureValueObservation *)firstResult).featureValue.multiArrayValue;
+    if (!scores) {
+        if (error) *error = VCPMakeError(21, @"Vision model output is not a multi-array");
+        return nil;
+    }
 
-    return firstFV.multiArrayValue;
+    return scores;
 }
 
-- (MLMultiArray * _Nullable)visionPredictionsForPixelBuffer:(CVPixelBufferRef)pixBuf orientation:(UIImageOrientation)orient  {
+- (MLMultiArray * _Nullable)visionPredictionsForPixelBuffer:(CVPixelBufferRef)pixBuf
+                                                orientation:(UIImageOrientation)orient
+                                                      error:(NSError **)error {
     CGImagePropertyOrientation cgOrient = [self cgOrientationFor:orient];
     VNImageRequestHandler *handler = [[VNImageRequestHandler alloc] initWithCVPixelBuffer:pixBuf
                                                                               orientation:cgOrient
                                                                                   options:@{}];
-    MLMultiArray *visionScores = [self performVisionRequestsWithHandler:handler];
-    return visionScores;
+    return [self performVisionRequestsWithHandler:handler error:error];
 }
 
-- (MLMultiArray * _Nullable)visionPredictionsForImageData:(NSData *)imageData orientation:(UIImageOrientation)orient  {
+- (MLMultiArray * _Nullable)visionPredictionsForImageData:(NSData *)imageData
+                                              orientation:(UIImageOrientation)orient
+                                                    error:(NSError **)error {
     CGImagePropertyOrientation cgOrient = [self cgOrientationFor:orient];
     VNImageRequestHandler *handler = [[VNImageRequestHandler alloc] initWithData:imageData
                                                                     orientation:cgOrient
                                                                     options:@{}];
-    MLMultiArray *visionScores = [self performVisionRequestsWithHandler:handler];
-    return visionScores;
+    return [self performVisionRequestsWithHandler:handler error:error];
 }
 
-- (MLMultiArray * _Nullable)visionPredictionsForUrl:(NSURL *)url {
+- (MLMultiArray * _Nullable)visionPredictionsForUrl:(NSURL *)url error:(NSError **)error {
     VNImageRequestHandler *handler = [[VNImageRequestHandler alloc] initWithURL:url
                                                                     options:@{}];
-    MLMultiArray *visionScores = [self performVisionRequestsWithHandler:handler];
-    return visionScores;
+    return [self performVisionRequestsWithHandler:handler error:error];
 }
 
 - (CGImagePropertyOrientation)cgOrientationFor:(UIImageOrientation)uiOrientation {

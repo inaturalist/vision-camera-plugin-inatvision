@@ -2,6 +2,14 @@
 
 #import "VCPMLUtils.h"
 
+NSErrorDomain const VCPErrorDomain = @"VCPErrorDomain";
+
+NSError *VCPMakeError(NSInteger code, NSString *description) {
+    return [NSError errorWithDomain:VCPErrorDomain
+                               code:code
+                           userInfo:@{ NSLocalizedDescriptionKey: description }];
+}
+
 @implementation VCPMLUtils
 
 + (MLMultiArray * _Nullable)normalizeMultiArray:(MLMultiArray *)mlArray error:(NSError **)error {
@@ -17,7 +25,7 @@
         NSDictionary *userInfo = @{
             NSLocalizedDescriptionKey: @"Sum of elements is zero, normalization not possible."
         };
-        *error = [NSError errorWithDomain:@"MLMultiArrayErrorDomain"
+        if (error) *error = [NSError errorWithDomain:@"MLMultiArrayErrorDomain"
                                      code:3
                                  userInfo:userInfo];
         return nil;
@@ -34,7 +42,7 @@
         NSDictionary *userInfo = @{
             NSLocalizedDescriptionKey: @"Arrays must have the same shape",
         };
-        *error = [NSError errorWithDomain:@"MLMultiArrayErrorDomain"
+        if (error) *error = [NSError errorWithDomain:@"MLMultiArrayErrorDomain"
                                      code:1
                                  userInfo:userInfo];
         return nil;
@@ -48,7 +56,7 @@
         NSDictionary *userInfo = @{
             NSLocalizedDescriptionKey: @"Failed to make combined array",
         };
-        *error = [NSError errorWithDomain:@"MLMultiArrayErrorDomain"
+        if (error) *error = [NSError errorWithDomain:@"MLMultiArrayErrorDomain"
                                      code:2
                                  userInfo:userInfo];
         return nil;
@@ -66,6 +74,16 @@
     vDSP_vmul(visionData, 1, geoData, 1, combinedData, 1, count);
 
     return combinedArray;
+}
+
++ (MLMultiArray * _Nullable)combineAndNormalizeVisionScores:(MLMultiArray *)visionScores
+                                                       with:(MLMultiArray *)geoScores
+                                                      error:(NSError **)error {
+    MLMultiArray *combined = [self combineVisionScores:visionScores with:geoScores error:error];
+    if (!combined) {
+        return nil;
+    }
+    return [self normalizeMultiArray:combined error:error];
 }
 
 @end

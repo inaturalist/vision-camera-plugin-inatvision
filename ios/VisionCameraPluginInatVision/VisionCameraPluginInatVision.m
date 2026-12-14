@@ -14,7 +14,9 @@
 
 @implementation VisionCameraPluginInatVisionPlugin
 
-- (id)callback:(CVPixelBufferRef)pixelBuffer withArguments:(NSDictionary*)arguments {
+- (nullable NSDictionary *)callback:(CVPixelBufferRef)pixelBuffer
+                      withArguments:(NSDictionary *)arguments
+                              error:(NSError **)error {
     // Start timestamp
     NSDate *startDate = [NSDate date];
 
@@ -45,9 +47,17 @@
         [[arguments objectForKey:@"useGeomodel"] boolValue])
     {
         VCPGeomodel *geomodel = [VCPModelProvider geomodelWithModelFile:geomodelPath];
+        if (!geomodel) {
+            if (error) *error = VCPMakeError(100, [NSString stringWithFormat:@"Failed to load geomodel at path: %@", geomodelPath]);
+            return nil;
+        }
         geomodelPreds = [geomodel predictionsForLat:latitude.floatValue
                                                 lng:longitude.floatValue
-                                          elevation:elevation.floatValue];
+                                          elevation:elevation.floatValue
+                                              error:error];
+        if (!geomodelPreds) {
+            return nil;
+        }
     } else {
 #ifdef DEBUG
         NSLog(@"Not using geomodel for this frame.");
@@ -57,20 +67,34 @@
     UIImageOrientation orientation = UIImageOrientationUp;
 
     VCPVisionModel *cvModel = [VCPModelProvider visionModelWithModelFile:modelPath];
-    MLMultiArray *visionScores = [cvModel visionPredictionsForPixelBuffer:pixelBuffer orientation:orientation];
+    if (!cvModel) {
+        if (error) *error = VCPMakeError(101, [NSString stringWithFormat:@"Failed to load vision model at path: %@", modelPath]);
+        return nil;
+    }
+    MLMultiArray *visionScores = [cvModel visionPredictionsForPixelBuffer:pixelBuffer
+                                                              orientation:orientation
+                                                                    error:error];
+    if (!visionScores) {
+        return nil;
+    }
 
     MLMultiArray *results = nil;
 
     if (geomodelPreds != nil) {
-        NSError *err = nil;
-        results = [VCPMLUtils combineVisionScores:visionScores with:geomodelPreds error:&err];
-        results = [VCPMLUtils normalizeMultiArray:results error:&err];
+        results = [VCPMLUtils combineAndNormalizeVisionScores:visionScores with:geomodelPreds error:error];
+        if (!results) {
+            return nil;
+        }
     } else {
         results = visionScores;
     }
 
     // Setup taxonomy
     VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath];
+    if (!taxonomy) {
+        if (error) *error = VCPMakeError(102, [NSString stringWithFormat:@"Failed to load taxonomy at path: %@", taxonomyPath]);
+        return nil;
+    }
     [taxonomy deriveTopScoreRatioCutoff:results];
     if (taxonomyRollupCutoff) {
       [taxonomy setTaxonomyRollupCutoff:taxonomyRollupCutoff.floatValue];
@@ -90,13 +114,10 @@
 #endif
 
     // Create a new dictionary with the predictions under the key "predictions"
-    NSDictionary *response = [NSDictionary dictionary];
-    response = @{
+    return @{
         @"predictions": predictions,
         @"timeElapsed": @(timeElapsed),
     };
-
-    return response;
 }
 
 @end

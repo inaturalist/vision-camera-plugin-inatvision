@@ -11,10 +11,15 @@ class HybridVisionCameraPluginInatVision: HybridVisionCameraPluginInatVisionSpec
     let pixelBuffer = try pixelBuffer(from: sampleBuffer)
 
     let args = options.toDictionary()
-    let response = plugin.callback(
-      pixelBuffer,
-      withArguments: args as [String: Any]
-    )
+    let response: [AnyHashable: Any]
+    do {
+      response = try plugin.callback(
+        pixelBuffer,
+        withArguments: args as [String: Any]
+      )
+    } catch {
+      throw RuntimeError.error(withMessage: error.localizedDescription)
+    }
     let dict = jsonSafe(response) as? [String: Any] ?? [:]
     return AnyMap.fromDictionaryIgnoreIncompatible(
       dict.mapValues { $0 as Any? }

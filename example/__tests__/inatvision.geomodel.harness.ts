@@ -56,4 +56,14 @@ describe('getPredictionsForLocation', () => {
       }),
     ).toThrow('location must have latitude and longitude set.');
   });
+
+  it('rejects when the geomodel cannot be loaded', async () => {
+    await expect(
+      InatVision.getPredictionsForLocation({
+        taxonomyPath,
+        geomodelPath: `${geomodelPath}.missing`,
+        location: testLocationEurope,
+      }),
+    ).rejects.toThrow();
+  });
 });

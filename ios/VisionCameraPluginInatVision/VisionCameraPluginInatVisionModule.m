@@ -19,8 +19,60 @@
 @interface AwesomeModule : NSObject <RCTBridgeModule>
 @end
 
+static void VCPReject(RCTPromiseRejectBlock reject, NSString *code, NSError *error) {
+    reject(code, error.localizedDescription, error);
+}
+
 @implementation AwesomeModule
 RCT_EXPORT_MODULE(VisionCameraPluginInatVision)
+
+// Combines vision scores with optional geomodel scores, inflates predictions
+// from the taxonomy and builds the response dictionary.
+// Returns nil and sets `error` if combining the scores fails.
+- (nullable NSDictionary *)responseForVisionScores:(MLMultiArray *)visionScores
+                                     geomodelPreds:(nullable MLMultiArray *)geomodelPreds
+                                          taxonomy:(VCPTaxonomy *)taxonomy
+                                              mode:(nullable NSString *)mode
+                                           options:(NSDictionary *)options
+                                         startDate:(NSDate *)startDate
+                                             error:(NSError **)error {
+    MLMultiArray *results = nil;
+    if (geomodelPreds != nil) {
+        results = [VCPMLUtils combineAndNormalizeVisionScores:visionScores with:geomodelPreds error:error];
+        if (!results) {
+            return nil;
+        }
+    } else {
+        results = visionScores;
+    }
+
+    [taxonomy deriveTopScoreRatioCutoff:results];
+
+    NSArray *inflated = nil;
+    if ([mode isEqualToString:@"COMMON_ANCESTOR"]) {
+        inflated = [taxonomy inflateCommonAncestorFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
+    } else {
+        inflated = [taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
+    }
+
+    // convert the VCPPredictions into dicts
+    NSMutableArray *predictions = [NSMutableArray array];
+    for (VCPPrediction *prediction in inflated) {
+        [predictions addObject:[prediction asDict]];
+    }
+
+    // End timestamp
+    NSTimeInterval timeElapsed = [[NSDate date] timeIntervalSinceDate:startDate];
+    NSLog(@"getPredictionsForImage took %f seconds", timeElapsed);
+
+    // Create a new dictionary with the predictions under the key "predictions"
+    // and the options passed in under the key "options"
+    return @{
+        @"predictions": predictions,
+        @"options": options,
+        @"timeElapsed": @(timeElapsed),
+    };
+}
 
 RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
                   resolve:(RCTPromiseResolveBlock)resolve
@@ -57,18 +109,36 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
         [[options objectForKey:@"useGeomodel"] boolValue])
     {
         VCPGeomodel *geomodel = [VCPModelProvider geomodelWithModelFile:geomodelPath];
+        if (!geomodel) {
+            reject(@"geomodel_load_error", [NSString stringWithFormat:@"Failed to load geomodel at path: %@", geomodelPath], nil);
+            return;
+        }
+        NSError *geoError = nil;
         geomodelPreds = [geomodel predictionsForLat:latitude.floatValue
                                                 lng:longitude.floatValue
-                                          elevation:elevation.floatValue];
+                                          elevation:elevation.floatValue
+                                              error:&geoError];
+        if (!geomodelPreds) {
+            VCPReject(reject, @"geomodel_error", geoError);
+            return;
+        }
     } else {
         NSLog(@"not doing anything geo related.");
     }
 
     // Setup taxonomy
     VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath];
+    if (!taxonomy) {
+        reject(@"taxonomy_load_error", [NSString stringWithFormat:@"Failed to load taxonomy at path: %@", taxonomyPath], nil);
+        return;
+    }
 
     // Setup vision model
     VCPVisionModel *cvModel = [VCPModelProvider visionModelWithModelFile:modelPath];
+    if (!cvModel) {
+        reject(@"model_load_error", [NSString stringWithFormat:@"Failed to load vision model at path: %@", modelPath], nil);
+        return;
+    }
 
     // If uri starts with ph://, it's a photo library asset
     if ([uri hasPrefix:@"ph://"]) {
@@ -90,46 +160,26 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
               return;
           }
 
-          MLMultiArray *visionScores = [cvModel visionPredictionsForImageData:imageData orientation:orientation];
-
-          // Combine vision scores with geomodel scores
-          MLMultiArray *results = nil;
-          if (geomodelPreds != nil) {
-              NSError *err = nil;
-              results = [VCPMLUtils combineVisionScores:visionScores with:geomodelPreds error:&err];
-              results = [VCPMLUtils normalizeMultiArray:results error:&err];
-          } else {
-              results = visionScores;
+          NSError *error = nil;
+          MLMultiArray *visionScores = [cvModel visionPredictionsForImageData:imageData
+                                                                  orientation:orientation
+                                                                        error:&error];
+          if (!visionScores) {
+              VCPReject(reject, @"prediction_error", error);
+              return;
           }
 
-          [taxonomy deriveTopScoreRatioCutoff:results];
-
-          NSMutableArray *predictions = [NSMutableArray array];
-          if ([mode isEqualToString:@"COMMON_ANCESTOR"]) {
-            NSArray *commonAncestor = [taxonomy inflateCommonAncestorFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
-            for (VCPPrediction *prediction in commonAncestor) {
-              [predictions addObject:[prediction asDict]];
-            }
-          } else {
-            NSArray *bestBranch = [taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
-            for (VCPPrediction *prediction in bestBranch) {
-                // convert the VCPPredictions in the bestBranch into dicts
-                [predictions addObject:[prediction asDict]];
-            }
+          NSDictionary *response = [self responseForVisionScores:visionScores
+                                                   geomodelPreds:geomodelPreds
+                                                        taxonomy:taxonomy
+                                                            mode:mode
+                                                         options:options
+                                                       startDate:startDate
+                                                           error:&error];
+          if (!response) {
+              VCPReject(reject, @"prediction_error", error);
+              return;
           }
-
-          // End timestamp
-          NSTimeInterval timeElapsed = [[NSDate date] timeIntervalSinceDate:startDate];
-          NSLog(@"getPredictionsForImage took %f seconds", timeElapsed);
-
-          // Create a new dictionary with the predictions under the key "predictions"
-          // and the options passed in under the key "options"
-          NSDictionary *response = [NSDictionary dictionary];
-          response = @{
-            @"predictions": predictions,
-            @"options": options,
-            @"timeElapsed": @(timeElapsed),
-          };
 
           resolve(response);
       }];
@@ -158,48 +208,24 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
         }
         CFRelease(source);
 
-        MLMultiArray *visionScores = [cvModel visionPredictionsForUrl:imageURL];
-
-        // Combine vision scores with geomodel scores
-        MLMultiArray *results = nil;
-        if (geomodelPreds != nil) {
-            NSError *err = nil;
-            results = [VCPMLUtils combineVisionScores:visionScores with:geomodelPreds error:&err];
-            results = [VCPMLUtils normalizeMultiArray:results error:&err];
-        } else {
-            results = visionScores;
+        NSError *error = nil;
+        MLMultiArray *visionScores = [cvModel visionPredictionsForUrl:imageURL error:&error];
+        if (!visionScores) {
+            VCPReject(reject, @"prediction_error", error);
+            return;
         }
 
-        [taxonomy deriveTopScoreRatioCutoff:results];
-
-        // convert the VCPPredictions in the bestBranch into dicts
-        NSMutableArray *predictions = [NSMutableArray array];
-
-        // Only in mode "COMMON_ANCESTOR"
-        if ([mode isEqualToString:@"COMMON_ANCESTOR"]) {
-          NSArray *commonAncestor = [taxonomy inflateCommonAncestorFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
-          for (VCPPrediction *prediction in commonAncestor) {
-              [predictions addObject:[prediction asDict]];
-          }
-        } else {
-          NSArray *bestBranch = [taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
-          for (VCPPrediction *prediction in bestBranch) {
-              [predictions addObject:[prediction asDict]];
-          }
+        NSDictionary *response = [self responseForVisionScores:visionScores
+                                                 geomodelPreds:geomodelPreds
+                                                      taxonomy:taxonomy
+                                                          mode:mode
+                                                       options:options
+                                                     startDate:startDate
+                                                         error:&error];
+        if (!response) {
+            VCPReject(reject, @"prediction_error", error);
+            return;
         }
-
-        // End timestamp
-        NSTimeInterval timeElapsed = [[NSDate date] timeIntervalSinceDate:startDate];
-        NSLog(@"getPredictionsForImage took %f seconds", timeElapsed);
-
-        // Create a new dictionary with the predictions under the key "predictions"
-        // and the options passed in under the key "options"
-        NSDictionary *response = [NSDictionary dictionary];
-        response = @{
-            @"predictions": predictions,
-            @"options": options,
-            @"timeElapsed": @(timeElapsed),
-        };
 
         resolve(response);
     }
@@ -228,12 +254,25 @@ RCT_EXPORT_METHOD(getPredictionsForLocation:(NSDictionary *)options
 
     // Setup taxonomy
     VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath];
+    if (!taxonomy) {
+        reject(@"taxonomy_load_error", [NSString stringWithFormat:@"Failed to load taxonomy at path: %@", taxonomyPath], nil);
+        return;
+    }
 
-    MLMultiArray *geomodelPreds = nil;
     VCPGeomodel *geomodel = [VCPModelProvider geomodelWithModelFile:geomodelPath];
-    geomodelPreds = [geomodel predictionsForLat:latitude.floatValue
-                                            lng:longitude.floatValue
-                                      elevation:elevation.floatValue];
+    if (!geomodel) {
+        reject(@"geomodel_load_error", [NSString stringWithFormat:@"Failed to load geomodel at path: %@", geomodelPath], nil);
+        return;
+    }
+    NSError *geoError = nil;
+    MLMultiArray *geomodelPreds = [geomodel predictionsForLat:latitude.floatValue
+                                                          lng:longitude.floatValue
+                                                    elevation:elevation.floatValue
+                                                        error:&geoError];
+    if (!geomodelPreds) {
+        VCPReject(reject, @"geomodel_error", geoError);
+        return;
+    }
 
     NSArray *leafScores = [taxonomy expectedNearbyFromClassification:geomodelPreds];
 
@@ -248,14 +287,11 @@ RCT_EXPORT_METHOD(getPredictionsForLocation:(NSDictionary *)options
 
     // Create a new dictionary with the predictions under the key "predictions"
     // and the options passed in under the key "options"
-    NSDictionary *response = [NSDictionary dictionary];
-    response = @{
+    resolve(@{
         @"predictions": predictions,
         @"options": options,
         @"timeElapsed": @(timeElapsed),
-    };
-
-    resolve(response);
+    });
 }
 
 @end

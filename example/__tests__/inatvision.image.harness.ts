@@ -182,4 +182,15 @@ describe('getPredictionsForImage', () => {
       }),
     ).rejects.toThrow();
   });
+
+  it('rejects when the vision model cannot be loaded', async () => {
+    await expect(
+      InatVision.getPredictionsForImage({
+        uri: fixtureUri,
+        version: modelVersion,
+        modelPath: `${modelPath}.missing`,
+        taxonomyPath,
+      }),
+    ).rejects.toThrow();
+  });
 });

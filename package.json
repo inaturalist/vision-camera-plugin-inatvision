@@ -83,7 +83,7 @@
     "@react-native/typescript-config": "0.85.3",
     "@release-it/conventional-changelog": "^9.0.2",
     "@types/jest": "^29.5.13",
-    "@types/react": "^19.2.3",
+    "@types/react": "^19.2.14",
     "csv-parser": "^3.2.0",
     "del-cli": "^7.0.0",
     "eslint": "^9.39.4",

@@ -56,7 +56,9 @@ const permissions = selectedRunner === 'android';
 
 const isCI = process.env.CI === 'true';
 const bundleStartTimeout = isCI ? 90000 : 15000;
-const bridgeTimeout = isCI ? 120000 : 45000;
+// runTests is one bridge call for the whole file. A cold image-suite compile
+// can use most of two minutes before the first prediction starts.
+const bridgeTimeout = isCI ? 240000 : 45000;
 const maxAppRestarts = isCI ? 4 : 2;
 
 const androidDevice =

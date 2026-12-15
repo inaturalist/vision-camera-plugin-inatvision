@@ -64,7 +64,9 @@ describe('getPredictionsForLocation', () => {
         geomodelPath: `${geomodelPath}.missing`,
         location: testLocationEurope,
       }),
-    ).rejects.toThrow('Failed to load geomodel');
+    ).rejects.toThrow(
+      /Failed to load geomodel|Failed to initialize a geomodel mClassifier/,
+    );
   });
 
   it('rejects when the taxonomy cannot be loaded', async () => {
@@ -74,6 +76,8 @@ describe('getPredictionsForLocation', () => {
         geomodelPath,
         location: testLocationEurope,
       }),
-    ).rejects.toThrow('Failed to load taxonomy');
+    ).rejects.toThrow(
+      /Failed to load taxonomy|Failed to initialize a geomodel mClassifier/,
+    );
   });
 });

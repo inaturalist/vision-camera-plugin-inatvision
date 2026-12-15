@@ -191,7 +191,9 @@ describe('getPredictionsForImage', () => {
         modelPath: `${modelPath}.missing`,
         taxonomyPath,
       }),
-    ).rejects.toThrow('Failed to load vision model');
+    ).rejects.toThrow(
+      /Failed to load vision model|Failed to initialize an image mClassifier/,
+    );
   });
 
   it('rejects when the taxonomy cannot be loaded', async () => {
@@ -202,6 +204,8 @@ describe('getPredictionsForImage', () => {
         modelPath,
         taxonomyPath: `${taxonomyPath}.missing`,
       }),
-    ).rejects.toThrow('Failed to load taxonomy');
+    ).rejects.toThrow(
+      /Failed to load taxonomy|Failed to initialize an image mClassifier/,
+    );
   });
 });

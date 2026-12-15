@@ -59,11 +59,7 @@ fs.createReadStream(filePathTaxonomy)
           entry.name = name;
           return entry;
         });
-        // Write json to file
-        const json = JSON.stringify(combinedEntries, null, 2);
-        fs.writeFileSync('taxonomy.json', json);
-
-        // Also write a new .csv with the threshold data appended to the original rows
+        // Write a new .csv with the threshold data appended to the original rows
         const csvHeader = Object.keys(combinedEntries[0]).join(',');
         const csvRows = combinedEntries.map((entry) =>
           Object.values(entry).join(','),

@@ -39,8 +39,8 @@
         NSAssert(readError == nil, @"error reading from %@: %@", taxaFile, readError.localizedDescription);
         NSAssert(taxonomyCsv, @"failed to get data from %@", taxaFile);
 
-        // Parse the taxonomy CSV file, same format as on Android:
-        // parent_taxon_id,taxon_id,rank_level,leaf_class_id,iconic_class_id,spatial_class_id,spatial_threshold,name
+        // Parse the taxonomy CSV written by scripts/createTaxonomy.js.
+        // It adds geo_threshold and moves name to the last column.
         NSMutableArray<NSString *> *lines = [NSMutableArray array];
         [taxonomyCsv enumerateLinesUsingBlock:^(NSString *line, BOOL *stop) {
             NSString *trimmed = [line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];

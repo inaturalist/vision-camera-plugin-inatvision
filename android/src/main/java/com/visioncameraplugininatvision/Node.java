@@ -54,11 +54,13 @@ public class Node {
           this.leafId = parts[leafClassIdIndex];
         }
 
+        // Added by scripts/createTaxonomy.js from the geomodel thresholds file.
+        // spatial_threshold, when still present, is not a threshold.
         if (headerList.contains("geo_threshold")) {
           int spatialThresholdIndex = headerList.indexOf("geo_threshold");
           String spatialThreshold = parts[spatialThresholdIndex];
           if (spatialThreshold.length() > 0) {
-            this.geoThreshold = Double.valueOf(parts[spatialThresholdIndex]);
+            this.geoThreshold = Double.valueOf(spatialThreshold);
           }
         }
 

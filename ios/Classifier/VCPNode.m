@@ -63,8 +63,8 @@
             self.name = name;
         }
 
-        // Information available when combined with geomodel thresholds file,
-        // as done in scripts/createTaxonomy.js
+        // Added by scripts/createTaxonomy.js from the geomodel thresholds file.
+        // spatial_threshold, when still present, is not a threshold.
         NSString *geoThreshold = field(@"geo_threshold");
         if (geoThreshold) {
             self.geoThreshold = @(geoThreshold.doubleValue);

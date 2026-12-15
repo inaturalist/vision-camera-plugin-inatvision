@@ -9,7 +9,7 @@ On iOS, bundle `taxonomy.csv` instead of `taxonomy.json` and point `taxonomyPath
 +const taxonomyPath = `${MainBundlePath}/taxonomy.csv`;
 ```
 
-Use the `taxonomy.csv` file that ships with the model, the same one you use on Android.
+Use the taxonomy CSV produced by `scripts/createTaxonomy.js` (`taxonomy_with_thresholds.csv`) on both platforms. Geomodel thresholds are read from its `geo_threshold` column. The `taxonomy.csv` shipped in the model repo is the script's input, and its `spatial_threshold` column is not read.
 
 # Migrating from 6.x to 7.0
 

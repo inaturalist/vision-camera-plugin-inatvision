@@ -1,4 +1,4 @@
-# Unreleased: iOS uses taxonomy.csv
+# Migrating to 8.0: iOS uses taxonomy.csv
 
 Breaking change: iOS now reads the same `taxonomy.csv` file as Android. The `taxonomy.json` file is no longer supported.
 

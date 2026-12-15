@@ -2090,7 +2090,7 @@ PODS:
     - ReactNativeDependencies
     - VisionCamera
     - Yoga
-  - VisionCameraPluginInatVision (7.0.0):
+  - VisionCameraPluginInatVision (8.0.0):
     - hermes-engine
     - NitroModules
     - RCTRequired

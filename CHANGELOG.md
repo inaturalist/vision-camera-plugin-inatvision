@@ -19,6 +19,7 @@ for any bug fixes.
 in case of vulnerabilities.
 
 ## [Unreleased] - YYYY-MM-DD
+## [8.0.0] - 2026-12-15
 ### Changed
 - Updated example app and dev dependencies to React Native 0.85.3
 - Updated to VisionCamera 5.2.5, Nitro 0.37.2 and NitroImage 0.15.2

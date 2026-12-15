@@ -13,12 +13,6 @@ Use the taxonomy CSV produced by `scripts/createTaxonomy.js` (`taxonomy_with_thr
 
 # Migrating from 6.x to 7.0
 
-Version 7.0.0 is released. The peer ranges below match this branch (`version-7.1`). Install it with:
-
-```json
-"vision-camera-plugin-inatvision": "github:inaturalist/vision-camera-plugin-inatvision#version-7.1"
-```
-
 ## Peer dependency changes
 
 | Package | 6.x | 7.x |

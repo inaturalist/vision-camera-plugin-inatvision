@@ -46,9 +46,10 @@
     if ([arguments objectForKey:@"useGeomodel"] &&
         [[arguments objectForKey:@"useGeomodel"] boolValue])
     {
-        VCPGeomodel *geomodel = [VCPModelProvider geomodelWithModelFile:geomodelPath];
+        NSError *loadError = nil;
+        VCPGeomodel *geomodel = [VCPModelProvider geomodelWithModelFile:geomodelPath error:&loadError];
         if (!geomodel) {
-            if (error) *error = VCPMakeError(100, [NSString stringWithFormat:@"Failed to load geomodel at path: %@", geomodelPath]);
+            if (error) *error = loadError;
             return nil;
         }
         geomodelPreds = [geomodel predictionsForLat:latitude.floatValue
@@ -66,9 +67,10 @@
 
     UIImageOrientation orientation = UIImageOrientationUp;
 
-    VCPVisionModel *cvModel = [VCPModelProvider visionModelWithModelFile:modelPath];
+    NSError *modelError = nil;
+    VCPVisionModel *cvModel = [VCPModelProvider visionModelWithModelFile:modelPath error:&modelError];
     if (!cvModel) {
-        if (error) *error = VCPMakeError(101, [NSString stringWithFormat:@"Failed to load vision model at path: %@", modelPath]);
+        if (error) *error = modelError;
         return nil;
     }
     MLMultiArray *visionScores = [cvModel visionPredictionsForPixelBuffer:pixelBuffer
@@ -90,9 +92,10 @@
     }
 
     // Setup taxonomy
-    VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath];
+    NSError *taxonomyError = nil;
+    VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath error:&taxonomyError];
     if (!taxonomy) {
-        if (error) *error = VCPMakeError(102, [NSString stringWithFormat:@"Failed to load taxonomy at path: %@", taxonomyPath]);
+        if (error) *error = taxonomyError;
         return nil;
     }
     [taxonomy deriveTopScoreRatioCutoff:results];

@@ -64,6 +64,16 @@ describe('getPredictionsForLocation', () => {
         geomodelPath: `${geomodelPath}.missing`,
         location: testLocationEurope,
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Failed to load geomodel');
+  });
+
+  it('rejects when the taxonomy cannot be loaded', async () => {
+    await expect(
+      InatVision.getPredictionsForLocation({
+        taxonomyPath: `${taxonomyPath}.missing`,
+        geomodelPath,
+        location: testLocationEurope,
+      }),
+    ).rejects.toThrow('Failed to load taxonomy');
   });
 });

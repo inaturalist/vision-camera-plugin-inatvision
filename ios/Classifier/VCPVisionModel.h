@@ -15,16 +15,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface VCPVisionModel : NSObject
 
-- (instancetype _Nullable)initWithModelPath:(NSString *)modelPath;
+- (instancetype _Nullable)initWithModelPath:(NSString *)modelPath error:(NSError **)error;
 - (MLMultiArray * _Nullable)visionPredictionsForPixelBuffer:(CVPixelBufferRef)pixBuf orientation:(UIImageOrientation)orient error:(NSError **)error;
 - (MLMultiArray * _Nullable)visionPredictionsForImageData:(NSData *)imageData orientation:(UIImageOrientation)orient error:(NSError **)error;
 - (MLMultiArray * _Nullable)visionPredictionsForUrl:(NSURL *)url error:(NSError **)error;
 
 @property MLModel *cvModel;
 @property VNCoreMLModel *visionModel;
-
-@property VNCoreMLRequest *classification;
-@property NSArray *requests;
 
 @end
 

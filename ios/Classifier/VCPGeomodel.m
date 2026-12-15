@@ -21,24 +21,22 @@
 
 @implementation VCPGeomodel
 
-- (instancetype _Nullable)initWithModelPath:(NSString *)modelPath {
+- (instancetype _Nullable)initWithModelPath:(NSString *)modelPath error:(NSError **)error {
     if (self = [super init]) {
-        NSURL *geomodelUrl = [NSURL fileURLWithPath:modelPath];
-        if (!geomodelUrl) {
-            NSLog(@"no file for geomodel");
+        if (modelPath.length == 0) {
+            if (error) *error = VCPMakeError(100, VCPFailedToLoadDescription(@"geomodel", modelPath, nil));
             return nil;
         }
 
+        NSURL *geomodelUrl = [NSURL fileURLWithPath:modelPath];
         NSError *loadError = nil;
         self.geomodel = [MLModel modelWithContentsOfURL:geomodelUrl error:&loadError];
-        if (loadError) {
-            NSString *errString = [NSString stringWithFormat:@"error loading geomodel: %@",
-                                   loadError.localizedDescription];
-            NSLog(@"%@", errString);
-            return nil;
-        }
-        if (!self.geomodel) {
-            NSLog(@"unable to make geomodel");
+        if (!self.geomodel || loadError) {
+            if (error) {
+                *error = VCPMakeErrorUnderlying(100,
+                                                VCPFailedToLoadDescription(@"geomodel", modelPath, loadError),
+                                                loadError);
+            }
             return nil;
         }
 

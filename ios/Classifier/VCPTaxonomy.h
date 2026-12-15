@@ -15,7 +15,7 @@
 
 @property float taxonomyRollupCutoff;
 
-- (instancetype)initWithTaxonomyFile:(NSString *)taxaFile;
+- (instancetype)initWithTaxonomyFile:(NSString *)taxaFile error:(NSError **)error;
 - (NSArray *)expectedNearbyFromClassification:(MLMultiArray *)classification;
 - (void)deriveTopScoreRatioCutoff:(MLMultiArray *)classification;
 - (NSArray *)inflateTopBranchFromClassification:(MLMultiArray *)classification visionScores:(MLMultiArray *)visionScores geoScores:(MLMultiArray *)geoScores;

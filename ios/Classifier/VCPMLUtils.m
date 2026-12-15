@@ -4,10 +4,28 @@
 
 NSErrorDomain const VCPErrorDomain = @"VCPErrorDomain";
 
+NSError *VCPMakeErrorUnderlying(NSInteger code, NSString *description, NSError *underlying) {
+    NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
+    if (description != nil) {
+        userInfo[NSLocalizedDescriptionKey] = description;
+    }
+    if (underlying != nil) {
+        userInfo[NSUnderlyingErrorKey] = underlying;
+    }
+    return [NSError errorWithDomain:VCPErrorDomain code:code userInfo:userInfo];
+}
+
 NSError *VCPMakeError(NSInteger code, NSString *description) {
-    return [NSError errorWithDomain:VCPErrorDomain
-                               code:code
-                           userInfo:@{ NSLocalizedDescriptionKey: description }];
+    return VCPMakeErrorUnderlying(code, description, nil);
+}
+
+NSString *VCPFailedToLoadDescription(NSString *kind, NSString *path, NSError *underlying) {
+    NSString *shownPath = path.length > 0 ? path : @"(empty)";
+    NSString *base = [NSString stringWithFormat:@"Failed to load %@ at path: %@", kind, shownPath];
+    if (underlying.localizedDescription.length > 0) {
+        return [NSString stringWithFormat:@"%@: %@", base, underlying.localizedDescription];
+    }
+    return base;
 }
 
 @implementation VCPMLUtils
@@ -22,12 +40,7 @@ NSError *VCPMakeError(NSInteger code, NSString *description) {
     if (sum != 0) {
         vDSP_vsdiv(mlData, 1, &sum, mlData, 1, count);
     } else {
-        NSDictionary *userInfo = @{
-            NSLocalizedDescriptionKey: @"Sum of elements is zero, normalization not possible."
-        };
-        if (error) *error = [NSError errorWithDomain:@"MLMultiArrayErrorDomain"
-                                     code:3
-                                 userInfo:userInfo];
+        if (error) *error = VCPMakeError(3, @"Sum of elements is zero, normalization not possible.");
         return nil;
     }
 
@@ -39,26 +52,21 @@ NSError *VCPMakeError(NSInteger code, NSString *description) {
                                           error:(NSError **)error {
     // Ensure both arrays have the same shape
     if (![visionScores.shape isEqualToArray:geoScores.shape]) {
-        NSDictionary *userInfo = @{
-            NSLocalizedDescriptionKey: @"Arrays must have the same shape",
-        };
-        if (error) *error = [NSError errorWithDomain:@"MLMultiArrayErrorDomain"
-                                     code:1
-                                 userInfo:userInfo];
+        if (error) *error = VCPMakeError(1, @"Arrays must have the same shape");
         return nil;
     }
 
-    // Create a result MLMultiArray with the same shape as the input arrays
+    // Create a result MLMultiArray with the same shape as the input arrays.
+    // Keep the allocator's NSError; it is the reason allocation failed.
+    NSError *allocError = nil;
     MLMultiArray *combinedArray = [[MLMultiArray alloc] initWithShape:visionScores.shape
                                                              dataType:MLMultiArrayDataTypeFloat32
-                                                                error:error];
+                                                                error:&allocError];
     if (!combinedArray) {
-        NSDictionary *userInfo = @{
-            NSLocalizedDescriptionKey: @"Failed to make combined array",
-        };
-        if (error) *error = [NSError errorWithDomain:@"MLMultiArrayErrorDomain"
-                                     code:2
-                                 userInfo:userInfo];
+        NSString *description = allocError.localizedDescription.length > 0
+            ? [NSString stringWithFormat:@"Failed to make combined array: %@", allocError.localizedDescription]
+            : @"Failed to make combined array";
+        if (error) *error = VCPMakeErrorUnderlying(2, description, allocError);
         return nil;
     }
 

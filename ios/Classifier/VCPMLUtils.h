@@ -9,6 +9,15 @@ FOUNDATION_EXPORT NSErrorDomain const VCPErrorDomain;
 /** Convenience to build an NSError in VCPErrorDomain with a localized description. */
 FOUNDATION_EXPORT NSError *VCPMakeError(NSInteger code, NSString *description);
 
+/** Same as VCPMakeError, attaching `underlying` when it is non-nil. */
+FOUNDATION_EXPORT NSError *VCPMakeErrorUnderlying(NSInteger code, NSString *description, NSError * _Nullable underlying);
+
+/**
+ * "Failed to load <kind> at path: <path>", plus the underlying localized description when present.
+ * An empty path is shown as "(empty)".
+ */
+FOUNDATION_EXPORT NSString *VCPFailedToLoadDescription(NSString *kind, NSString * _Nullable path, NSError * _Nullable underlying);
+
 @interface VCPMLUtils : NSObject
 
 /**

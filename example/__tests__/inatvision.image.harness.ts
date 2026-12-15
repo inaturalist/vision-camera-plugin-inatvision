@@ -191,6 +191,17 @@ describe('getPredictionsForImage', () => {
         modelPath: `${modelPath}.missing`,
         taxonomyPath,
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Failed to load vision model');
+  });
+
+  it('rejects when the taxonomy cannot be loaded', async () => {
+    await expect(
+      InatVision.getPredictionsForImage({
+        uri: fixtureUri,
+        version: modelVersion,
+        modelPath,
+        taxonomyPath: `${taxonomyPath}.missing`,
+      }),
+    ).rejects.toThrow('Failed to load taxonomy');
   });
 });

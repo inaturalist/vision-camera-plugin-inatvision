@@ -20,7 +20,11 @@
 @end
 
 static void VCPReject(RCTPromiseRejectBlock reject, NSString *code, NSError *error) {
-    reject(code, error.localizedDescription, error);
+    NSString *message = error.localizedDescription;
+    if (message.length == 0) {
+        message = @"Prediction failed";
+    }
+    reject(code, message, error);
 }
 
 @implementation AwesomeModule
@@ -108,9 +112,10 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
     if ([options objectForKey:@"useGeomodel"] &&
         [[options objectForKey:@"useGeomodel"] boolValue])
     {
-        VCPGeomodel *geomodel = [VCPModelProvider geomodelWithModelFile:geomodelPath];
+        NSError *loadError = nil;
+        VCPGeomodel *geomodel = [VCPModelProvider geomodelWithModelFile:geomodelPath error:&loadError];
         if (!geomodel) {
-            reject(@"geomodel_load_error", [NSString stringWithFormat:@"Failed to load geomodel at path: %@", geomodelPath], nil);
+            VCPReject(reject, @"geomodel_load_error", loadError);
             return;
         }
         NSError *geoError = nil;
@@ -127,16 +132,18 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
     }
 
     // Setup taxonomy
-    VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath];
+    NSError *taxonomyError = nil;
+    VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath error:&taxonomyError];
     if (!taxonomy) {
-        reject(@"taxonomy_load_error", [NSString stringWithFormat:@"Failed to load taxonomy at path: %@", taxonomyPath], nil);
+        VCPReject(reject, @"taxonomy_load_error", taxonomyError);
         return;
     }
 
     // Setup vision model
-    VCPVisionModel *cvModel = [VCPModelProvider visionModelWithModelFile:modelPath];
+    NSError *modelError = nil;
+    VCPVisionModel *cvModel = [VCPModelProvider visionModelWithModelFile:modelPath error:&modelError];
     if (!cvModel) {
-        reject(@"model_load_error", [NSString stringWithFormat:@"Failed to load vision model at path: %@", modelPath], nil);
+        VCPReject(reject, @"model_load_error", modelError);
         return;
     }
 
@@ -253,15 +260,17 @@ RCT_EXPORT_METHOD(getPredictionsForLocation:(NSDictionary *)options
     NSNumber *elevation = location[@"elevation"];
 
     // Setup taxonomy
-    VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath];
+    NSError *taxonomyError = nil;
+    VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath error:&taxonomyError];
     if (!taxonomy) {
-        reject(@"taxonomy_load_error", [NSString stringWithFormat:@"Failed to load taxonomy at path: %@", taxonomyPath], nil);
+        VCPReject(reject, @"taxonomy_load_error", taxonomyError);
         return;
     }
 
-    VCPGeomodel *geomodel = [VCPModelProvider geomodelWithModelFile:geomodelPath];
+    NSError *loadError = nil;
+    VCPGeomodel *geomodel = [VCPModelProvider geomodelWithModelFile:geomodelPath error:&loadError];
     if (!geomodel) {
-        reject(@"geomodel_load_error", [NSString stringWithFormat:@"Failed to load geomodel at path: %@", geomodelPath], nil);
+        VCPReject(reject, @"geomodel_load_error", loadError);
         return;
     }
     NSError *geoError = nil;

@@ -11,38 +11,36 @@
 
 @implementation VCPVisionModel
 
-- (instancetype _Nullable)initWithModelPath:(NSString *)modelPath {
+- (instancetype _Nullable)initWithModelPath:(NSString *)modelPath error:(NSError **)error {
     if (self = [super init]) {
-        NSURL *visionModelUrl = [NSURL fileURLWithPath:modelPath];
-        if (!visionModelUrl) {
-            NSLog(@"no file for vision model");
+        if (modelPath.length == 0) {
+            if (error) *error = VCPMakeError(101, VCPFailedToLoadDescription(@"vision model", modelPath, nil));
             return nil;
         }
 
+        NSURL *visionModelUrl = [NSURL fileURLWithPath:modelPath];
         NSError *loadError = nil;
         self.cvModel = [MLModel modelWithContentsOfURL:visionModelUrl error:&loadError];
-        if (loadError) {
-            NSString *errString = [NSString stringWithFormat:@"error loading cv model: %@",
-                                   loadError.localizedDescription];
-            NSLog(@"%@", errString);
-            return nil;
-        }
-        if (!self.cvModel) {
-            NSLog(@"unable to make cv model");
+        if (!self.cvModel || loadError) {
+            if (error) {
+                *error = VCPMakeErrorUnderlying(101,
+                                                VCPFailedToLoadDescription(@"vision model", modelPath, loadError),
+                                                loadError);
+            }
             return nil;
         }
 
         NSError *modelError = nil;
         self.visionModel = [VNCoreMLModel modelForMLModel:self.cvModel
                                                     error:&modelError];
-        if (!self.visionModel) {
-            NSLog(@"error making Vision model: %@", modelError.localizedDescription);
+        if (!self.visionModel || modelError) {
+            if (error) {
+                *error = VCPMakeErrorUnderlying(101,
+                                                VCPFailedToLoadDescription(@"vision model", modelPath, modelError),
+                                                modelError);
+            }
             return nil;
         }
-
-        self.classification = [[VNCoreMLRequest alloc] initWithModel:self.visionModel];
-        self.classification.imageCropAndScaleOption = VNImageCropAndScaleOptionCenterCrop;
-        self.requests = @[ self.classification ];
     }
 
     return self;
@@ -50,12 +48,24 @@
 
 - (MLMultiArray * _Nullable)performVisionRequestsWithHandler:(VNImageRequestHandler *)handler
                                                        error:(NSError **)error {
-    if (![handler performRequests:self.requests error:error]) {
+    // performRequests:error: reports scheduling failures. The request's own failure
+    // is delivered to the completion handler, which runs before performRequests returns.
+    __block NSError *requestError = nil;
+    VNCoreMLRequest *classification = [[VNCoreMLRequest alloc] initWithModel:self.visionModel
+                                                            completionHandler:^(VNRequest *request, NSError *completionError) {
+        (void)request;
+        requestError = completionError;
+    }];
+    classification.imageCropAndScaleOption = VNImageCropAndScaleOptionCenterCrop;
+
+    NSError *schedulingError = nil;
+    BOOL performed = [handler performRequests:@[classification] error:&schedulingError];
+    if (requestError || !performed) {
+        if (error) *error = requestError ?: schedulingError ?: VCPMakeError(20, @"Vision request failed");
         return nil;
     }
 
-    VNCoreMLRequest *request = self.requests.firstObject;
-    id firstResult = request.results.firstObject;
+    id firstResult = classification.results.firstObject;
     if (![firstResult isKindOfClass:[VNCoreMLFeatureValueObservation class]]) {
         if (error) *error = VCPMakeError(20, @"Vision request returned no feature value observation");
         return nil;

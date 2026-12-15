@@ -11,6 +11,7 @@
 #import "VCPTaxonomy.h"
 #import "VCPNode.h"
 #import "VCPPrediction.h"
+#import "VCPMLUtils.h"
 
 @interface VCPTaxonomy ()
 @property NSArray *nodes;
@@ -22,22 +23,44 @@
 @property float excludedLeafVisionScoresSum;
 @end
 
+static void VCPSetError(NSError **error, NSInteger code, NSString *description, NSError *underlying) {
+    if (error) *error = VCPMakeErrorUnderlying(code, description, underlying);
+}
+
 @implementation VCPTaxonomy
 
-- (instancetype)initWithTaxonomyFile:(NSString *)taxaFile {
+- (instancetype)initWithTaxonomyFile:(NSString *)taxaFile error:(NSError **)error {
     if (self = [super init]) {
-        NSAssert(taxaFile, @"taxa file required");
+        if (taxaFile.length == 0) {
+            VCPSetError(error, 102, VCPFailedToLoadDescription(@"taxonomy", taxaFile, nil), nil);
+            return nil;
+        }
 
         NSFileManager *fm = [NSFileManager defaultManager];
-        NSAssert([fm fileExistsAtPath:taxaFile], @"taxa file %@ does exist.", taxaFile);
-        NSAssert([fm isReadableFileAtPath:taxaFile], @"taxa file %@ not readable", taxaFile);
+        if (![fm fileExistsAtPath:taxaFile]) {
+            NSString *description = [VCPFailedToLoadDescription(@"taxonomy", taxaFile, nil)
+                stringByAppendingString:@": file does not exist"];
+            VCPSetError(error, 102, description, nil);
+            return nil;
+        }
+        if (![fm isReadableFileAtPath:taxaFile]) {
+            NSString *description = [VCPFailedToLoadDescription(@"taxonomy", taxaFile, nil)
+                stringByAppendingString:@": file is not readable"];
+            VCPSetError(error, 102, description, nil);
+            return nil;
+        }
 
         NSError *readError = nil;
         NSString *taxonomyCsv = [NSString stringWithContentsOfFile:taxaFile
                                                           encoding:NSUTF8StringEncoding
                                                              error:&readError];
-        NSAssert(readError == nil, @"error reading from %@: %@", taxaFile, readError.localizedDescription);
-        NSAssert(taxonomyCsv, @"failed to get data from %@", taxaFile);
+        if (readError || taxonomyCsv.length == 0) {
+            NSString *description = readError
+                ? VCPFailedToLoadDescription(@"taxonomy", taxaFile, readError)
+                : [VCPFailedToLoadDescription(@"taxonomy", taxaFile, nil) stringByAppendingString:@": file is empty"];
+            VCPSetError(error, 102, description, readError);
+            return nil;
+        }
 
         // Parse the taxonomy CSV written by scripts/createTaxonomy.js.
         // It adds geo_threshold and moves name to the last column.
@@ -48,7 +71,12 @@
                 [lines addObject:trimmed];
             }
         }];
-        NSAssert(lines.count > 1, @"failed to get list of taxa from %@", taxaFile);
+        if (lines.count <= 1) {
+            NSString *description = [VCPFailedToLoadDescription(@"taxonomy", taxaFile, nil)
+                stringByAppendingString:@": file does not contain a taxon list"];
+            VCPSetError(error, 102, description, nil);
+            return nil;
+        }
 
         NSString *headerLine = lines.firstObject;
         // Strip a UTF-8 byte order mark, if present

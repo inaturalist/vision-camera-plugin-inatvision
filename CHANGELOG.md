@@ -22,6 +22,7 @@ in case of vulnerabilities.
 ### Changed
 - Updated example app and dev dependencies to React Native 0.85.3
 - Updated to VisionCamera 5.2.5, Nitro 0.37.2 and NitroImage 0.15.2
+- Breaking: iOS now reads the same `taxonomy.csv` file as Android, `taxonomyPath` must point to the .csv file instead of `taxonomy.json` on iOS
 ## [7.0.0] - 2026-09-06
 ### Added
 - Nitro hybrid frame processor for Vision Camera 5

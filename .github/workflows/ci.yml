@@ -32,6 +32,12 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
       - name: Run unit tests
         run: yarn test --maxWorkers=2 --coverage
 

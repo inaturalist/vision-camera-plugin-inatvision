@@ -33,32 +33,43 @@
         NSAssert([fm isReadableFileAtPath:taxaFile], @"taxa file %@ not readable", taxaFile);
 
         NSError *readError = nil;
-        NSData *taxonomyData = [NSData dataWithContentsOfFile:taxaFile
-                                                      options:0
-                                                        error:&readError];
+        NSString *taxonomyCsv = [NSString stringWithContentsOfFile:taxaFile
+                                                          encoding:NSUTF8StringEncoding
+                                                             error:&readError];
         NSAssert(readError == nil, @"error reading from %@: %@", taxaFile, readError.localizedDescription);
-        NSAssert(taxonomyData, @"failed to get data from %@", taxaFile);
+        NSAssert(taxonomyCsv, @"failed to get data from %@", taxaFile);
 
-        NSError *jsonError = nil;
-        NSArray *taxa = [NSJSONSerialization JSONObjectWithData:taxonomyData
-                                                        options:0
-                                                          error:&jsonError];
-        NSAssert(jsonError == nil, @"error getting json from %@: %@", taxaFile, jsonError.localizedDescription);
-        NSAssert(taxa, @"failed to get json from %@", taxaFile);
-        NSAssert(taxa.count > 0, @"failed to get list of json from %@", taxaFile);
+        // Parse the taxonomy CSV written by scripts/createTaxonomy.js.
+        // It adds geo_threshold and moves name to the last column.
+        NSMutableArray<NSString *> *lines = [NSMutableArray array];
+        [taxonomyCsv enumerateLinesUsingBlock:^(NSString *line, BOOL *stop) {
+            NSString *trimmed = [line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+            if (trimmed.length > 0) {
+                [lines addObject:trimmed];
+            }
+        }];
+        NSAssert(lines.count > 1, @"failed to get list of taxa from %@", taxaFile);
+
+        NSString *headerLine = lines.firstObject;
+        // Strip a UTF-8 byte order mark, if present
+        if ([headerLine hasPrefix:@"\uFEFF"]) {
+            headerLine = [headerLine substringFromIndex:1];
+        }
+        NSArray<NSString *> *headers = [headerLine componentsSeparatedByString:@","];
+        NSArray<NSString *> *taxa = [lines subarrayWithRange:NSMakeRange(1, lines.count - 1)];
 
         self.life =  [[VCPNode alloc] init];
         self.life.taxonId = @(48460);
         self.life.rank = @(100);
         self.life.name = @"Life";
 
-        // extract nodes from taxa json object
+        // extract nodes from taxa csv rows
         NSMutableArray *allNodes = [NSMutableArray arrayWithCapacity:taxa.count];
         // overcounting capacity but it's much faster
         NSMutableArray *allLeaves = [NSMutableArray arrayWithCapacity:taxa.count];
 
-        for (NSDictionary *taxonDict in taxa) {
-            VCPNode *node = [[VCPNode alloc] initWithDictionary:taxonDict];
+        for (NSString *line in taxa) {
+            VCPNode *node = [[VCPNode alloc] initWithHeaders:headers line:line];
             [allNodes addObject:node];
             if (node.leafId) {
                 [allLeaves addObject:node];

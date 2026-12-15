@@ -12,7 +12,7 @@
 		13B07FBC1A68108700A75B9A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13B07FB01A68108700A75B9A /* AppDelegate.swift */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
-		8F1A11E52A4AF31500A47830 /* taxonomy.json in Resources */ = {isa = PBXBuildFile; fileRef = 8F1A11E32A4AF31500A47830 /* taxonomy.json */; };
+		8F1A11E52A4AF31500A47830 /* taxonomy.csv in Resources */ = {isa = PBXBuildFile; fileRef = 8F1A11E32A4AF31500A47830 /* taxonomy.csv */; };
 		8F1A11E62A4AF31500A47830 /* INatVision_Small_2_fact256_8bit.mlmodel in Sources */ = {isa = PBXBuildFile; fileRef = 8F1A11E42A4AF31500A47830 /* INatVision_Small_2_fact256_8bit.mlmodel */; };
 		8F9BEBC62C21C1DF002A1240 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8F9BEBC52C21C1DF002A1240 /* PrivacyInfo.xcprivacy */; };
 		8FA598B52CEF76F200391B56 /* INatGeomodel_Small_2_8bit.mlmodel in Sources */ = {isa = PBXBuildFile; fileRef = 8FA598B42CEF76F200391B56 /* INatGeomodel_Small_2_8bit.mlmodel */; };
@@ -40,7 +40,7 @@
 		5709B34CF0A7D63546082F79 /* Pods-VisionCameraPluginInatVisionExample.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-VisionCameraPluginInatVisionExample.release.xcconfig"; path = "Target Support Files/Pods-VisionCameraPluginInatVisionExample/Pods-VisionCameraPluginInatVisionExample.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-VisionCameraPluginInatVisionExample.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-VisionCameraPluginInatVisionExample.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = VisionCameraPluginInatVisionExample/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		8F1A11E32A4AF31500A47830 /* taxonomy.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = taxonomy.json; sourceTree = "<group>"; };
+		8F1A11E32A4AF31500A47830 /* taxonomy.csv */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = taxonomy.csv; sourceTree = "<group>"; };
 		8F1A11E42A4AF31500A47830 /* INatVision_Small_2_fact256_8bit.mlmodel */ = {isa = PBXFileReference; lastKnownFileType = file.mlmodel; path = INatVision_Small_2_fact256_8bit.mlmodel; sourceTree = "<group>"; };
 		8F9BEBC52C21C1DF002A1240 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = VisionCameraPluginInatVisionExample/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8FA598B42CEF76F200391B56 /* INatGeomodel_Small_2_8bit.mlmodel */ = {isa = PBXFileReference; lastKnownFileType = file.mlmodel; path = INatGeomodel_Small_2_8bit.mlmodel; sourceTree = "<group>"; };
@@ -88,7 +88,7 @@
 			children = (
 				8FA598B42CEF76F200391B56 /* INatGeomodel_Small_2_8bit.mlmodel */,
 				8F9BEBC52C21C1DF002A1240 /* PrivacyInfo.xcprivacy */,
-				8F1A11E32A4AF31500A47830 /* taxonomy.json */,
+				8F1A11E32A4AF31500A47830 /* taxonomy.csv */,
 				8F1A11E42A4AF31500A47830 /* INatVision_Small_2_fact256_8bit.mlmodel */,
 				13B07FB01A68108700A75B9A /* AppDelegate.swift */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
@@ -238,7 +238,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
-				8F1A11E52A4AF31500A47830 /* taxonomy.json in Resources */,
+				8F1A11E52A4AF31500A47830 /* taxonomy.csv in Resources */,
 				8F9BEBC62C21C1DF002A1240 /* PrivacyInfo.xcprivacy in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 			);

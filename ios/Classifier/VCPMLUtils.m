@@ -68,4 +68,23 @@
     return combinedArray;
 }
 
++ (NSNumber * _Nullable)maxValueOfMultiArray:(MLMultiArray * _Nullable)mlArray {
+    NSInteger count = mlArray.count;
+    if (!mlArray || count == 0) {
+        return nil;
+    }
+
+    if (mlArray.dataType == MLMultiArrayDataTypeFloat32) {
+        float max = 0.0;
+        vDSP_maxv((float *)mlArray.dataPointer, 1, &max, count);
+        return @(max);
+    }
+
+    double max = -INFINITY;
+    for (NSInteger i = 0; i < count; i++) {
+        max = MAX(max, [mlArray objectAtIndexedSubscript:i].doubleValue);
+    }
+    return @(max);
+}
+
 @end

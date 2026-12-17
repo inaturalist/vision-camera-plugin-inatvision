@@ -180,4 +180,49 @@ describe('getPredictionsForImage result handling', () => {
     expect(result.predictions[0].score).toBe(80);
     expect(result.commonAncestor?.taxon_id).toBe(20);
   });
+
+  it.each([MODE.BEST_BRANCH, MODE.COMMON_ANCESTOR])(
+    'scales topLeafCombinedScore to 0–100 in %s mode',
+    async (mode) => {
+      NativeModules.VisionCameraPluginInatVision.getPredictionsForImage.mockResolvedValueOnce(
+        { predictions: [], topLeafCombinedScore: 0.5 },
+      );
+
+      const result = await getPredictionsForImage({ ...baseOptions, mode });
+
+      expect(result.topLeafCombinedScore).toBe(50);
+    },
+  );
+
+  it.each([MODE.BEST_BRANCH, MODE.COMMON_ANCESTOR])(
+    'leaves topLeafCombinedScore undefined in %s mode when native returns none',
+    async (mode) => {
+      NativeModules.VisionCameraPluginInatVision.getPredictionsForImage.mockResolvedValueOnce(
+        { predictions: [] },
+      );
+
+      const result = await getPredictionsForImage({ ...baseOptions, mode });
+
+      expect(result.topLeafCombinedScore).toBeUndefined();
+    },
+  );
+
+  it('does not use the confidenceThreshold on topLeafCombinedScore', async () => {
+    NativeModules.VisionCameraPluginInatVision.getPredictionsForImage.mockResolvedValueOnce(
+      {
+        predictions: [
+          { rank_level: 10, score: 0.2, vision_score: 0.2, taxon_id: 1 },
+        ],
+        topLeafCombinedScore: 0.2,
+      },
+    );
+
+    const result = await getPredictionsForImage({
+      ...baseOptions,
+      confidenceThreshold: 70,
+    });
+
+    expect(result.predictions).toHaveLength(0);
+    expect(result.topLeafCombinedScore).toBe(20);
+  });
 });

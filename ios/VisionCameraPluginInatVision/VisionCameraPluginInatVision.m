@@ -68,6 +68,9 @@
     } else {
         results = visionScores;
     }
+    // Highest combined score of any leaf, read before the taxonomy applies
+    // its cutoff and re-normalization
+    NSNumber *topLeafCombinedScore = [VCPMLUtils maxValueOfMultiArray:results];
 
     // Setup taxonomy
     VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath];
@@ -90,11 +93,12 @@
 #endif
 
     // Create a new dictionary with the predictions under the key "predictions"
-    NSDictionary *response = [NSDictionary dictionary];
-    response = @{
-        @"predictions": predictions,
-        @"timeElapsed": @(timeElapsed),
-    };
+    NSMutableDictionary *response = [NSMutableDictionary dictionary];
+    response[@"predictions"] = predictions;
+    response[@"timeElapsed"] = @(timeElapsed);
+    if (topLeafCombinedScore) {
+        response[@"topLeafCombinedScore"] = topLeafCombinedScore;
+    }
 
     return response;
 }

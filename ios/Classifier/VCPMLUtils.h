@@ -24,6 +24,13 @@ NS_ASSUME_NONNULL_BEGIN
                                            with:(MLMultiArray *)geoScores
                                           error:(NSError **)error;
 
+/**
+ * Returns the largest value in an MLMultiArray without modifying it.
+ * @param mlArray The MLMultiArray to search (typically the combined scores of all leaves)
+ * @return The largest value, or nil if the array is nil or empty
+ */
++ (NSNumber * _Nullable)maxValueOfMultiArray:(MLMultiArray * _Nullable)mlArray;
+
 @end
 
 NS_ASSUME_NONNULL_END

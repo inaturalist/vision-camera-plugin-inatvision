@@ -188,6 +188,13 @@ export interface ResultForImage {
   options: OptionsForImage;
   predictions: Prediction[];
   timeElapsed?: number; //iOS only
+  /**
+   * The highest combined score (vision x geo, normalized over all leaves) of
+   * any leaf, before taxon filtering, cutoffs and re-normalization. Equals the
+   * highest vision score when the geomodel is not used. Scaled by 100 like
+   * prediction scores.
+   */
+  topLeafCombinedScore?: number;
   commonAncestor?: Prediction;
 }
 
@@ -201,6 +208,13 @@ export interface Result {
    * In seconds.
    */
   timeElapsed?: number; //iOS only
+  /**
+   * The highest combined score (vision x geo, normalized over all leaves) of
+   * any leaf, before taxon filtering, cutoffs and re-normalization. Equals the
+   * highest vision score when the geomodel is not used. Scaled by 100 like
+   * prediction scores.
+   */
+  topLeafCombinedScore?: number;
 }
 
 const supportedVersions = [
@@ -295,6 +309,16 @@ export function scalePrediction(p: Prediction): Prediction {
     prediction.geo_threshold = prediction.geo_threshold * 100;
   }
   return prediction;
+}
+
+/**
+ * Scales the top leaf combined score of a native result by 100
+ * @param score The score as returned from native, a fraction of 1
+ * @returns The scaled score, or undefined if native returned none
+ */
+function scaleTopLeafCombinedScore(score?: number): number | undefined {
+  'worklet';
+  return typeof score === 'number' ? score * 100 : undefined;
 }
 
 export interface Location {
@@ -615,6 +639,9 @@ export function getPredictionsForImage(
         return Object.assign({}, result, {
           predictions: top10WithScaledScores,
           commonAncestor: commonAncestorWithScaledScores,
+          topLeafCombinedScore: scaleTopLeafCombinedScore(
+            result.topLeafCombinedScore,
+          ),
         });
       }
 
@@ -631,6 +658,9 @@ export function getPredictionsForImage(
       return {
         ...result,
         predictions,
+        topLeafCombinedScore: scaleTopLeafCombinedScore(
+          result.topLeafCombinedScore,
+        ),
       };
     },
   );
@@ -761,6 +791,9 @@ function handleResult(result: any, options: Options): Result {
   const handledResult = {
     ...current,
     predictions,
+    topLeafCombinedScore: scaleTopLeafCombinedScore(
+      current.topLeafCombinedScore,
+    ),
   };
   return handledResult;
 }

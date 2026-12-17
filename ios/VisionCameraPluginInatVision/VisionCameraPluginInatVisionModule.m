@@ -101,6 +101,9 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
           } else {
               results = visionScores;
           }
+          // Highest combined score of any leaf, read before the taxonomy applies
+          // its cutoff and re-normalization
+          NSNumber *topLeafCombinedScore = [VCPMLUtils maxValueOfMultiArray:results];
 
           [taxonomy deriveTopScoreRatioCutoff:results];
 
@@ -124,12 +127,13 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
 
           // Create a new dictionary with the predictions under the key "predictions"
           // and the options passed in under the key "options"
-          NSDictionary *response = [NSDictionary dictionary];
-          response = @{
-            @"predictions": predictions,
-            @"options": options,
-            @"timeElapsed": @(timeElapsed),
-          };
+          NSMutableDictionary *response = [NSMutableDictionary dictionary];
+          response[@"predictions"] = predictions;
+          response[@"options"] = options;
+          response[@"timeElapsed"] = @(timeElapsed);
+          if (topLeafCombinedScore) {
+            response[@"topLeafCombinedScore"] = topLeafCombinedScore;
+          }
 
           resolve(response);
       }];
@@ -169,6 +173,9 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
         } else {
             results = visionScores;
         }
+        // Highest combined score of any leaf, read before the taxonomy applies
+        // its cutoff and re-normalization
+        NSNumber *topLeafCombinedScore = [VCPMLUtils maxValueOfMultiArray:results];
 
         [taxonomy deriveTopScoreRatioCutoff:results];
 
@@ -194,12 +201,13 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
 
         // Create a new dictionary with the predictions under the key "predictions"
         // and the options passed in under the key "options"
-        NSDictionary *response = [NSDictionary dictionary];
-        response = @{
-            @"predictions": predictions,
-            @"options": options,
-            @"timeElapsed": @(timeElapsed),
-        };
+        NSMutableDictionary *response = [NSMutableDictionary dictionary];
+        response[@"predictions"] = predictions;
+        response[@"options"] = options;
+        response[@"timeElapsed"] = @(timeElapsed);
+        if (topLeafCombinedScore) {
+            response[@"topLeafCombinedScore"] = topLeafCombinedScore;
+        }
 
         resolve(response);
     }

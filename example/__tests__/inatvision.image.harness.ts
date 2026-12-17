@@ -148,6 +148,35 @@ describe('getPredictionsForImage', () => {
     });
   }
 
+  // The top leaf combined score is read before the taxonomy step, so the
+  // result mode must not change it. The geomodel does.
+  for (const useGeomodel of [false, true]) {
+    it(`returns the same top leaf combined score for every mode ${useGeomodel ? 'with' : 'without'} geomodel`, async () => {
+      const scores: (number | undefined)[] = [];
+      for (const mode of [
+        InatVision.MODE.BEST_BRANCH,
+        InatVision.MODE.COMMON_ANCESTOR,
+      ]) {
+        const result = await InatVision.getPredictionsForImage({
+          uri: fixtureUri,
+          version: modelVersion,
+          modelPath,
+          taxonomyPath,
+          mode,
+          ...(useGeomodel
+            ? { useGeomodel, geomodelPath, location: testLocationEurope }
+            : {}),
+        });
+        scores.push(result.topLeafCombinedScore);
+      }
+
+      const [first, second] = scores;
+      expect(first).toBeGreaterThan(0);
+      expect(first).toBeLessThanOrEqual(100);
+      expect(second).toBe(first);
+    });
+  }
+
   // `uri` accepts a `file://` URL or a bare filesystem path. iOS used to
   // reject bare paths with "invalid_image" (#101).
   const uriCases = [

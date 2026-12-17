@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -66,6 +67,12 @@ public class Taxonomy {
     private float mTaxonomyRollupCutoff = 0.0f;
     private float mExcludedLeafCombinedScoresSum = 0.0f;
     private float mExcludedLeafVisionScoresSum = 0.0f;
+    private float mTopCombinedScore = 0.0f;
+
+    /** The highest combined score of any leaf in the last call to {@link #predict}. */
+    public float getTopCombinedScore() {
+        return mTopCombinedScore;
+    }
 
     public void setFilterByTaxonId(Integer taxonId) {
         if (mFilterByTaxonId != taxonId) {
@@ -156,7 +163,14 @@ public class Taxonomy {
         return mLeaves.size();
     }
 
-    public List<Prediction> predict(float[] combinedScores, float[] visionScores, float[] geoScores, float topCombinedScore, Double taxonomyRollupCutoff, Boolean commonAncestorMode) {
+    public List<Prediction> predict(float[] combinedScores, float[] visionScores, float[] geoScores, Double taxonomyRollupCutoff, Boolean commonAncestorMode) {
+        // Make a copy of results
+        float[] cSCopy = combinedScores.clone();
+        // Make sure results is sorted by score
+        Arrays.sort(cSCopy);
+        // Get result with the highest score
+        float topCombinedScore = cSCopy[cSCopy.length - 1];
+        mTopCombinedScore = topCombinedScore;
         float scoreRatioCutoff = 0.001f;
         float cutoff = topCombinedScore * scoreRatioCutoff;
         setTaxonomyRollupCutoff(cutoff);
@@ -164,6 +178,8 @@ public class Taxonomy {
         if (taxonomyRollupCutoff != null) {
           setTaxonomyRollupCutoff(taxonomyRollupCutoff.floatValue());
         }
+        cSCopy = null;
+
         Map<String, Map> aggregatedScores = aggregateAndNormalizeScores(combinedScores, visionScores, geoScores);
         if (commonAncestorMode) {
           Map<String, Float> aggregatedCombinedScores = aggregatedScores.get("aggregatedCombinedScores");

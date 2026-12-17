@@ -135,13 +135,14 @@ public class ImageClassifier {
             if (mGeomodelScores != null) {
               // Combine vision and geo scores
               geoScores = mGeomodelScores[0];
-              combinedScores = MLUtils.combineVisionScores(visionScores, geoScores);
+              combinedScores = combineVisionScores(visionScores, geoScores);
             } else {
               geoScores = null;
               combinedScores = visionScores;
             }
-            mTopLeafCombinedScore = MLUtils.max(combinedScores);
-            predictions = mTaxonomy.predict(combinedScores, visionScores, geoScores, mTopLeafCombinedScore, taxonomyRollupCutoff, commonAncestorMode);
+            predictions = mTaxonomy.predict(combinedScores, visionScores, geoScores, taxonomyRollupCutoff, commonAncestorMode);
+            // The taxonomy already finds the top combined score to derive its cutoff
+            mTopLeafCombinedScore = mTaxonomy.getTopCombinedScore();
         } catch (Exception exc) {
             exc.printStackTrace();
             return new ArrayList<Prediction>();
@@ -213,4 +214,28 @@ public class ImageClassifier {
         }
     }
 
+    /** Combines vision and geo model scores */
+    private float[] combineVisionScores(float[] visionScores, float[] geoScores) {
+        float[] combinedScores = new float[visionScores.length];
+        float sum = 0.0f;
+
+        // First multiply the scores
+        for (int i = 0; i < visionScores.length; i++) {
+            float visionScore = visionScores[i];
+            float geoScore = geoScores[i];
+            combinedScores[i] = visionScore * geoScore;
+            sum += combinedScores[i];
+        }
+
+        // Then normalize so they sum to 1.0
+        if (sum > 0) {
+            for (int i = 0; i < combinedScores.length; i++) {
+                combinedScores[i] = combinedScores[i] / sum;
+            }
+        }
+
+        return combinedScores;
+    }
+
 }
+

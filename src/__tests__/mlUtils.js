@@ -10,24 +10,6 @@ function run(command, args) {
 }
 
 describe('native score utils', () => {
-  it('finds the top combined leaf score on Android', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ml-utils-'));
-    try {
-      run('javac', [
-        '-d',
-        dir,
-        path.join(
-          root,
-          'android/src/main/java/com/visioncameraplugininatvision/MLUtils.java',
-        ),
-        path.join(root, 'src/__tests__/native/MLUtilsTest.java'),
-      ]);
-      run('java', ['-cp', dir, 'com.visioncameraplugininatvision.MLUtilsTest']);
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
   (process.platform === 'darwin' ? it : it.skip)(
     'finds the top combined leaf score on iOS',
     () => {

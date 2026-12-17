@@ -198,6 +198,7 @@ public class VisionCameraPluginInatVisionModule extends ReactContextBaseJavaModu
         Boolean commonAncestorMode = Objects.equals(mode, "COMMON_ANCESTOR");
         // Does not set a taxonomyRollupCutoff here, i.e. uses the default value (top score * 0.001)
         List<Prediction> predictions = classifier.classifyBitmap(bitmap, null, commonAncestorMode);
+        Float topLeafCombinedScore = classifier.getTopLeafCombinedScore();
         bitmap.recycle();
 
         WritableArray cleanedPredictions = Arguments.createArray();
@@ -212,7 +213,9 @@ public class VisionCameraPluginInatVisionModule extends ReactContextBaseJavaModu
         long endTime = SystemClock.uptimeMillis();
         WritableMap resultMap = Arguments.createMap();
         resultMap.putArray("predictions", cleanedPredictions);
-        resultMap.putDouble("topLeafCombinedScore", classifier.getTopLeafCombinedScore());
+        if (topLeafCombinedScore != null) {
+            resultMap.putDouble("topLeafCombinedScore", topLeafCombinedScore.doubleValue());
+        }
         resultMap.putMap("options", options);
         // Time elapsed on the native side; in seconds
         resultMap.putDouble("timeElapsed", (endTime - startTime) / 1000.0);

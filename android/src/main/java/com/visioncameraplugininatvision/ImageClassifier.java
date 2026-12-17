@@ -54,6 +54,19 @@ public class ImageClassifier {
 
     private float[][] mGeomodelScores;
 
+    /** Highest combined leaf score of the last classification. */
+    private Float mTopLeafCombinedScore = null;
+
+    /**
+     * The highest combined (vision x geo, normalized) score of any leaf in the last
+     * call to {@link #classifyBitmap}; the vision score if no geomodel scores are set.
+     * Read before the taxonomy filters, cuts off or re-normalizes the scores.
+     * Null if that classification failed.
+     */
+    public Float getTopLeafCombinedScore() {
+        return mTopLeafCombinedScore;
+    }
+
     public void setFilterByTaxonId(Integer taxonId) {
         mTaxonomy.setFilterByTaxonId(taxonId);
     }
@@ -68,15 +81,6 @@ public class ImageClassifier {
 
     public boolean getNegativeFilter() {
         return mTaxonomy.getNegativeFilter();
-    }
-
-    /**
-     * The highest combined (vision x geo, normalized) score of any leaf in the last
-     * call to {@link #classifyBitmap}; the vision score if no geomodel scores are set.
-     * Read before the taxonomy filters, cuts off or re-normalizes the scores.
-     */
-    public float getTopLeafCombinedScore() {
-        return mTaxonomy.getTopCombinedScore();
     }
 
     public void setGeomodelScores(float[][] scores) {
@@ -101,6 +105,7 @@ public class ImageClassifier {
 
     /** Classifies a frame from the preview stream. */
     public List<Prediction> classifyBitmap(Bitmap bitmap, Double taxonomyRollupCutoff, Boolean commonAncestorMode) {
+        mTopLeafCombinedScore = null;
         if (mTFlite == null) {
             Timber.tag(TAG).e("Image classifier has not been initialized; Skipped.");
             return null;
@@ -136,6 +141,8 @@ public class ImageClassifier {
               combinedScores = visionScores;
             }
             predictions = mTaxonomy.predict(combinedScores, visionScores, geoScores, taxonomyRollupCutoff, commonAncestorMode);
+            // The taxonomy already finds the top combined score to derive its cutoff
+            mTopLeafCombinedScore = mTaxonomy.getTopCombinedScore();
         } catch (Exception exc) {
             exc.printStackTrace();
             return new ArrayList<Prediction>();

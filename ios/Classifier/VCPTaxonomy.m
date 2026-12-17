@@ -140,13 +140,7 @@
     return [NSArray arrayWithArray:scores];
 }
 
-- (void)deriveTopScoreRatioCutoff:(MLMultiArray *)classification {
-    // Get a pointer to the raw data
-    float *dataPointer = (float *)classification.dataPointer;
-    NSUInteger count = classification.count;
-    // Use vDSP to find the maximum value
-    float topCombinedScore;
-    vDSP_maxv(dataPointer, 1, &topCombinedScore, count);
+- (void)deriveTopScoreRatioCutoff:(float)topCombinedScore {
     // define some cutoff based on a percentage of the top combined score. Taxa with
     // scores below the cutoff will be ignored when aggregating scores up the taxonomy
     float scoreRatioCutoff = 0.001;

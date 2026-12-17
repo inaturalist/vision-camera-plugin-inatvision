@@ -69,12 +69,12 @@
         results = visionScores;
     }
     // Highest combined score of any leaf, read before the taxonomy applies
-    // its cutoff and re-normalization
+    // its cutoff and re-normalization. Returned as is and used for the cutoff.
     NSNumber *topLeafCombinedScore = [VCPMLUtils maxValueOfMultiArray:results];
 
     // Setup taxonomy
     VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath];
-    [taxonomy deriveTopScoreRatioCutoff:results];
+    [taxonomy deriveTopScoreRatioCutoff:topLeafCombinedScore.floatValue];
     if (taxonomyRollupCutoff) {
       [taxonomy setTaxonomyRollupCutoff:taxonomyRollupCutoff.floatValue];
     }

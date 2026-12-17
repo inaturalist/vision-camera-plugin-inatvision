@@ -17,7 +17,7 @@
 
 - (instancetype)initWithTaxonomyFile:(NSString *)taxaFile;
 - (NSArray *)expectedNearbyFromClassification:(MLMultiArray *)classification;
-- (void)deriveTopScoreRatioCutoff:(MLMultiArray *)classification;
+- (void)deriveTopScoreRatioCutoff:(float)topCombinedScore;
 - (NSArray *)inflateTopBranchFromClassification:(MLMultiArray *)classification visionScores:(MLMultiArray *)visionScores geoScores:(MLMultiArray *)geoScores;
 - (NSArray *)inflateCommonAncestorFromClassification:(MLMultiArray *)classification visionScores:(MLMultiArray *)visionScores geoScores:(MLMultiArray *)geoScores;
 

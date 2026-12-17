@@ -141,7 +141,7 @@ public class ImageClassifier {
               combinedScores = visionScores;
             }
             mTopLeafCombinedScore = MLUtils.max(combinedScores);
-            predictions = mTaxonomy.predict(combinedScores, visionScores, geoScores, taxonomyRollupCutoff, commonAncestorMode);
+            predictions = mTaxonomy.predict(combinedScores, visionScores, geoScores, mTopLeafCombinedScore, taxonomyRollupCutoff, commonAncestorMode);
         } catch (Exception exc) {
             exc.printStackTrace();
             return new ArrayList<Prediction>();

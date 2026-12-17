@@ -67,6 +67,12 @@ public class Taxonomy {
     private float mTaxonomyRollupCutoff = 0.0f;
     private float mExcludedLeafCombinedScoresSum = 0.0f;
     private float mExcludedLeafVisionScoresSum = 0.0f;
+    private float mTopCombinedScore = 0.0f;
+
+    /** The highest combined score of any leaf in the last call to {@link #predict}. */
+    public float getTopCombinedScore() {
+        return mTopCombinedScore;
+    }
 
     public void setFilterByTaxonId(Integer taxonId) {
         if (mFilterByTaxonId != taxonId) {
@@ -164,6 +170,7 @@ public class Taxonomy {
         Arrays.sort(cSCopy);
         // Get result with the highest score
         float topCombinedScore = cSCopy[cSCopy.length - 1];
+        mTopCombinedScore = topCombinedScore;
         float scoreRatioCutoff = 0.001f;
         float cutoff = topCombinedScore * scoreRatioCutoff;
         setTaxonomyRollupCutoff(cutoff);

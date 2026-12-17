@@ -102,7 +102,9 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
               results = visionScores;
           }
 
-          [taxonomy deriveTopScoreRatioCutoff:results];
+          // Highest combined score of any leaf, before the taxonomy applies its cutoff
+          // and re-normalization
+          float topLeafCombinedScore = [taxonomy deriveTopScoreRatioCutoff:results];
 
           NSMutableArray *predictions = [NSMutableArray array];
           if ([mode isEqualToString:@"COMMON_ANCESTOR"]) {
@@ -127,6 +129,7 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
           NSDictionary *response = [NSDictionary dictionary];
           response = @{
             @"predictions": predictions,
+            @"topLeafCombinedScore": @(topLeafCombinedScore),
             @"options": options,
             @"timeElapsed": @(timeElapsed),
           };
@@ -170,7 +173,9 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
             results = visionScores;
         }
 
-        [taxonomy deriveTopScoreRatioCutoff:results];
+        // Highest combined score of any leaf, before the taxonomy applies its cutoff
+        // and re-normalization
+        float topLeafCombinedScore = [taxonomy deriveTopScoreRatioCutoff:results];
 
         // convert the VCPPredictions in the bestBranch into dicts
         NSMutableArray *predictions = [NSMutableArray array];
@@ -197,6 +202,7 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
         NSDictionary *response = [NSDictionary dictionary];
         response = @{
             @"predictions": predictions,
+            @"topLeafCombinedScore": @(topLeafCombinedScore),
             @"options": options,
             @"timeElapsed": @(timeElapsed),
         };

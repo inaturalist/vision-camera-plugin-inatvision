@@ -140,7 +140,7 @@
     return [NSArray arrayWithArray:scores];
 }
 
-- (void)deriveTopScoreRatioCutoff:(MLMultiArray *)classification {
+- (float)deriveTopScoreRatioCutoff:(MLMultiArray *)classification {
     // Get a pointer to the raw data
     float *dataPointer = (float *)classification.dataPointer;
     NSUInteger count = classification.count;
@@ -153,6 +153,7 @@
     float cutoff = topCombinedScore * scoreRatioCutoff;
     // Set the taxonomyRollupCutoff to the cutoff
     [self setTaxonomyRollupCutoff:cutoff];
+    return topCombinedScore;
 }
 
 - (NSArray *)inflateCommonAncestorFromClassification:(MLMultiArray *)classification visionScores:(MLMultiArray *)visionScores geoScores:(MLMultiArray *)geoScores {

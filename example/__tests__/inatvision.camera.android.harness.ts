@@ -72,11 +72,11 @@ describe('inatVision frame processor', () => {
       },
     ]);
 
-    const results: InatVision.Prediction[][] = [];
+    const results: InatVision.Result[] = [];
     const collected = deferred();
-    const onResult = (predictions: InatVision.Prediction[]) => {
+    const onResult = (result: InatVision.Result) => {
       if (results.length >= RESULTS_TO_COLLECT) return;
-      results.push(predictions);
+      results.push(result);
       if (results.length === RESULTS_TO_COLLECT) collected.resolve();
     };
     const onError = (message: string) => collected.reject(new Error(message));
@@ -99,7 +99,7 @@ describe('inatVision frame processor', () => {
           numStoredResults: 1,
           cropRatio: 0.9,
         });
-        scheduleOnRN(onResult, result.predictions);
+        scheduleOnRN(onResult, result);
       } catch (e) {
         scheduleOnRN(onError, String(e));
       } finally {
@@ -116,11 +116,14 @@ describe('inatVision frame processor', () => {
       await session.stop();
     }
 
-    for (const predictions of results) {
+    for (const { predictions, topLeafCombinedScore } of results) {
       expect(predictions.length).toBeGreaterThan(0);
       for (const prediction of predictions) {
         expect(prediction.rank_level % 10).toBe(0);
       }
+      // Scaled like prediction scores
+      expect(topLeafCombinedScore).toBeGreaterThan(0);
+      expect(topLeafCombinedScore).toBeLessThanOrEqual(100);
     }
   });
 

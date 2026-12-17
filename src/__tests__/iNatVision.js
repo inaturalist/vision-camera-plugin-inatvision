@@ -20,6 +20,7 @@ const pluginCall = () =>
   NitroModules.createHybridObject.mock.results[0].value.call;
 
 const mockNativeResult = (score) => ({
+  topLeafCombinedScore: score / 2,
   predictions: [
     {
       name: 'Test species',
@@ -118,6 +119,28 @@ describe('handleResult', () => {
 
     expect(result.predictions.map((p) => p.taxon_id)).toEqual([200]);
   });
+
+  it('scales topLeafCombinedScore to 0–100', () => {
+    pluginCall().mockReturnValue({
+      predictions: [],
+      topLeafCombinedScore: 0.5,
+    });
+    const result = inatVision(mockFrame, {
+      ...baseOptions,
+      numStoredResults: 1,
+    });
+
+    expect(result.topLeafCombinedScore).toBe(50);
+  });
+
+  it('leaves topLeafCombinedScore undefined when native returns none', () => {
+    const result = inatVision(mockFrame, {
+      ...baseOptions,
+      numStoredResults: 1,
+    });
+
+    expect(result.topLeafCombinedScore).toBeUndefined();
+  });
 });
 
 describe('numStoredResults', () => {
@@ -131,6 +154,7 @@ describe('numStoredResults', () => {
       const result = runTwoFrames(numStoredResults);
 
       expect(result.predictions[0].score).toBe(10);
+      expect(result.topLeafCombinedScore).toBe(5);
     },
   );
 
@@ -139,5 +163,22 @@ describe('numStoredResults', () => {
 
     // Prior high-confidence frame (0.9) beats the current weak frame (0.1) after penalty
     expect(result.predictions[0].score).toBe(90);
+    // The score belongs to the frame the predictions come from
+    expect(result.topLeafCombinedScore).toBe(45);
+  });
+
+  it('does not scale the stored frame again when it is returned twice', () => {
+    pluginCall()
+      .mockReturnValueOnce(mockNativeResult(0.9))
+      .mockReturnValueOnce(mockNativeResult(0.1))
+      .mockReturnValueOnce(mockNativeResult(0.1));
+    const options = { ...baseOptions, numStoredResults: 5 };
+
+    inatVision(mockFrame, options);
+    inatVision(mockFrame, options);
+    const result = inatVision(mockFrame, options);
+
+    expect(result.predictions[0].score).toBe(90);
+    expect(result.topLeafCombinedScore).toBe(45);
   });
 });

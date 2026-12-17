@@ -71,7 +71,9 @@
 
     // Setup taxonomy
     VCPTaxonomy *taxonomy = [VCPModelProvider taxonomyWithTaxonomyFile:taxonomyPath];
-    [taxonomy deriveTopScoreRatioCutoff:results];
+    // Highest combined score of any leaf, before the taxonomy applies its cutoff
+    // and re-normalization
+    float topLeafCombinedScore = [taxonomy deriveTopScoreRatioCutoff:results];
     if (taxonomyRollupCutoff) {
       [taxonomy setTaxonomyRollupCutoff:taxonomyRollupCutoff.floatValue];
     }
@@ -93,6 +95,7 @@
     NSDictionary *response = [NSDictionary dictionary];
     response = @{
         @"predictions": predictions,
+        @"topLeafCombinedScore": @(topLeafCombinedScore),
         @"timeElapsed": @(timeElapsed),
     };
 

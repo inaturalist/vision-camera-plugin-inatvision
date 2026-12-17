@@ -150,7 +150,6 @@ public class VisionCameraPluginInatVisionPlugin {
     }
 
     List<Map> cleanedPredictions = new ArrayList<>();
-    Float topLeafCombinedScore = null;
     if (mImageClassifier != null) {
       mImageClassifier.setGeomodelScores(geomodelScores);
       Bitmap bmp = BitmapUtils.getBitmap(image);
@@ -172,7 +171,6 @@ public class VisionCameraPluginInatVisionPlugin {
       bmp = rescaledBitmap;
       Log.d(TAG, "rescaledBitmap: " + bmp + ": " + bmp.getWidth() + " x " + bmp.getHeight());
       List<Prediction> predictions = mImageClassifier.classifyBitmap(bmp, taxonomyRollupCutoff, false);
-      topLeafCombinedScore = mImageClassifier.getTopLeafCombinedScore();
       bmp.recycle();
       croppedBitmap.recycle();
 
@@ -188,8 +186,8 @@ public class VisionCameraPluginInatVisionPlugin {
     long endTime = SystemClock.uptimeMillis();
     Map<String, Object> resultMap = new HashMap<>();
     resultMap.put("predictions", cleanedPredictions);
-    if (topLeafCombinedScore != null) {
-      resultMap.put("topLeafCombinedScore", topLeafCombinedScore.doubleValue());
+    if (mImageClassifier != null) {
+      resultMap.put("topLeafCombinedScore", (double) mImageClassifier.getTopLeafCombinedScore());
     }
     // Time elapsed on the native side; in seconds
     resultMap.put("timeElapsed", (endTime - startTime) / 1000.0);

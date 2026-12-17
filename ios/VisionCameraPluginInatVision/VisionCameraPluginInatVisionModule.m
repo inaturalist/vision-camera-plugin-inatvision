@@ -101,11 +101,10 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
           } else {
               results = visionScores;
           }
-          // Highest combined score of any leaf, read before the taxonomy applies
-          // its cutoff and re-normalization. Returned as is and used for the cutoff.
-          NSNumber *topLeafCombinedScore = [VCPMLUtils maxValueOfMultiArray:results];
 
-          [taxonomy deriveTopScoreRatioCutoff:topLeafCombinedScore.floatValue];
+          // Highest combined score of any leaf, before the taxonomy applies its cutoff
+          // and re-normalization
+          float topLeafCombinedScore = [taxonomy deriveTopScoreRatioCutoff:results];
 
           NSMutableArray *predictions = [NSMutableArray array];
           if ([mode isEqualToString:@"COMMON_ANCESTOR"]) {
@@ -127,13 +126,13 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
 
           // Create a new dictionary with the predictions under the key "predictions"
           // and the options passed in under the key "options"
-          NSMutableDictionary *response = [NSMutableDictionary dictionary];
-          response[@"predictions"] = predictions;
-          response[@"options"] = options;
-          response[@"timeElapsed"] = @(timeElapsed);
-          if (topLeafCombinedScore) {
-            response[@"topLeafCombinedScore"] = topLeafCombinedScore;
-          }
+          NSDictionary *response = [NSDictionary dictionary];
+          response = @{
+            @"predictions": predictions,
+            @"topLeafCombinedScore": @(topLeafCombinedScore),
+            @"options": options,
+            @"timeElapsed": @(timeElapsed),
+          };
 
           resolve(response);
       }];
@@ -173,11 +172,10 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
         } else {
             results = visionScores;
         }
-        // Highest combined score of any leaf, read before the taxonomy applies
-        // its cutoff and re-normalization. Returned as is and used for the cutoff.
-        NSNumber *topLeafCombinedScore = [VCPMLUtils maxValueOfMultiArray:results];
 
-        [taxonomy deriveTopScoreRatioCutoff:topLeafCombinedScore.floatValue];
+        // Highest combined score of any leaf, before the taxonomy applies its cutoff
+        // and re-normalization
+        float topLeafCombinedScore = [taxonomy deriveTopScoreRatioCutoff:results];
 
         // convert the VCPPredictions in the bestBranch into dicts
         NSMutableArray *predictions = [NSMutableArray array];
@@ -201,13 +199,13 @@ RCT_EXPORT_METHOD(getPredictionsForImage:(NSDictionary *)options
 
         // Create a new dictionary with the predictions under the key "predictions"
         // and the options passed in under the key "options"
-        NSMutableDictionary *response = [NSMutableDictionary dictionary];
-        response[@"predictions"] = predictions;
-        response[@"options"] = options;
-        response[@"timeElapsed"] = @(timeElapsed);
-        if (topLeafCombinedScore) {
-            response[@"topLeafCombinedScore"] = topLeafCombinedScore;
-        }
+        NSDictionary *response = [NSDictionary dictionary];
+        response = @{
+            @"predictions": predictions,
+            @"topLeafCombinedScore": @(topLeafCombinedScore),
+            @"options": options,
+            @"timeElapsed": @(timeElapsed),
+        };
 
         resolve(response);
     }

@@ -19,8 +19,6 @@ for any bug fixes.
 in case of vulnerabilities.
 
 ## [Unreleased] - YYYY-MM-DD
-### Added
-- `topLeafCombinedScore` in the results of `inatVision` and `getPredictionsForImage`: the highest combined score of any leaf, before taxon filtering, cutoffs and re-normalization
 ## [8.0.0] - 2026-12-15
 ### Changed
 - Updated example app and dev dependencies to React Native 0.85.3

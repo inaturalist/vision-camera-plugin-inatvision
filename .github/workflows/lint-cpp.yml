@@ -1,0 +1,36 @@
+name: Lint C++
+
+# Follows .github/workflows/lint-cpp.yml of react-native-vision-camera
+# v5.2.5, with a pinned runner and clang-format version and without path
+# filters. Also covers the Objective-C files.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+env:
+  # Keep in sync with the clang-format version used locally: another version
+  # can format differently and fail this check without a code change.
+  CLANG_FORMAT_VERSION: '23.1.8'
+
+jobs:
+  lint:
+    name: Format C++
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install clang-format
+        run: |
+          pipx install "clang-format==${CLANG_FORMAT_VERSION}"
+          clang-format --version
+
+      - name: Run clang-format
+        run: ./scripts/clang-format.sh
+
+      - name: Verify no files have changed after format
+        run: git diff --exit-code HEAD

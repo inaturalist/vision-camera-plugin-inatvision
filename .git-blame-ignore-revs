@@ -1,0 +1,14 @@
+# Commits that only change formatting. `git blame` skips them, so the last
+# commit shown for a line is the last one that changed its content.
+#
+# GitHub's blame view reads this file by itself. For local tools, including
+# the blame shown in VS Code, run this once per clone:
+#
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# Add the full hash a format-only commit has on main, after it is merged.
+
+# style(android): format Kotlin with ktlint (#127)
+854b8d7b7fafd253453889996c9b0a3c6ce14545
+# style: format C++ and Objective-C with clang-format (#128)
+a624e2b9aa7f3c5ebc55bfc9209199444f78a03f

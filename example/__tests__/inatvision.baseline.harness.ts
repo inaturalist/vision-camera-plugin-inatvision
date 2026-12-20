@@ -13,14 +13,20 @@ import { stageFixture } from './fixture';
 
 // Exact scores for fixtures/fixture.jpg and testLocationEurope, per
 // platform: Android runs the TF Lite models with LiteRT 1.4.1, iOS the
-// CoreML models. The other tests only check taxa and loose bounds; these
-// catch a runtime or input change that shifts the scores. Update the values
-// only for an intended model or input change: every run logs the current
-// values as JSON.
+// CoreML models. On Android the vision model scores also depend on the CPU
+// architecture (about 0.3 points between arm64 and x86_64, with near-tied
+// taxa swapping places), so Android has one baseline per architecture: arm64
+// recorded on a local arm64 emulator, x86_64 on the CI emulator. The
+// geomodel scores are the same on both.
+//
+// The other tests only check taxa and loose bounds; these catch a runtime or
+// input change that shifts the scores. Update the values only for an
+// intended model or input change: every run logs the current values as JSON.
 
 // Allowed absolute difference of a score, to absorb floating point
-// differences between devices, CPU architectures and OS versions. Image scores are
-// percentages (0-100), getPredictionsForLocation geo scores are 0-1.
+// differences between devices and OS versions on the same architecture.
+// Image scores are percentages (0-100), getPredictionsForLocation geo scores
+// are 0-1.
 const TOLERANCE = 0.01;
 const LOCATION_TOLERANCE = 0.0001;
 
@@ -45,7 +51,7 @@ type PlatformBaseline = {
   location: { taxon_id: number; geo_score: number }[];
 };
 
-const ANDROID_BASELINE: PlatformBaseline = {
+const ANDROID_ARM64_BASELINE: PlatformBaseline = {
   image: {
     withoutGeomodel: {
       topLeafCombinedScore: 94.3928,
@@ -213,6 +219,203 @@ const ANDROID_BASELINE: PlatformBaseline = {
           taxon_id: 6930,
           score: 99.1196,
           vision_score: 99.3553,
+          geo_score: 10.8279,
+        },
+      ],
+    },
+  },
+  location: [
+    {
+      taxon_id: 950603,
+      geo_score: 0.274783,
+    },
+    {
+      taxon_id: 51884,
+      geo_score: 0.267996,
+    },
+    {
+      taxon_id: 207977,
+      geo_score: 0.260313,
+    },
+    {
+      taxon_id: 55757,
+      geo_score: 0.251271,
+    },
+    {
+      taxon_id: 52628,
+      geo_score: 0.24906,
+    },
+  ],
+};
+
+const ANDROID_X86_64_BASELINE: PlatformBaseline = {
+  image: {
+    withoutGeomodel: {
+      topLeafCombinedScore: 94.6833,
+      commonAncestorTopLeaves: [
+        {
+          taxon_id: 6930,
+          score: 99.344,
+          vision_score: 99.344,
+          geo_score: null,
+        },
+        {
+          taxon_id: 49348,
+          score: 0.2451,
+          vision_score: 0.2451,
+          geo_score: null,
+        },
+        {
+          taxon_id: 48987,
+          score: 0.1497,
+          vision_score: 0.1497,
+          geo_score: null,
+        },
+        {
+          taxon_id: 52681,
+          score: 0.1495,
+          vision_score: 0.1495,
+          geo_score: null,
+        },
+        {
+          taxon_id: 52471,
+          score: 0.1116,
+          vision_score: 0.1116,
+          geo_score: null,
+        },
+      ],
+      bestBranch: [
+        {
+          taxon_id: 48460,
+          score: 100,
+          vision_score: 100,
+          geo_score: null,
+        },
+        {
+          taxon_id: 1,
+          score: 99.7389,
+          vision_score: 99.7389,
+          geo_score: null,
+        },
+        {
+          taxon_id: 2,
+          score: 99.344,
+          vision_score: 99.344,
+          geo_score: null,
+        },
+        {
+          taxon_id: 3,
+          score: 99.344,
+          vision_score: 99.344,
+          geo_score: null,
+        },
+        {
+          taxon_id: 6888,
+          score: 99.344,
+          vision_score: 99.344,
+          geo_score: null,
+        },
+        {
+          taxon_id: 6912,
+          score: 99.344,
+          vision_score: 99.344,
+          geo_score: null,
+        },
+        {
+          taxon_id: 6922,
+          score: 99.344,
+          vision_score: 99.344,
+          geo_score: null,
+        },
+        {
+          taxon_id: 6930,
+          score: 99.344,
+          vision_score: 99.344,
+          geo_score: null,
+        },
+      ],
+    },
+    withGeomodel: {
+      topLeafCombinedScore: 96.8905,
+      commonAncestorTopLeaves: [
+        {
+          taxon_id: 6930,
+          score: 99.2757,
+          vision_score: 99.4575,
+          geo_score: 10.8279,
+        },
+        {
+          taxon_id: 52471,
+          score: 0.1368,
+          vision_score: 0.1118,
+          geo_score: 13.2793,
+        },
+        {
+          taxon_id: 51610,
+          score: 0.1299,
+          vision_score: 0.0575,
+          geo_score: 24.5125,
+        },
+        {
+          taxon_id: 76610,
+          score: 0.1175,
+          vision_score: 0.0812,
+          geo_score: 15.6972,
+        },
+        {
+          taxon_id: 54227,
+          score: 0.1173,
+          vision_score: 0.0781,
+          geo_score: 16.2935,
+        },
+      ],
+      bestBranch: [
+        {
+          taxon_id: 48460,
+          score: 100,
+          vision_score: 100,
+          geo_score: 24.5125,
+        },
+        {
+          taxon_id: 1,
+          score: 99.2757,
+          vision_score: 99.4575,
+          geo_score: 10.8279,
+        },
+        {
+          taxon_id: 2,
+          score: 99.2757,
+          vision_score: 99.4575,
+          geo_score: 10.8279,
+        },
+        {
+          taxon_id: 3,
+          score: 99.2757,
+          vision_score: 99.4575,
+          geo_score: 10.8279,
+        },
+        {
+          taxon_id: 6888,
+          score: 99.2757,
+          vision_score: 99.4575,
+          geo_score: 10.8279,
+        },
+        {
+          taxon_id: 6912,
+          score: 99.2757,
+          vision_score: 99.4575,
+          geo_score: 10.8279,
+        },
+        {
+          taxon_id: 6922,
+          score: 99.2757,
+          vision_score: 99.4575,
+          geo_score: 10.8279,
+        },
+        {
+          taxon_id: 6930,
+          score: 99.2757,
+          vision_score: 99.4575,
           geo_score: 10.8279,
         },
       ],
@@ -433,7 +636,17 @@ const IOS_BASELINE: PlatformBaseline = {
   ],
 };
 
-const BASELINE = Platform.OS === 'ios' ? IOS_BASELINE : ANDROID_BASELINE;
+// Emulator fingerprints name the ABI, e.g. google/sdk_gphone64_x86_64/...;
+// physical Android devices are arm64.
+const isAndroidX86 =
+  Platform.OS === 'android' && Platform.constants.Fingerprint.includes('x86');
+
+const BASELINE =
+  Platform.OS === 'ios'
+    ? IOS_BASELINE
+    : isAndroidX86
+      ? ANDROID_X86_64_BASELINE
+      : ANDROID_ARM64_BASELINE;
 
 const snapshot = (prediction: InatVision.Prediction): ScoreSnapshot => ({
   taxon_id: prediction.taxon_id,

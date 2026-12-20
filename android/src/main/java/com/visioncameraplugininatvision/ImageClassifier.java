@@ -8,7 +8,6 @@ import org.tensorflow.lite.Interpreter;
 
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.nio.BufferOverflowException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.MappedByteBuffer;
@@ -43,7 +42,8 @@ public class ImageClassifier {
     private int mModelSize;
 
     /* Preallocated buffers for storing image data in. */
-    private int[] intValues = new int[DIM_IMG_SIZE_X * DIM_IMG_SIZE_Y];
+    private final int[] intValues = new int[DIM_IMG_SIZE_X * DIM_IMG_SIZE_Y];
+    private final float[] floatValues = new float[DIM_IMG_SIZE_X * DIM_IMG_SIZE_Y * DIM_PIXEL_SIZE];
 
     /** An instance of the driver class to run model inference with Tensorflow Lite. */
     private Interpreter mTFlite;
@@ -114,9 +114,6 @@ public class ImageClassifier {
         }
         convertBitmapToByteBuffer(bitmap);
 
-        byte[] arr = new byte[imgData.remaining()];
-        imgData.get(arr);
-
         Map<Integer, Object> expectedOutputs = new HashMap<>();
         for (int i = 0; i < 1; i++) {
             expectedOutputs.put(i, new float[1][mModelSize]);
@@ -165,44 +162,25 @@ public class ImageClassifier {
         return fileChannel.map(FileChannel.MapMode.READ_ONLY, 0, inputStream.available());
     }
 
-    /** Writes Image data into a {@code ByteBuffer}. */
+    /**
+     * Writes the RGB values (0-255) of the bitmap's top-left
+     * {@code DIM_IMG_SIZE_X x DIM_IMG_SIZE_Y} pixels into {@code imgData} as floats,
+     * row by row, i.e. in the model's NHWC layout.
+     */
     private void convertBitmapToByteBuffer(Bitmap bitmap) {
-        if (imgData == null) {
-            return;
+        // getPixels fills intValues row by row: pixel (x, y) is at y * DIM_IMG_SIZE_X + x.
+        // Row-major order keeps the image upright; column-major order transposed it,
+        // which the iOS Vision/CoreML path never did.
+        bitmap.getPixels(intValues, 0, DIM_IMG_SIZE_X, 0, 0, DIM_IMG_SIZE_X, DIM_IMG_SIZE_Y);
+        int i = 0;
+        for (int pixel : intValues) {
+            floatValues[i++] = Color.red(pixel);
+            floatValues[i++] = Color.green(pixel);
+            floatValues[i++] = Color.blue(pixel);
         }
+        // The float view uses imgData's native byte order
         imgData.rewind();
-
-        // Convert pixel values to be float from 0 to 1
-        float[][][][] input = new float[1][ImageClassifier.DIM_IMG_SIZE_X][ImageClassifier.DIM_IMG_SIZE_Y][3];
-        for (int x = 0; x < ImageClassifier.DIM_IMG_SIZE_X; x++) {
-            for (int y = 0; y < ImageClassifier.DIM_IMG_SIZE_Y; y++) {
-                int pixel = bitmap.getPixel(x, y);
-                // getPixel(x, y) takes (column, row); store at [row][col] = [y][x] so the
-                // tensor matches the model's expected NHWC layout. Storing at [x][y]
-                // transposed the image, which the iOS Vision/CoreML path never did.
-                input[0][y][x][0] = Color.red(pixel);
-                input[0][y][x][1] = Color.green(pixel);
-                input[0][y][x][2] = Color.blue(pixel);
-            }
-        }
-        // Convert to ByteBuffer
-        try {
-            ByteBuffer byteBuffer = ByteBuffer.allocateDirect(4 * input.length * input[0].length * input[0][0].length * input[0][0][0].length);
-            byteBuffer.order(ByteOrder.nativeOrder());
-            for (int i = 0; i < input.length; i++) {
-                for (int j = 0; j < input[0].length; j++) {
-                    for (int k = 0; k < input[0][0].length; k++) {
-                        for (int l = 0; l < input[0][0][0].length; l++) {
-                            byteBuffer.putFloat(input[i][j][k][l]);
-                        }
-                    }
-                }
-            }
-            byteBuffer.rewind();
-            imgData.put(byteBuffer);
-        } catch (BufferOverflowException exc) {
-            Timber.tag(TAG).w("Exception while converting to byte buffer: " + exc);
-        }
+        imgData.asFloatBuffer().put(floatValues);
     }
 
     /** Combines vision and geo model scores */

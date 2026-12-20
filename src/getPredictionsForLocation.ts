@@ -1,7 +1,7 @@
 import { lookUpLocation } from './lookUpLocation';
 import { VisionCameraPluginInatVision } from './nativeModule';
 import type { OptionsForLocation } from './specs/OptionsForLocation';
-import type { Result } from './specs/Result';
+import type { ResultForLocation } from './specs/ResultForLocation';
 import { locationIsValid } from './validation';
 
 /**
@@ -9,7 +9,7 @@ import { locationIsValid } from './validation';
  */
 export function getPredictionsForLocation(
   options: OptionsForLocation,
-): Promise<Result> {
+): Promise<ResultForLocation> {
   locationIsValid(options.location);
   const locationLookup = lookUpLocation(options.location);
   const newOptions = {

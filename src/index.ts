@@ -21,3 +21,4 @@ export type { Prediction } from './specs/Prediction';
 export type { RANK, RANK_LEVEL } from './specs/Rank';
 export type { Result } from './specs/Result';
 export type { ResultForImage } from './specs/ResultForImage';
+export type { ResultForLocation } from './specs/ResultForLocation';

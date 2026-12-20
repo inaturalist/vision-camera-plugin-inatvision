@@ -13,6 +13,7 @@ import type {
   RANK_LEVEL,
   Result,
   ResultForImage,
+  ResultForLocation,
 } from '../index';
 import type { LocationLookup } from '../lookUpLocation';
 
@@ -99,6 +100,11 @@ export type PublicApiTypeChecks = [
   Expect<Equal<Prediction['rank_level'], RANK_LEVEL>>,
   Expect<Equal<'species' | 'genus', Extract<RANK, 'species' | 'genus'>>>,
   Expect<Equal<10 | 20, Extract<RANK_LEVEL, 10 | 20>>>,
+  Expect<
+    Equal<keyof ResultForLocation, 'options' | 'predictions' | 'timeElapsed'>
+  >,
+  Expect<Equal<ResultForLocation['options'], OptionsForLocation>>,
+  Expect<Equal<ResultForLocation['predictions'], NativePrediction[]>>,
   // Options
   Expect<Equal<FrameOptions, Options>>,
   Expect<Equal<ImageOptions, OptionsForImage>>,
@@ -161,7 +167,7 @@ export type PublicApiTypeChecks = [
   Expect<
     Equal<
       ReturnType<typeof InatVision.getPredictionsForLocation>,
-      Promise<Result>
+      Promise<ResultForLocation>
     >
   >,
   Expect<

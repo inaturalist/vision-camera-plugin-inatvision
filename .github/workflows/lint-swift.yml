@@ -1,0 +1,28 @@
+name: Lint Swift
+
+# Follows .github/workflows/lint-swift.yml of react-native-vision-camera
+# v5.2.5, with a pinned runner and without path filters.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  lint:
+    name: Format Swift
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Show the Swift version
+        run: swift --version
+
+      - name: Run swift format
+        run: ./scripts/swift-format.sh
+
+      - name: Verify no files have changed after format
+        run: git diff --exit-code HEAD

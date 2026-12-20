@@ -30,6 +30,25 @@ export default defineConfig([
     },
   },
   {
+    // Modules import each other directly. The index only re-exports the
+    // public API, and tests import it like a consumer would.
+    files: ['src/**'],
+    ignores: ['src/__tests__/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^\\.{1,2}(/index)?$',
+              message: 'Import from the module that defines it, not the index.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     languageOptions: {
       parserOptions: {
         ecmaVersion: 2020,

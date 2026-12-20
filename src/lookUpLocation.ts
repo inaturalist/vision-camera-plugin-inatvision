@@ -1,8 +1,7 @@
 import { cellToLatLng, latLngToCell } from 'h3-js';
 
-import type { Location } from '.';
-
 import elevationLookupDict from './elevation_r4_5m.json';
+import type { Location } from './specs/Location';
 
 type ElevationLookupDict = {
   [key: string]: number;

@@ -4,15 +4,34 @@ import type { Frame } from 'react-native-vision-camera';
 import { createSynchronizable } from 'react-native-worklets';
 
 import { scalePrediction, scaleTopLeafCombinedScore } from './scalePrediction';
+import type { NativePrediction } from './specs/NativePrediction';
 import type { Options } from './specs/Options';
-import type { Prediction } from './specs/Prediction';
 import { mapLevelToRank } from './specs/Rank';
 import type { Result } from './specs/Result';
 import type { VisionCameraPluginInatVision } from './specs/VisionCameraPluginInatVision.nitro';
 import { optionsAreValidForFrame } from './validation';
 
+/**
+ * What the native frame processor returns. Scores are unscaled.
+ */
+interface NativeResult {
+  predictions: (Omit<NativePrediction, 'ancestor_ids'> & {
+    ancestor_ids?: number[];
+  })[];
+  timeElapsed?: number;
+  topLeafCombinedScore?: number;
+}
+
+/**
+ * A native result with options, timestamp and complete predictions, as kept
+ * between frames. Scores are still unscaled.
+ */
+interface StoredResult extends Omit<Result, 'predictions'> {
+  predictions: NativePrediction[];
+}
+
 const state = {
-  storedResults: createSynchronizable<Result[]>([]),
+  storedResults: createSynchronizable<StoredResult[]>([]),
 };
 
 const plugin = NitroModules.createHybridObject<VisionCameraPluginInatVision>(
@@ -26,33 +45,36 @@ export function resetStoredResults(): void {
   state.storedResults.setBlocking([]);
 }
 
-function handleResult(result: any, options: Options): Result {
+function handleResult(nativeResult: NativeResult, options: Options): Result {
   'worklet';
 
-  // Add the options to the result
-  result.options = options;
-  // Add timestamp to the result
-  result.timestamp = new Date().getTime();
-  // Add the rank to the predictions if not present
-  result.predictions = result.predictions.map((prediction: Prediction) => {
-    // If there is ancestor_ids set, i.e. currently Android only use it
-    let ancestorIds = prediction.ancestor_ids;
-    // If not, get the ancestor ids for this prediction
-    if (!ancestorIds) {
-      ancestorIds = result.predictions
-        // Filter to all predictions with higher rank level
-        .filter((p: Prediction) => p.rank_level > prediction.rank_level)
-        // Map their taxon_id
-        .map((p: Prediction) => Number(p.taxon_id));
-    }
-    return {
-      ...prediction,
-      rank: prediction.rank
-        ? prediction.rank
-        : mapLevelToRank[prediction.rank_level],
-      ancestor_ids: ancestorIds,
-    };
-  });
+  const result: StoredResult = {
+    ...nativeResult,
+    // Add the options to the result
+    options,
+    // Add timestamp to the result
+    timestamp: new Date().getTime(),
+    // Add the rank to the predictions if not present
+    predictions: nativeResult.predictions.map((prediction) => {
+      // If there is ancestor_ids set, i.e. currently Android only use it
+      let ancestorIds = prediction.ancestor_ids;
+      // If not, get the ancestor ids for this prediction
+      if (!ancestorIds) {
+        ancestorIds = nativeResult.predictions
+          // Filter to all predictions with higher rank level
+          .filter((p) => p.rank_level > prediction.rank_level)
+          // Map their taxon_id
+          .map((p) => Number(p.taxon_id));
+      }
+      return {
+        ...prediction,
+        rank: prediction.rank
+          ? prediction.rank
+          : mapLevelToRank[prediction.rank_level],
+        ancestor_ids: ancestorIds,
+      };
+    }),
+  };
 
   // Store the result to module-wide state
   const storedResults = state.storedResults.getBlocking().slice();
@@ -63,7 +85,7 @@ function handleResult(result: any, options: Options): Result {
   }
   state.storedResults.setBlocking(storedResults);
 
-  let current: Result = result;
+  let current = result;
 
   if (maxNumStoredResults > 1) {
     const currentLastPrediction =
@@ -125,7 +147,11 @@ export function inatVision(frame: Frame, options: Options): Result {
     throw new Error("Couldn't find the 'inatVision' plugin.");
   }
   optionsAreValidForFrame(options);
-  const result = plugin.call(frame, options as unknown as AnyMap);
+  // The Nitro spec passes untyped maps in both directions
+  const result = plugin.call(
+    frame,
+    options as unknown as AnyMap,
+  ) as unknown as NativeResult;
   const handledResult: Result = handleResult(result, options);
   return handledResult;
 }

@@ -1,4 +1,5 @@
 import {
+  commonAncestorFromPredictions,
   limitLeafPredictionsThatIncludeHumans,
   scalePrediction,
 } from '../index';
@@ -88,5 +89,51 @@ describe('limitLeafPredictionsThatIncludeHumans', () => {
     const human = prediction({ taxon_id: HUMAN_TAXON_ID, score: 0.5 });
 
     expect(limitLeafPredictionsThatIncludeHumans([other, human])).toEqual([]);
+  });
+});
+
+describe('commonAncestorFromPredictions', () => {
+  const genus = prediction({ taxon_id: 20, rank_level: 20, score: 0.9 });
+  const family = prediction({ taxon_id: 30, rank_level: 30, score: 0.9 });
+  // 99 is an ancestor that is not among the predictions
+  const leafA = prediction({
+    taxon_id: 1,
+    leaf_id: 0,
+    score: 0.6,
+    ancestor_ids: [99, 30, 20],
+  });
+  const leafB = prediction({
+    taxon_id: 2,
+    leaf_id: 1,
+    score: 0.3,
+    ancestor_ids: [99, 30, 20],
+  });
+  const all = [family, genus, leafA, leafB];
+
+  it('returns the lowest ancestor above the score threshold', () => {
+    expect(
+      commonAncestorFromPredictions(all, [leafA, leafB], undefined),
+    ).toEqual({ ...genus, score: 1 });
+  });
+
+  it('re-aggregates ancestor scores from the leaves above the cutoff', () => {
+    const otherGenus = prediction({ taxon_id: 21, rank_level: 20, score: 0.3 });
+    const leafC = prediction({
+      taxon_id: 3,
+      leaf_id: 2,
+      score: 0.3,
+      ancestor_ids: [99, 30, 21],
+    });
+    expect(
+      commonAncestorFromPredictions(
+        [...all, otherGenus, leafC],
+        [leafA, leafC],
+        undefined,
+      ),
+    ).toEqual({ ...family, score: 1 });
+  });
+
+  it('returns undefined without leaves', () => {
+    expect(commonAncestorFromPredictions(all, [], undefined)).toBeUndefined();
   });
 });

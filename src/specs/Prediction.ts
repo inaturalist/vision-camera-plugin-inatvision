@@ -1,18 +1,11 @@
-import type { RANK, RANK_LEVEL } from './Rank';
+import type { NativePrediction } from './NativePrediction';
 
-export interface Prediction {
-  name: string;
-  rank_level: RANK_LEVEL; // Android has
-  score: number;
+/**
+ * A prediction as this package returns it. Scores are scaled by 100.
+ */
+export interface Prediction extends NativePrediction {
+  /**
+   * The same value as `score`, under the key the iNaturalist vision API uses.
+   */
   combined_score: number;
-  vision_score: number;
-  geo_score: number | null;
-  // Only present if taxonomy files have geo_thresholds
-  geo_threshold?: number;
-  taxon_id: number;
-  ancestor_ids: number[];
-  // TODO: this is only present in __inatVision iOS and Android, and getPredictionsForImage on Android
-  rank?: RANK;
-  // Only present in leaf predictions
-  leaf_id?: number;
 }

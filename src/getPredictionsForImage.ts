@@ -6,10 +6,22 @@ import { lookUpLocation } from './lookUpLocation';
 import { VisionCameraPluginInatVision } from './nativeModule';
 import { scalePrediction, scaleTopLeafCombinedScore } from './scalePrediction';
 import { MODE } from './specs/Mode';
+import type { NativePrediction } from './specs/NativePrediction';
 import type { OptionsForImage } from './specs/OptionsForImage';
 import type { Prediction } from './specs/Prediction';
 import type { ResultForImage } from './specs/ResultForImage';
 import { optionsAreValidForImage } from './validation';
+
+/**
+ * What the native side resolves `getPredictionsForImage` with: all predictions
+ * (leaves and ancestors) above the cutoff, unscaled.
+ */
+interface NativeResultForImage {
+  options: OptionsForImage;
+  predictions: NativePrediction[];
+  timeElapsed?: number;
+  topLeafCombinedScore?: number;
+}
 
 /**
  * Function to call the computer vision model with a image from disk
@@ -26,7 +38,7 @@ export function getPredictionsForImage(
     newOptions.location = locationLookup;
   }
   return VisionCameraPluginInatVision.getPredictionsForImage(newOptions).then(
-    (result: ResultForImage) => {
+    (result: NativeResultForImage): ResultForImage => {
       if (newOptions?.mode === MODE.COMMON_ANCESTOR) {
         // From native we get all predictions (leaves and ancestors) that have
         // score > top score * 0.001, score & vision score is normalized

@@ -4,6 +4,7 @@ import type {
   COMMON_ANCESTOR_RANK_TYPE,
   Location,
   MODE,
+  NativePrediction,
   Prediction,
   Result,
   ResultForImage,
@@ -63,6 +64,7 @@ export type PublicApiTypeChecks = [
     >
   >,
   Expect<Equal<Prediction['geo_score'], number | null>>,
+  Expect<Equal<Omit<Prediction, 'combined_score'>, NativePrediction>>,
   Expect<Equal<Prediction['ancestor_ids'], number[]>>,
   Expect<
     Equal<
@@ -151,31 +153,50 @@ export type PublicApiTypeChecks = [
     >
   >,
   Expect<
-    Equal<typeof InatVision.scalePrediction, (p: Prediction) => Prediction>
+    Equal<
+      typeof InatVision.scalePrediction,
+      (p: NativePrediction) => Prediction
+    >
   >,
+  // These helpers return the kind of prediction they are given
   Expect<
     Equal<
       typeof InatVision.limitLeafPredictionsThatIncludeHumans,
-      (predictions: Prediction[]) => Prediction[]
+      <T extends NativePrediction>(predictions: T[]) => T[]
     >
   >,
   Expect<
     Equal<
       typeof InatVision.commonAncestorFromPredictions,
-      (
-        predictions: Prediction[],
-        top15Leaves: Prediction[],
+      <T extends NativePrediction>(
+        predictions: T[],
+        top15Leaves: T[],
         commonAncestorRankType: COMMON_ANCESTOR_RANK_TYPE | undefined,
-      ) => Prediction | undefined
+      ) => T | undefined
     >
   >,
   Expect<
     Equal<
       typeof InatVision.commonAncestorFromAggregatedScores,
-      (
-        predictions: Prediction[],
+      <T extends NativePrediction>(
+        predictions: T[],
         commonAncestorRankType: COMMON_ANCESTOR_RANK_TYPE | undefined,
-      ) => Prediction | undefined
+      ) => T | undefined
+    >
+  >,
+  // Calls that passed scaled predictions keep their result types
+  Expect<
+    Equal<
+      ReturnType<
+        typeof InatVision.limitLeafPredictionsThatIncludeHumans<Prediction>
+      >,
+      Prediction[]
+    >
+  >,
+  Expect<
+    Equal<
+      ReturnType<typeof InatVision.commonAncestorFromPredictions<Prediction>>,
+      Prediction | undefined
     >
   >,
 ];

@@ -1,3 +1,4 @@
+import type { NativePrediction } from './specs/NativePrediction';
 import type { Prediction } from './specs/Prediction';
 
 /**
@@ -5,14 +6,17 @@ import type { Prediction } from './specs/Prediction';
  * @param prediction A prediction object
  * @returns A copy of the prediction object with scaled scores
  */
-export function scalePrediction(p: Prediction): Prediction {
+export function scalePrediction(p: NativePrediction): Prediction {
   'worklet';
 
-  const prediction = { ...p };
-  prediction.score = prediction.score * 100;
-  // Duplicate the score into same key as iNatVisionAPI
-  prediction.combined_score = prediction.score;
-  prediction.vision_score = prediction.vision_score * 100;
+  const score = p.score * 100;
+  const prediction: Prediction = {
+    ...p,
+    score,
+    // Duplicate the score into same key as iNatVisionAPI
+    combined_score: score,
+    vision_score: p.vision_score * 100,
+  };
   if (prediction.geo_score !== null) {
     prediction.geo_score = prediction.geo_score * 100;
   }

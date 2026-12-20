@@ -1,13 +1,23 @@
 import {
   mockCamera,
+  mockCommonResolutions,
   mockSortDevices,
+  mockUseAsyncRunner,
   mockUseCameraDevice,
+  mockUseCameraDevices,
+  mockUseFrameOutput,
+  mockUsePhotoOutput,
 } from './mock-vision-camera';
 
 jest.mock('react-native-vision-camera', () => ({
   Camera: mockCamera,
+  CommonResolutions: mockCommonResolutions,
   sortDevices: mockSortDevices,
+  useAsyncRunner: mockUseAsyncRunner,
   useCameraDevice: mockUseCameraDevice,
+  useCameraDevices: mockUseCameraDevices,
+  useFrameOutput: mockUseFrameOutput,
+  usePhotoOutput: mockUsePhotoOutput,
 }));
 
 jest.mock('react-native-nitro-modules', () => ({

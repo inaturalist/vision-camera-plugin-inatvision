@@ -13,10 +13,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface VCPGeomodel : NSObject
 
-- (instancetype _Nullable)initWithModelPath:(NSString *)modelPath;
-- (MLMultiArray *)predictionsForLat:(float)latitude lng:(float)longitude elevation:(float)elevation;
+- (instancetype _Nullable)initWithModelPath:(NSString*)modelPath;
+- (MLMultiArray*)predictionsForLat:(float)latitude lng:(float)longitude elevation:(float)elevation;
 
-@property MLModel *geomodel;
+@property MLModel* geomodel;
 @property float locationChangeThreshold;
 
 @end

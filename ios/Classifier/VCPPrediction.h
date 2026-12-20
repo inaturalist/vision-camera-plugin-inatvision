@@ -12,14 +12,14 @@
 
 @interface VCPPrediction : NSObject
 
-@property VCPNode *node;
+@property VCPNode* node;
 @property double score;
 @property double visionScore;
 @property double geoScore;
-@property NSArray *ancestorIds;
+@property NSArray* ancestorIds;
 
-- (instancetype)initWithNode:(VCPNode *)node score:(double)score visionScore:(double)visionScore geoScore:(double)geoScore;
+- (instancetype)initWithNode:(VCPNode*)node score:(double)score visionScore:(double)visionScore geoScore:(double)geoScore;
 
-- (NSDictionary *)asDict;
+- (NSDictionary*)asDict;
 
 @end

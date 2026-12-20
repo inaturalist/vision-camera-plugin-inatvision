@@ -82,6 +82,16 @@ android {
 
   lint {
     disable += "GradleCompatible"
+    // "A newer version is available" findings change with time, not with the
+    // code. Versions are bumped on purpose, see AGENTS.md.
+    disable += ["GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable"]
+    // The lint checks bundled with Timber 4.7.0 do not work with current
+    // Android Gradle Plugin versions: the first lint run of a Gradle process
+    // fails with a LintError from timber.lint.WrongTimberUsageDetector.
+    disable += ["LogNotTimber", "StringFormatInTimber", "ThrowableNotAtBeginning", "BinaryOperationInTimber",
+                "TimberArgCount", "TimberArgTypes", "TimberTagLength", "TimberExceptionLogging"]
+    // Findings that existed when lint was introduced. New ones fail the build.
+    baseline = file("lint-baseline.xml")
   }
 
   compileOptions {

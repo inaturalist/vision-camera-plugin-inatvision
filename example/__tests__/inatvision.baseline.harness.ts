@@ -697,14 +697,15 @@ describe('baseline scores', () => {
     const key = useGeomodel ? 'withGeomodel' : 'withoutGeomodel';
 
     it(`getPredictionsForImage ${useGeomodel ? 'with' : 'without'} geomodel matches the baseline`, async () => {
-      const options = {
+      const geomodelOptions: InatVision.GeomodelOptions = useGeomodel
+        ? { useGeomodel, geomodelPath, location: testLocationEurope }
+        : {};
+      const options: InatVision.OptionsForImage = {
         uri: fixtureUri,
         version: modelVersion,
         modelPath,
         taxonomyPath,
-        ...(useGeomodel
-          ? { useGeomodel, geomodelPath, location: testLocationEurope }
-          : {}),
+        ...geomodelOptions,
       };
       const commonAncestor = await InatVision.getPredictionsForImage({
         ...options,

@@ -2,6 +2,7 @@ import { NitroModules } from 'react-native-nitro-modules';
 import type { Frame } from 'react-native-vision-camera';
 
 import { inatVision, resetStoredResults } from '../index';
+import type { Options } from '../index';
 
 // The mocked plugin never reads the frame
 const mockFrame = {
@@ -11,7 +12,7 @@ const mockFrame = {
   base64: 'base64',
 } as unknown as Frame;
 
-const baseOptions = {
+const baseOptions: Options = {
   version: '2.30',
   modelPath: '/model',
   taxonomyPath: '/taxonomy',
@@ -60,6 +61,7 @@ describe('inatVision', () => {
 
   it('should throw an error when version is not supported', () => {
     expect(() =>
+      // @ts-expect-error an unsupported version is a type error
       inatVision(mockFrame, { ...baseOptions, version: '0.9' }),
     ).toThrowError('This model version is not supported.');
   });
@@ -68,6 +70,7 @@ describe('inatVision', () => {
     'should throw an error for the old model version %s',
     (version) => {
       expect(() =>
+        // @ts-expect-error an unsupported version is a type error
         inatVision(mockFrame, { ...baseOptions, version }),
       ).toThrowError('This model version is not supported.');
     },

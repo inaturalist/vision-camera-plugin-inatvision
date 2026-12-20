@@ -1,12 +1,15 @@
-import type { Location } from './Location';
+import type { ModelVersion } from './ModelVersion';
 
+/**
+ * The options every prediction on an image or a frame takes.
+ */
 export interface BaseOptions {
   // Required
   /**
    * The version of the model to use. Supported: `'2.30'` and `'small_2'`
    * (the example model).
    */
-  version: string;
+  version: ModelVersion;
   /**
    * The path to the computer vision model file.
    */
@@ -30,22 +33,4 @@ export interface BaseOptions {
    * As a fraction of 1. E.g. 0.8 will crop the center 80% of the frame before sending it to the cv model.
    */
   cropRatio?: number;
-  /**
-   *
-   * Whether to use the geomodel.
-   */
-  useGeomodel?: boolean;
-  /**
-   *
-   * The location used for geomodel prediction. When using the frame processor
-   * with `useGeomodel`, pass a location that includes `elevation` (typically
-   * from `getCellLocation`). The image API snaps coordinates and fills in
-   * elevation automatically via `lookUpLocation`.
-   */
-  location?: Location;
-  /**
-   *
-   * The path to the geomodel file.
-   */
-  geomodelPath?: string;
 }

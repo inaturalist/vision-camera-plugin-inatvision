@@ -1,8 +1,9 @@
 import type { Location } from './specs/Location';
+import type { ModelVersion } from './specs/ModelVersion';
 import type { Options } from './specs/Options';
 import type { OptionsForImage } from './specs/OptionsForImage';
 
-const supportedVersions = ['2.30', 'small_2'];
+const supportedVersions: ModelVersion[] = ['2.30', 'small_2'];
 
 export function locationIsValid(location: Location): boolean {
   'worklet';

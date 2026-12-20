@@ -153,6 +153,9 @@ describe('getPredictionsForImage', () => {
   for (const useGeomodel of [false, true]) {
     it(`returns the same top leaf combined score for every mode ${useGeomodel ? 'with' : 'without'} geomodel`, async () => {
       const scores: (number | undefined)[] = [];
+      const geomodelOptions: InatVision.GeomodelOptions = useGeomodel
+        ? { useGeomodel, geomodelPath, location: testLocationEurope }
+        : {};
       for (const mode of [
         InatVision.MODE.BEST_BRANCH,
         InatVision.MODE.COMMON_ANCESTOR,
@@ -163,9 +166,7 @@ describe('getPredictionsForImage', () => {
           modelPath,
           taxonomyPath,
           mode,
-          ...(useGeomodel
-            ? { useGeomodel, geomodelPath, location: testLocationEurope }
-            : {}),
+          ...geomodelOptions,
         });
         scores.push(result.topLeafCombinedScore);
       }

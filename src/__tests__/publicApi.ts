@@ -3,7 +3,9 @@ import type {
   CameraLogEvent,
   COMMON_ANCESTOR_RANK_TYPE,
   Location,
+  GeomodelOptions,
   MODE,
+  ModelVersion,
   NativePrediction,
   Options,
   OptionsForImage,
@@ -125,7 +127,24 @@ export type PublicApiTypeChecks = [
       BaseOptionKeys | 'uri' | 'mode' | 'commonAncestorRankType'
     >
   >,
-  Expect<Equal<FrameOptions['version'], string>>,
+  Expect<Equal<ModelVersion, '2.30' | 'small_2'>>,
+  Expect<Equal<FrameOptions['version'], ModelVersion>>,
+  Expect<Equal<ImageOptions['version'], ModelVersion>>,
+  // useGeomodel: true requires location and geomodelPath
+  Expect<
+    Equal<
+      Extract<GeomodelOptions, { useGeomodel: true }>,
+      { useGeomodel: true; location: Location; geomodelPath: string }
+    >
+  >,
+  Expect<
+    Equal<
+      Exclude<GeomodelOptions, { useGeomodel: true }>,
+      { useGeomodel?: false; location?: Location; geomodelPath?: string }
+    >
+  >,
+  Expect<Equal<FrameOptions extends GeomodelOptions ? true : false, true>>,
+  Expect<Equal<ImageOptions extends GeomodelOptions ? true : false, true>>,
   Expect<Equal<FrameOptions['useGeomodel'], boolean | undefined>>,
   Expect<Equal<FrameOptions['location'], Location | undefined>>,
   Expect<Equal<FrameOptions['geomodelPath'], string | undefined>>,

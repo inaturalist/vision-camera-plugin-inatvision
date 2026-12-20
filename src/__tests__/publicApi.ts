@@ -5,7 +5,12 @@ import type {
   Location,
   MODE,
   NativePrediction,
+  Options,
+  OptionsForImage,
+  OptionsForLocation,
   Prediction,
+  RANK,
+  RANK_LEVEL,
   Result,
   ResultForImage,
 } from '../index';
@@ -90,7 +95,14 @@ export type PublicApiTypeChecks = [
   >,
   Expect<Equal<ResultForImage['options'], ImageOptions>>,
   Expect<Equal<ResultForImage['commonAncestor'], Prediction | undefined>>,
+  Expect<Equal<Prediction['rank'], RANK | undefined>>,
+  Expect<Equal<Prediction['rank_level'], RANK_LEVEL>>,
+  Expect<Equal<'species' | 'genus', Extract<RANK, 'species' | 'genus'>>>,
+  Expect<Equal<10 | 20, Extract<RANK_LEVEL, 10 | 20>>>,
   // Options
+  Expect<Equal<FrameOptions, Options>>,
+  Expect<Equal<ImageOptions, OptionsForImage>>,
+  Expect<Equal<LocationOptions, OptionsForLocation>>,
   Expect<
     Equal<
       keyof FrameOptions,

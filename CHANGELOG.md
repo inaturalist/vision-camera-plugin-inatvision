@@ -19,6 +19,10 @@ for any bug fixes.
 in case of vulnerabilities.
 
 ## [Unreleased] - YYYY-MM-DD
+### Added
+- `topLeafCombinedScore` on results of `inatVision` and `getPredictionsForImage`
+### Removed
+- Support for cv models 1.0, 2.3, 2.4, 2.13 and 2.20. Only `2.30` and `small_2` (the example model) are accepted for `version`
 ## [8.0.0] - 2026-12-15
 ### Changed
 - Updated example app and dev dependencies to React Native 0.85.3

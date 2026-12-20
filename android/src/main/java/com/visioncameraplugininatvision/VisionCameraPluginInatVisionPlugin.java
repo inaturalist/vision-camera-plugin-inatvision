@@ -109,7 +109,7 @@ public class VisionCameraPluginInatVisionPlugin {
         if (mGeoClassifier == null) {
           Timber.tag(TAG).d("Initializing geo classifier: " + geomodelPath + " / " + taxonomyPath);
           try {
-            mGeoClassifier = new GeoClassifier(geomodelPath, taxonomyPath, version);
+            mGeoClassifier = new GeoClassifier(geomodelPath, taxonomyPath);
           } catch (IOException e) {
             e.printStackTrace();
             throw new RuntimeException("Failed to initialize a geomodel classifier: " + e.getMessage());
@@ -132,7 +132,7 @@ public class VisionCameraPluginInatVisionPlugin {
       Timber.tag(TAG).d("Initializing classifier: " + modelPath + " / " + taxonomyPath);
 
       try {
-        mImageClassifier = new ImageClassifier(modelPath, taxonomyPath, version);
+        mImageClassifier = new ImageClassifier(modelPath, taxonomyPath);
         setFilterByTaxonId(mFilterByTaxonId);
         setNegativeFilter(mNegativeFilter);
       } catch (IOException e) {

@@ -4,7 +4,7 @@ import { getPredictionsForImage, MODE } from '../index';
 
 const correctOptions = {
   uri: 'testUri',
-  version: '1.0',
+  version: '2.30',
   modelPath: 'testModelPath',
   taxonomyPath: 'testTaxonomyPath',
   confidenceThreshold: 50,
@@ -108,7 +108,7 @@ describe('cropRatio', () => {
 describe('getPredictionsForImage result handling', () => {
   const baseOptions = {
     uri: 'testUri',
-    version: '1.0',
+    version: '2.30',
     modelPath: 'testModelPath',
     taxonomyPath: 'testTaxonomyPath',
     confidenceThreshold: 0,

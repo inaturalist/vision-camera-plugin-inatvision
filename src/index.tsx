@@ -217,15 +217,7 @@ export interface Result {
   topLeafCombinedScore?: number;
 }
 
-const supportedVersions = [
-  '1.0',
-  '2.3',
-  '2.4',
-  '2.13',
-  '2.20',
-  '2.30',
-  'small_2',
-];
+const supportedVersions = ['2.30', 'small_2'];
 
 function locationIsValid(location: Location): boolean {
   'worklet';
@@ -347,7 +339,8 @@ export interface Location {
 interface BaseOptions {
   // Required
   /**
-   * The version of the model to use.
+   * The version of the model to use. Supported: `'2.30'` and `'small_2'`
+   * (the example model).
    */
   version: string;
   /**

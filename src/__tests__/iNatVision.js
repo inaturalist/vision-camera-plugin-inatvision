@@ -10,7 +10,7 @@ const mockFrame = {
 };
 
 const baseOptions = {
-  version: '1.0',
+  version: '2.30',
   modelPath: '/model',
   taxonomyPath: '/taxonomy',
   confidenceThreshold: 0,
@@ -61,6 +61,15 @@ describe('inatVision', () => {
       inatVision(mockFrame, { ...baseOptions, version: '0.9' }),
     ).toThrowError('This model version is not supported.');
   });
+
+  it.each(['1.0', '2.3', '2.4', '2.13', '2.20'])(
+    'should throw an error for the old model version %s',
+    (version) => {
+      expect(() =>
+        inatVision(mockFrame, { ...baseOptions, version }),
+      ).toThrowError('This model version is not supported.');
+    },
+  );
 });
 
 describe('handleResult', () => {

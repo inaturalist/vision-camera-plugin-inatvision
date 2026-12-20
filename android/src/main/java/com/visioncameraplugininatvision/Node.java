@@ -26,10 +26,8 @@ public class Node {
     }
 
     // Initialize the node from a CSV line
-    // Seek model 2.3, 2.4:
-    // parent_taxon_id,taxon_id,rank_level,leaf_class_id,iconic_class_id,spatial_class_id,name
-    // Seek model 1.0:
-    // parent_taxon_id,taxon_id,rank_level,leaf_class_id,name
+    // taxonomy_with_thresholds.csv from scripts/createTaxonomy.js:
+    // parent_taxon_id,taxon_id,rank_level,leaf_class_id,geo_threshold,name
     public Node(String[] headers, String line) {
         String[] parts = line.trim().split(",", headers.length);
         List<String> headerList = new ArrayList<>(Arrays.asList(headers));

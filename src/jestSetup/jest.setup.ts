@@ -1,4 +1,3 @@
-/* eslint-disable no-undef */
 import {
   mockCamera,
   mockSortDevices,
@@ -20,12 +19,12 @@ jest.mock('react-native-nitro-modules', () => ({
 }));
 
 jest.mock('react-native-worklets', () => ({
-  createSynchronizable: (initial) => {
+  createSynchronizable: (initial: unknown) => {
     let value = initial;
     return {
       getBlocking: () => value,
       getDirty: () => value,
-      setBlocking: (next) => {
+      setBlocking: (next: unknown) => {
         value = typeof next === 'function' ? next(value) : next;
       },
       lock: () => {},

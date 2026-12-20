@@ -19,9 +19,9 @@ export class mockCamera extends React.PureComponent {
   }
 }
 
-export const mockSortDevices = (_left, _right) => 1;
+export const mockSortDevices = (_left: unknown, _right: unknown) => 1;
 
-export const mockUseCameraDevice = (_deviceType) => {
+export const mockUseCameraDevice = (_deviceType: unknown) => {
   const device = {
     devices: ['wide-angle-camera'],
     hasFlash: true,

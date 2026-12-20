@@ -64,3 +64,34 @@ jobs:
 
       - name: Build package
         run: yarn prepack
+
+  lint-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Lints the library through the example app's Gradle build. Findings
+      # that existed when lint was introduced are in android/lint-baseline.xml.
+      # One architecture is enough: lint only needs the dependencies to build.
+      - name: Run Android Lint
+        working-directory: example/android
+        run: ./gradlew :vision-camera-plugin-inatvision:lintDebug -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
+
+      - name: Upload lint report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-lint-report
+          path: android/build/reports/lint-results-debug.*
+          if-no-files-found: ignore

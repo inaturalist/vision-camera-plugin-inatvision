@@ -1,8 +1,6 @@
-#include <fbjni/fbjni.h>
 #include "VisionCameraPluginInatVisionOnLoad.hpp"
+#include <fbjni/fbjni.h>
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
-  return facebook::jni::initialize(vm, []() {
-    margelo::nitro::visioncameraplugininatvision::registerAllNatives();
-  });
+  return facebook::jni::initialize(vm, []() { margelo::nitro::visioncameraplugininatvision::registerAllNatives(); });
 }

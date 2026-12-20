@@ -10,18 +10,18 @@
 
 @interface VCPNode : NSObject
 
-@property NSNumber *taxonId;
-@property NSString *name;
-@property NSNumber *rank;
-@property NSNumber *leafId;
-@property NSNumber *parentTaxonId;
-@property NSNumber *geoThreshold;
+@property NSNumber* taxonId;
+@property NSString* name;
+@property NSNumber* rank;
+@property NSNumber* leafId;
+@property NSNumber* parentTaxonId;
+@property NSNumber* geoThreshold;
 
-@property (weak) VCPNode *parent;
-@property NSMutableArray <VCPNode *> *children;
+@property(weak) VCPNode* parent;
+@property NSMutableArray<VCPNode*>* children;
 
-- (instancetype)initWithHeaders:(NSArray<NSString *> *)headers line:(NSString *)line;
-- (void)addChild:(VCPNode *)child;
-- (NSDictionary *)asDict;
+- (instancetype)initWithHeaders:(NSArray<NSString*>*)headers line:(NSString*)line;
+- (void)addChild:(VCPNode*)child;
+- (NSDictionary*)asDict;
 
 @end

@@ -15,9 +15,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface VCPModelProvider : NSObject
 
-+ (VCPTaxonomy *) taxonomyWithTaxonomyFile:(NSString *)taxonomyPath;
-+ (VCPGeomodel *)geomodelWithModelFile:(NSString *)modelPath;
-+ (VCPVisionModel *)visionModelWithModelFile:(NSString *)modelPath;
++ (VCPTaxonomy*)taxonomyWithTaxonomyFile:(NSString*)taxonomyPath;
++ (VCPGeomodel*)geomodelWithModelFile:(NSString*)modelPath;
++ (VCPVisionModel*)visionModelWithModelFile:(NSString*)modelPath;
 
 @end
 

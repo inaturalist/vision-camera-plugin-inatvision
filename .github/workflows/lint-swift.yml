@@ -2,6 +2,9 @@ name: Lint Swift
 
 # Follows .github/workflows/lint-swift.yml of react-native-vision-camera
 # v5.2.5, with a pinned runner and without path filters.
+# config/.swift-format has one key more than theirs,
+# orderedImports.shouldGroupImports: the swift-format on the runner refuses
+# a config without it.
 
 on:
   push:

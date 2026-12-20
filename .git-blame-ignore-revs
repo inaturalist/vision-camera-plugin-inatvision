@@ -1,0 +1,9 @@
+# Commits that only change formatting. `git blame` skips them, so the last
+# commit shown for a line is the last one that changed its content.
+#
+# GitHub's blame view reads this file by itself. For local tools, including
+# the blame shown in VS Code, run this once per clone:
+#
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# Add the full hash a format-only commit has on main, after it is merged.

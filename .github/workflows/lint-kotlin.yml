@@ -1,0 +1,36 @@
+name: Lint Kotlin
+
+# Follows .github/workflows/lint-kotlin.yml of react-native-vision-camera
+# v5.2.5, with a pinned runner and ktlint version and without path filters.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+env:
+  # Keep in sync with the ktlint version used locally: another version can
+  # format differently and fail this check without a code change.
+  KTLINT_VERSION: '2.0.0'
+
+jobs:
+  lint:
+    name: Format Kotlin
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install ktlint
+        run: |
+          curl -sSLO "https://github.com/pinterest/ktlint/releases/download/${KTLINT_VERSION}/ktlint"
+          chmod a+x ktlint
+          sudo mv ktlint /usr/local/bin/
+
+      - name: Run ktlint
+        run: ./scripts/kotlin-format.sh
+
+      - name: Verify no files have changed after format
+        run: git diff --exit-code HEAD

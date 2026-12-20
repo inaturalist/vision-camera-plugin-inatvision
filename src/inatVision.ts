@@ -6,63 +6,13 @@ import { createSynchronizable } from 'react-native-worklets';
 import { scalePrediction, scaleTopLeafCombinedScore } from './scalePrediction';
 import type { Options } from './specs/Options';
 import type { Prediction } from './specs/Prediction';
-import { RANK } from './specs/Rank';
+import { mapLevelToRank } from './specs/Rank';
 import type { Result } from './specs/Result';
 import type { VisionCameraPluginInatVision } from './specs/VisionCameraPluginInatVision.nitro';
 import { optionsAreValidForFrame } from './validation';
 
-export {
-  commonAncestorFromAggregatedScores,
-  commonAncestorFromPredictions,
-  limitLeafPredictionsThatIncludeHumans,
-} from './commonAncestor';
-export { getCellLocation } from './getCellLocation';
-export { getPredictionsForImage } from './getPredictionsForImage';
-export { getPredictionsForLocation } from './getPredictionsForLocation';
-export { addLogListener, removeLogListener } from './logListener';
-export { scalePrediction } from './scalePrediction';
-export type { CameraLogEvent } from './specs/CameraLogEvent';
-export { COMMON_ANCESTOR_RANK_TYPE } from './specs/CommonAncestorRankType';
-export type { Location } from './specs/Location';
-export { MODE } from './specs/Mode';
-export type { Prediction } from './specs/Prediction';
-export type { Result } from './specs/Result';
-export type { ResultForImage } from './specs/ResultForImage';
-
 const state = {
   storedResults: createSynchronizable<Result[]>([]),
-};
-
-const mapLevelToRank = {
-  100: RANK.stateofmatter,
-  70: RANK.kingdom,
-  67: RANK.subkingdom,
-  60: RANK.phylum,
-  57: RANK.subphylum,
-  53: RANK.superclass,
-  50: RANK.class,
-  47: RANK.subclass,
-  45: RANK.infraclass,
-  43: RANK.superorder,
-  40: RANK.order,
-  37: RANK.suborder,
-  35: RANK.infraorder,
-  34.5: RANK.parvorder,
-  34: RANK.zoosection,
-  33.5: RANK.zoosubsection,
-  33: RANK.superfamily,
-  32: RANK.epifamily,
-  30: RANK.family,
-  27: RANK.subfamily,
-  26: RANK.supertribe,
-  25: RANK.tribe,
-  24: RANK.subtribe,
-  20: RANK.genus,
-  15: RANK.subgenus,
-  13: RANK.section,
-  12: RANK.subsection,
-  10: RANK.species,
-  5: RANK.subspecies,
 };
 
 const plugin = NitroModules.createHybridObject<VisionCameraPluginInatVision>(

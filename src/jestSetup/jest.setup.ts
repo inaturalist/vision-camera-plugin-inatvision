@@ -1,15 +1,6 @@
-/* eslint-disable no-undef */
-import {
-  mockCamera,
-  mockSortDevices,
-  mockUseCameraDevice,
-} from './mock-vision-camera';
-
-jest.mock('react-native-vision-camera', () => ({
-  Camera: mockCamera,
-  sortDevices: mockSortDevices,
-  useCameraDevice: mockUseCameraDevice,
-}));
+// Mocks of the native modules, limited to what the library code accesses.
+// react-native-vision-camera needs no mock: the library only imports its
+// types.
 
 jest.mock('react-native-nitro-modules', () => ({
   NitroModules: {
@@ -20,23 +11,19 @@ jest.mock('react-native-nitro-modules', () => ({
 }));
 
 jest.mock('react-native-worklets', () => ({
-  createSynchronizable: (initial) => {
+  createSynchronizable: (initial: unknown) => {
     let value = initial;
     return {
       getBlocking: () => value,
-      getDirty: () => value,
-      setBlocking: (next) => {
-        value = typeof next === 'function' ? next(value) : next;
+      setBlocking: (next: unknown) => {
+        value = next;
       },
-      lock: () => {},
-      unlock: () => {},
     };
   },
 }));
 
 jest.mock('react-native', () => ({
   Platform: {
-    OS: 'ios',
     select: jest.fn(),
   },
   NativeModules: {

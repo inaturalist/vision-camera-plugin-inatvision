@@ -1,13 +1,15 @@
 import { NitroModules } from 'react-native-nitro-modules';
+import type { Frame } from 'react-native-vision-camera';
 
 import { inatVision, resetStoredResults } from '../index';
 
+// The mocked plugin never reads the frame
 const mockFrame = {
   width: 100,
   height: 100,
   orientation: 'portrait',
   base64: 'base64',
-};
+} as unknown as Frame;
 
 const baseOptions = {
   version: '2.30',
@@ -16,10 +18,10 @@ const baseOptions = {
   confidenceThreshold: 0,
 };
 
-const pluginCall = () =>
-  NitroModules.createHybridObject.mock.results[0].value.call;
+const pluginCall = (): jest.Mock =>
+  jest.mocked(NitroModules.createHybridObject).mock.results[0]?.value.call;
 
-const mockNativeResult = (score) => ({
+const mockNativeResult = (score: number) => ({
   topLeafCombinedScore: score / 2,
   predictions: [
     {
@@ -34,7 +36,7 @@ const mockNativeResult = (score) => ({
   ],
 });
 
-function runTwoFrames(numStoredResults) {
+function runTwoFrames(numStoredResults: number) {
   pluginCall()
     .mockReturnValueOnce(mockNativeResult(0.9))
     .mockReturnValueOnce(mockNativeResult(0.1));
@@ -113,10 +115,10 @@ describe('handleResult', () => {
     });
 
     expect(result.predictions.map((p) => p.rank_level)).toEqual([30, 10]);
-    expect(result.predictions[1].rank).toBe('species');
-    expect(result.predictions[1].ancestor_ids).toEqual([100]);
-    expect(result.predictions[0].score).toBe(20);
-    expect(result.predictions[1].score).toBe(80);
+    expect(result.predictions[1]?.rank).toBe('species');
+    expect(result.predictions[1]?.ancestor_ids).toEqual([100]);
+    expect(result.predictions[0]?.score).toBe(20);
+    expect(result.predictions[1]?.score).toBe(80);
   });
 
   it('filters predictions below confidenceThreshold after scaling', () => {
@@ -162,7 +164,7 @@ describe('numStoredResults', () => {
     (numStoredResults) => {
       const result = runTwoFrames(numStoredResults);
 
-      expect(result.predictions[0].score).toBe(10);
+      expect(result.predictions[0]?.score).toBe(10);
       expect(result.topLeafCombinedScore).toBe(5);
     },
   );
@@ -171,7 +173,7 @@ describe('numStoredResults', () => {
     const result = runTwoFrames(5);
 
     // Prior high-confidence frame (0.9) beats the current weak frame (0.1) after penalty
-    expect(result.predictions[0].score).toBe(90);
+    expect(result.predictions[0]?.score).toBe(90);
     // The score belongs to the frame the predictions come from
     expect(result.topLeafCombinedScore).toBe(45);
   });
@@ -187,7 +189,7 @@ describe('numStoredResults', () => {
     inatVision(mockFrame, options);
     const result = inatVision(mockFrame, options);
 
-    expect(result.predictions[0].score).toBe(90);
+    expect(result.predictions[0]?.score).toBe(90);
     expect(result.topLeafCombinedScore).toBe(45);
   });
 });

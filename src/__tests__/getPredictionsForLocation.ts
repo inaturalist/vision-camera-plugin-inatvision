@@ -1,6 +1,8 @@
 import { getPredictionsForLocation } from '../index';
 
-const correctOptions = {
+type OptionsForLocation = Parameters<typeof getPredictionsForLocation>[0];
+
+const correctOptions: OptionsForLocation = {
   taxonomyPath: 'testTaxonomyPath',
   geomodelPath: 'testGeomodelPath',
   location: {
@@ -31,6 +33,7 @@ describe('location', () => {
       location: undefined,
     };
 
+    // @ts-expect-error location is required
     expect(() => getPredictionsForLocation(options)).toThrowError(
       'location must have latitude and longitude set.',
     );
@@ -45,6 +48,7 @@ describe('location', () => {
       },
     };
 
+    // @ts-expect-error latitude is required
     expect(() => getPredictionsForLocation(options)).toThrowError(
       'location must have latitude and longitude set.',
     );
@@ -59,6 +63,7 @@ describe('location', () => {
       },
     };
 
+    // @ts-expect-error longitude is required
     expect(() => getPredictionsForLocation(options)).toThrowError(
       'location must have latitude and longitude set.',
     );

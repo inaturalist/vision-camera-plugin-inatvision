@@ -2,10 +2,11 @@ import {
   limitLeafPredictionsThatIncludeHumans,
   scalePrediction,
 } from '../index';
+import type { Prediction } from '../index';
 
 const HUMAN_TAXON_ID = 43584;
 
-function prediction(overrides) {
+function prediction(overrides: Partial<Prediction>): Prediction {
   return {
     name: 'Test taxon',
     rank_level: 10,

@@ -1,0 +1,214 @@
+import * as InatVision from '../index';
+import type {
+  CameraLogEvent,
+  COMMON_ANCESTOR_RANK_TYPE,
+  Location,
+  MODE,
+  Prediction,
+  Result,
+  ResultForImage,
+} from '../index';
+import type { LocationLookup } from '../lookUpLocation';
+
+// Pins the public API of the package. The runtime part is checked by jest, the
+// type part by `yarn typecheck`. Change this file only in a commit that is
+// meant to change the public API.
+
+type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false;
+type Expect<T extends true> = T;
+
+type FrameOptions = Parameters<typeof InatVision.inatVision>[1];
+type ImageOptions = Parameters<typeof InatVision.getPredictionsForImage>[0];
+type LocationOptions = Parameters<
+  typeof InatVision.getPredictionsForLocation
+>[0];
+
+type BaseOptionKeys =
+  | 'version'
+  | 'modelPath'
+  | 'taxonomyPath'
+  | 'confidenceThreshold'
+  | 'cropRatio'
+  | 'useGeomodel'
+  | 'location'
+  | 'geomodelPath';
+
+export type PublicApiTypeChecks = [
+  // Types
+  Expect<Equal<CameraLogEvent, { log: string }>>,
+  Expect<
+    Equal<
+      Required<Location>,
+      { latitude: number; longitude: number; elevation: number }
+    >
+  >,
+  Expect<Equal<Pick<Location, 'latitude' | 'longitude'>, LatLng>>,
+  Expect<
+    Equal<
+      keyof Prediction,
+      | 'name'
+      | 'rank_level'
+      | 'score'
+      | 'combined_score'
+      | 'vision_score'
+      | 'geo_score'
+      | 'geo_threshold'
+      | 'taxon_id'
+      | 'ancestor_ids'
+      | 'rank'
+      | 'leaf_id'
+    >
+  >,
+  Expect<Equal<Prediction['geo_score'], number | null>>,
+  Expect<Equal<Prediction['ancestor_ids'], number[]>>,
+  Expect<
+    Equal<
+      keyof Result,
+      | 'options'
+      | 'predictions'
+      | 'timestamp'
+      | 'timeElapsed'
+      | 'topLeafCombinedScore'
+    >
+  >,
+  Expect<Equal<Result['options'], FrameOptions>>,
+  Expect<Equal<Result['predictions'], Prediction[]>>,
+  Expect<
+    Equal<
+      keyof ResultForImage,
+      | 'options'
+      | 'predictions'
+      | 'timeElapsed'
+      | 'topLeafCombinedScore'
+      | 'commonAncestor'
+    >
+  >,
+  Expect<Equal<ResultForImage['options'], ImageOptions>>,
+  Expect<Equal<ResultForImage['commonAncestor'], Prediction | undefined>>,
+  // Options
+  Expect<
+    Equal<
+      keyof FrameOptions,
+      | BaseOptionKeys
+      | 'numStoredResults'
+      | 'taxonomyRollupCutoff'
+      | 'filterByTaxonId'
+      | 'negativeFilter'
+    >
+  >,
+  Expect<
+    Equal<
+      keyof ImageOptions,
+      BaseOptionKeys | 'uri' | 'mode' | 'commonAncestorRankType'
+    >
+  >,
+  Expect<Equal<FrameOptions['version'], string>>,
+  Expect<Equal<FrameOptions['useGeomodel'], boolean | undefined>>,
+  Expect<Equal<FrameOptions['location'], Location | undefined>>,
+  Expect<Equal<FrameOptions['geomodelPath'], string | undefined>>,
+  Expect<Equal<ImageOptions['mode'], MODE | undefined>>,
+  Expect<
+    Equal<
+      ImageOptions['commonAncestorRankType'],
+      COMMON_ANCESTOR_RANK_TYPE | undefined
+    >
+  >,
+  Expect<
+    Equal<
+      LocationOptions,
+      { taxonomyPath: string; geomodelPath: string; location: Location }
+    >
+  >,
+  // Functions
+  Expect<
+    Equal<
+      typeof InatVision.addLogListener,
+      (callback: (event: CameraLogEvent) => void) => void
+    >
+  >,
+  Expect<Equal<typeof InatVision.removeLogListener, () => void>>,
+  Expect<Equal<typeof InatVision.resetStoredResults, () => void>>,
+  Expect<
+    Equal<
+      typeof InatVision.getCellLocation,
+      (location: Location) => LocationLookup
+    >
+  >,
+  Expect<Equal<ReturnType<typeof InatVision.inatVision>, Result>>,
+  Expect<
+    Equal<
+      ReturnType<typeof InatVision.getPredictionsForImage>,
+      Promise<ResultForImage>
+    >
+  >,
+  Expect<
+    Equal<
+      ReturnType<typeof InatVision.getPredictionsForLocation>,
+      Promise<Result>
+    >
+  >,
+  Expect<
+    Equal<typeof InatVision.scalePrediction, (p: Prediction) => Prediction>
+  >,
+  Expect<
+    Equal<
+      typeof InatVision.limitLeafPredictionsThatIncludeHumans,
+      (predictions: Prediction[]) => Prediction[]
+    >
+  >,
+  Expect<
+    Equal<
+      typeof InatVision.commonAncestorFromPredictions,
+      (
+        predictions: Prediction[],
+        top15Leaves: Prediction[],
+        commonAncestorRankType: COMMON_ANCESTOR_RANK_TYPE | undefined,
+      ) => Prediction | undefined
+    >
+  >,
+  Expect<
+    Equal<
+      typeof InatVision.commonAncestorFromAggregatedScores,
+      (
+        predictions: Prediction[],
+        commonAncestorRankType: COMMON_ANCESTOR_RANK_TYPE | undefined,
+      ) => Prediction | undefined
+    >
+  >,
+];
+
+type LatLng = { latitude: number; longitude: number };
+
+describe('public API', () => {
+  it('exports exactly these runtime values', () => {
+    expect(Object.keys(InatVision).sort()).toEqual([
+      'COMMON_ANCESTOR_RANK_TYPE',
+      'MODE',
+      'addLogListener',
+      'commonAncestorFromAggregatedScores',
+      'commonAncestorFromPredictions',
+      'getCellLocation',
+      'getPredictionsForImage',
+      'getPredictionsForLocation',
+      'inatVision',
+      'limitLeafPredictionsThatIncludeHumans',
+      'removeLogListener',
+      'resetStoredResults',
+      'scalePrediction',
+    ]);
+  });
+
+  it('keeps the enum values', () => {
+    expect(InatVision.MODE).toEqual({
+      BEST_BRANCH: 'BEST_BRANCH',
+      COMMON_ANCESTOR: 'COMMON_ANCESTOR',
+    });
+    expect(InatVision.COMMON_ANCESTOR_RANK_TYPE).toEqual({
+      MAJOR: 'major',
+      UNRESTRICTED: 'unrestricted',
+    });
+  });
+});

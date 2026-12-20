@@ -7,76 +7,76 @@
 
 #import "VCPModelProvider.h"
 
-#import "VCPTaxonomy.h"
 #import "VCPGeomodel.h"
+#import "VCPTaxonomy.h"
 #import "VCPVisionModel.h"
 
 @implementation VCPModelProvider
 
-+ (VCPTaxonomy *)taxonomyWithTaxonomyFile:(NSString *)taxonomyPath {
-    if (taxonomyPath.length == 0) {
-        return nil;
++ (VCPTaxonomy*)taxonomyWithTaxonomyFile:(NSString*)taxonomyPath {
+  if (taxonomyPath.length == 0) {
+    return nil;
+  }
+
+  static NSMutableDictionary<NSString*, VCPTaxonomy*>* cache = nil;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    cache = [NSMutableDictionary dictionary];
+  });
+
+  VCPTaxonomy* taxonomy = cache[taxonomyPath];
+  if (taxonomy == nil) {
+    taxonomy = [[VCPTaxonomy alloc] initWithTaxonomyFile:taxonomyPath];
+    if (taxonomy != nil) {
+      cache[taxonomyPath] = taxonomy;
     }
+  }
 
-    static NSMutableDictionary<NSString *, VCPTaxonomy *> *cache = nil;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        cache = [NSMutableDictionary dictionary];
-    });
-
-    VCPTaxonomy *taxonomy = cache[taxonomyPath];
-    if (taxonomy == nil) {
-        taxonomy = [[VCPTaxonomy alloc] initWithTaxonomyFile:taxonomyPath];
-        if (taxonomy != nil) {
-            cache[taxonomyPath] = taxonomy;
-        }
-    }
-
-    return taxonomy;
+  return taxonomy;
 }
 
-+ (VCPGeomodel *)geomodelWithModelFile:(NSString *)modelPath {
-    if (modelPath.length == 0) {
-        return nil;
++ (VCPGeomodel*)geomodelWithModelFile:(NSString*)modelPath {
+  if (modelPath.length == 0) {
+    return nil;
+  }
+
+  static NSMutableDictionary<NSString*, VCPGeomodel*>* cache = nil;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    cache = [NSMutableDictionary dictionary];
+  });
+
+  VCPGeomodel* geomodel = cache[modelPath];
+  if (geomodel == nil) {
+    geomodel = [[VCPGeomodel alloc] initWithModelPath:modelPath];
+    if (geomodel != nil) {
+      cache[modelPath] = geomodel;
     }
+  }
 
-    static NSMutableDictionary<NSString *, VCPGeomodel *> *cache = nil;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        cache = [NSMutableDictionary dictionary];
-    });
-
-    VCPGeomodel *geomodel = cache[modelPath];
-    if (geomodel == nil) {
-        geomodel = [[VCPGeomodel alloc] initWithModelPath:modelPath];
-        if (geomodel != nil) {
-            cache[modelPath] = geomodel;
-        }
-    }
-
-    return geomodel;
+  return geomodel;
 }
 
-+ (VCPVisionModel *)visionModelWithModelFile:(NSString *)modelPath {
-    if (modelPath.length == 0) {
-        return nil;
++ (VCPVisionModel*)visionModelWithModelFile:(NSString*)modelPath {
+  if (modelPath.length == 0) {
+    return nil;
+  }
+
+  static NSMutableDictionary<NSString*, VCPVisionModel*>* cache = nil;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    cache = [NSMutableDictionary dictionary];
+  });
+
+  VCPVisionModel* visionModel = cache[modelPath];
+  if (visionModel == nil) {
+    visionModel = [[VCPVisionModel alloc] initWithModelPath:modelPath];
+    if (visionModel != nil) {
+      cache[modelPath] = visionModel;
     }
+  }
 
-    static NSMutableDictionary<NSString *, VCPVisionModel *> *cache = nil;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        cache = [NSMutableDictionary dictionary];
-    });
-
-    VCPVisionModel *visionModel = cache[modelPath];
-    if (visionModel == nil) {
-        visionModel = [[VCPVisionModel alloc] initWithModelPath:modelPath];
-        if (visionModel != nil) {
-            cache[modelPath] = visionModel;
-        }
-    }
-
-    return visionModel;
+  return visionModel;
 }
 
 @end

@@ -1,8 +1,8 @@
-#import <Foundation/Foundation.h>
 #import <CoreVideo/CoreVideo.h>
+#import <Foundation/Foundation.h>
 
 @interface VisionCameraPluginInatVisionPlugin : NSObject
 
-- (id)callback:(CVPixelBufferRef)pixelBuffer withArguments:(NSDictionary *)arguments;
+- (id)callback:(CVPixelBufferRef)pixelBuffer withArguments:(NSDictionary*)arguments;
 
 @end

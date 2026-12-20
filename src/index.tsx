@@ -1,26 +1,26 @@
-import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
-import type { EmitterSubscription } from 'react-native';
 import { NitroModules } from 'react-native-nitro-modules';
 import type { AnyMap } from 'react-native-nitro-modules';
 import type { Frame } from 'react-native-vision-camera';
 import { createSynchronizable } from 'react-native-worklets';
-import type { Synchronizable } from 'react-native-worklets';
 
-import { lookUpLocation } from './lookUpLocation';
-import type { LocationLookup } from './lookUpLocation';
-import type { CameraLogEvent } from './specs/CameraLogEvent';
-import { COMMON_ANCESTOR_RANK_TYPE } from './specs/CommonAncestorRankType';
-import type { Location } from './specs/Location';
-import { MODE } from './specs/Mode';
+import { scalePrediction, scaleTopLeafCombinedScore } from './scalePrediction';
 import type { Options } from './specs/Options';
-import type { OptionsForImage } from './specs/OptionsForImage';
-import type { OptionsForLocation } from './specs/OptionsForLocation';
 import type { Prediction } from './specs/Prediction';
 import { RANK } from './specs/Rank';
 import type { Result } from './specs/Result';
-import type { ResultForImage } from './specs/ResultForImage';
 import type { VisionCameraPluginInatVision } from './specs/VisionCameraPluginInatVision.nitro';
+import { optionsAreValidForFrame } from './validation';
 
+export {
+  commonAncestorFromAggregatedScores,
+  commonAncestorFromPredictions,
+  limitLeafPredictionsThatIncludeHumans,
+} from './commonAncestor';
+export { getCellLocation } from './getCellLocation';
+export { getPredictionsForImage } from './getPredictionsForImage';
+export { getPredictionsForLocation } from './getPredictionsForLocation';
+export { addLogListener, removeLogListener } from './logListener';
+export { scalePrediction } from './scalePrediction';
 export type { CameraLogEvent } from './specs/CameraLogEvent';
 export { COMMON_ANCESTOR_RANK_TYPE } from './specs/CommonAncestorRankType';
 export type { Location } from './specs/Location';
@@ -29,59 +29,9 @@ export type { Prediction } from './specs/Prediction';
 export type { Result } from './specs/Result';
 export type { ResultForImage } from './specs/ResultForImage';
 
-const LINKING_ERROR =
-  `The package 'vision-camera-plugin-inatvision' doesn't seem to be linked. Make sure: \n\n` +
-  Platform.select({ ios: "- You have run 'pod install'\n", default: '' });
-
-const VisionCameraPluginInatVision = NativeModules.VisionCameraPluginInatVision
-  ? NativeModules.VisionCameraPluginInatVision
-  : new Proxy(
-      {},
-      {
-        get() {
-          throw new Error(LINKING_ERROR);
-        },
-      },
-    );
-
-interface State {
-  eventListener: null | EmitterSubscription;
-  storedResults: Synchronizable<Result[]>;
-}
-
-const state: State = {
-  eventListener: null,
+const state = {
   storedResults: createSynchronizable<Result[]>([]),
 };
-
-/**
- *  Adds a listener for the camera log event
- */
-export function addLogListener(
-  callback: (event: CameraLogEvent) => void,
-): void {
-  // Remove the previous listener if it exists
-  if (state.eventListener) {
-    state.eventListener.remove();
-  }
-  // Register the listener
-  const eventEmitter = new NativeEventEmitter(VisionCameraPluginInatVision);
-  state.eventListener = eventEmitter.addListener('CameraLog', (event) => {
-    callback(event);
-  });
-}
-
-/**
- *  Removes the listener
- */
-export function removeLogListener(): void {
-  // Remove the listener if it exists
-  if (!state.eventListener) {
-    return;
-  }
-  state.eventListener.remove();
-  state.eventListener = null;
-}
 
 const mapLevelToRank = {
   100: RANK.stateofmatter,
@@ -115,329 +65,6 @@ const mapLevelToRank = {
   5: RANK.subspecies,
 };
 
-const supportedVersions = ['2.30', 'small_2'];
-
-function locationIsValid(location: Location): boolean {
-  'worklet';
-  if (!location) {
-    throw new Error('location must have latitude and longitude set.');
-  }
-  if (
-    typeof location.latitude !== 'number' ||
-    Number.isNaN(location.latitude)
-  ) {
-    throw new Error('location must have latitude and longitude set.');
-  }
-  if (
-    typeof location.longitude !== 'number' ||
-    Number.isNaN(location.longitude)
-  ) {
-    throw new Error('location must have latitude and longitude set.');
-  }
-  return true;
-}
-
-function optionsAreValid(options: Options | OptionsForImage): boolean {
-  'worklet';
-  if (!supportedVersions.includes(options.version)) {
-    throw new Error('This model version is not supported.');
-  }
-  if (options.confidenceThreshold) {
-    if (
-      isNaN(options.confidenceThreshold) ||
-      options.confidenceThreshold < 0 ||
-      options.confidenceThreshold > 100
-    ) {
-      throw new Error(
-        'confidenceThreshold must be a number between 0 and 100.',
-      );
-    }
-  }
-  if (options.cropRatio) {
-    if (
-      isNaN(options.cropRatio) ||
-      options.cropRatio < 0 ||
-      options.cropRatio > 1
-    ) {
-      throw new Error('cropRatio must be a number between 0 and 1.');
-    }
-  }
-  if (options.useGeomodel) {
-    if (!options.location) {
-      throw new Error('location must be set when useGeomodel is true.');
-    }
-    locationIsValid(options.location);
-  }
-  return true;
-}
-
-function optionsAreValidForImage(options: OptionsForImage): boolean {
-  'worklet';
-  return optionsAreValid(options);
-}
-
-/**
- * Scales certain score fields by 100
- * @param prediction A prediction object
- * @returns A copy of the prediction object with scaled scores
- */
-export function scalePrediction(p: Prediction): Prediction {
-  'worklet';
-
-  const prediction = { ...p };
-  prediction.score = prediction.score * 100;
-  // Duplicate the score into same key as iNatVisionAPI
-  prediction.combined_score = prediction.score;
-  prediction.vision_score = prediction.vision_score * 100;
-  if (prediction.geo_score !== null) {
-    prediction.geo_score = prediction.geo_score * 100;
-  }
-  if (
-    prediction?.geo_threshold !== null &&
-    prediction?.geo_threshold !== undefined
-  ) {
-    prediction.geo_threshold = prediction.geo_threshold * 100;
-  }
-  return prediction;
-}
-
-/**
- * Scales the top leaf combined score of a native result by 100
- * @param score The score as returned from native, a fraction of 1
- * @returns The scaled score, or undefined if native returned none
- */
-function scaleTopLeafCombinedScore(score?: number): number | undefined {
-  'worklet';
-  return typeof score === 'number' ? score * 100 : undefined;
-}
-
-/**
- * Snap a coordinate to its H3 cell centroid and look up elevation. Call on the
- * JS thread and pass the result as `options.location` when using the frame
- * processor with `useGeomodel`.
- */
-export function getCellLocation(location: Location): LocationLookup {
-  return lookUpLocation(location);
-}
-
-const HUMAN_TAXON_ID = 43584;
-export function limitLeafPredictionsThatIncludeHumans(
-  predictions: Prediction[],
-): Prediction[] {
-  // If only one prediction, return original array
-  if (predictions.length === 1) {
-    return predictions;
-  }
-  // Find human prediction
-  const humanIndex = predictions.findIndex(
-    (p) => p.taxon_id === HUMAN_TAXON_ID,
-  );
-  // If no humans, return original array
-  // (also returns here if predictions is an empty array)
-  if (humanIndex === -1) {
-    return predictions;
-  }
-
-  // At this point there are multiple results and humans is one of them
-  // If humans is first and has substantially higher score than next prediction
-  // return only humans
-  if (humanIndex === 0) {
-    // TS complains about the object possibly being undefined, but we know it's not
-    // @ts-ignore
-    const humanPrediction: Prediction = predictions[0];
-    const humanScore = humanPrediction.score;
-    // TS complains about the object possibly being undefined, but we know it's not
-    // @ts-ignore
-    const nextScore = predictions[1].score;
-    const humanScoreMargin = humanScore / nextScore;
-
-    if (humanScoreMargin > 1.5) {
-      return [humanPrediction];
-    }
-  }
-
-  // Otherwise return empty array
-  return [];
-}
-
-export function commonAncestorFromPredictions(
-  predictions: Prediction[],
-  top15Leaves: Prediction[],
-  commonAncestorRankType: COMMON_ANCESTOR_RANK_TYPE | undefined,
-): Prediction | undefined {
-  // Get the top 15 leaf nodes with scores higher than top combined score * 0.01
-  const topCombinedScore = top15Leaves[0]?.score || 0;
-  const top15Cutoff = topCombinedScore * 0.01;
-  // Filter out all leaf nodes with scores lower than top combined score * 0.01
-  const top15FilteredLeaves = top15Leaves.filter((p) => p.score >= top15Cutoff);
-  // Get quotient to normalize the top 15 scores
-  const scoreSumOfTop15 = top15FilteredLeaves.reduce(
-    (acc, p) => acc + p.score,
-    0,
-  );
-  const parentIds = new Set();
-  top15FilteredLeaves.forEach((p) => {
-    p.ancestor_ids.forEach((id) => parentIds.add(id));
-  });
-  const top15Parents = predictions.filter((p) => parentIds.has(p.taxon_id));
-  // Normalize the top 15 scores
-  // max 15 (s > ts * 0.01), normalized, leafs
-  const top15FilteredLeavesNormalized = top15FilteredLeaves.map((p) => ({
-    ...p,
-    score: p.score / scoreSumOfTop15,
-  }));
-  // Normalize the top 15's parents by reaggregating the scores of their children
-  // Map to store newly aggregated scores of parent nodes
-  const aggregatedScores: {
-    [key: number]: number;
-  } = {};
-  top15Parents.map((p) => {
-    aggregatedScores[p.taxon_id] = 0;
-  });
-  // Re-aggregate the sum of scores for non-leaf nodes by summing the scores of their children
-  top15FilteredLeavesNormalized.forEach((leaf) => {
-    leaf.ancestor_ids.forEach((ancestorId) => {
-      // @ts-ignore
-      aggregatedScores[ancestorId] = aggregatedScores[ancestorId] + leaf.score;
-    });
-  });
-  const top15ParentsNormalized = top15Parents.map((p) => ({
-    ...p,
-    score: aggregatedScores[p.taxon_id] || 0,
-  }));
-  // max 15 (s > ts * 0.01), normalized, leafs + parents
-  const normalizedTop15 = [
-    ...top15FilteredLeavesNormalized,
-    ...top15ParentsNormalized,
-  ];
-  return commonAncestorFromAggregatedScores(
-    normalizedTop15,
-    commonAncestorRankType,
-  );
-}
-
-const commonAncestorScoreThreshold = 0.78;
-const commonAncestorRankLevelMin = 20;
-const commonAncestorRankLevelMax = 33;
-export function commonAncestorFromAggregatedScores(
-  predictions: Prediction[],
-  commonAncestorRankType: COMMON_ANCESTOR_RANK_TYPE | undefined,
-): Prediction | undefined {
-  // As in the vision API:
-  // # if using combined scores to aggregate, and there are taxa expected nearby,
-  // # then add a query filter to only look at nearby taxa as common ancestor candidates
-  const filterForNearby = predictions.some(
-    (prediction) =>
-      prediction.geo_score &&
-      prediction.geo_threshold &&
-      prediction.geo_score >= prediction.geo_threshold,
-  );
-  // Filter and sort candidates
-  const commonAncestorCandidates = predictions
-    .filter(
-      (prediction) =>
-        prediction.score > commonAncestorScoreThreshold &&
-        prediction.rank_level >= commonAncestorRankLevelMin &&
-        (commonAncestorRankType === COMMON_ANCESTOR_RANK_TYPE.MAJOR
-          ? prediction.rank_level % 10 === 0
-          : commonAncestorRankType !== COMMON_ANCESTOR_RANK_TYPE.UNRESTRICTED
-            ? prediction.rank_level <= commonAncestorRankLevelMax
-            : true) &&
-        (!filterForNearby ||
-          (prediction.geo_score &&
-            prediction.geo_threshold &&
-            prediction.geo_score >= prediction.geo_threshold)),
-    )
-    .sort((a, b) => a.rank_level - b.rank_level);
-  const commonAncestor = commonAncestorCandidates[0];
-  return commonAncestor;
-}
-
-/**
- * Function to call the computer vision model with a image from disk
- */
-export function getPredictionsForImage(
-  options: OptionsForImage,
-): Promise<ResultForImage> {
-  optionsAreValidForImage(options);
-  const newOptions = {
-    ...options,
-  };
-  if (options.useGeomodel && options.location) {
-    const locationLookup = lookUpLocation(options.location);
-    newOptions.location = locationLookup;
-  }
-  return VisionCameraPluginInatVision.getPredictionsForImage(newOptions).then(
-    (result: ResultForImage) => {
-      if (newOptions?.mode === MODE.COMMON_ANCESTOR) {
-        // From native we get all predictions (leaves and ancestors) that have
-        // score > top score * 0.001, score & vision score is normalized
-        const leafPredictions = result.predictions
-          .filter((p) => p?.leaf_id !== undefined)
-          .sort((a, b) => b.score - a.score);
-        // max 100 (s > ts * 0.001), not normalized, leaf only
-        const top100Leaves = leafPredictions.slice(0, 100);
-        const top100 = limitLeafPredictionsThatIncludeHumans(top100Leaves);
-        // max 15 (s > ts * 0.001), not normalized, leaf only
-        const top15Leaves = top100.slice(0, 15);
-        const commonAncestor = commonAncestorFromPredictions(
-          result.predictions,
-          top15Leaves,
-          newOptions.commonAncestorRankType,
-        );
-        // max 10 (s > ts * 0.001), not normalized, leaf only
-        const top10 = top100.slice(0, 10);
-        const top10WithScaledScores: Prediction[] = top10.map((prediction) =>
-          scalePrediction(prediction),
-        );
-        const commonAncestorWithScaledScores = commonAncestor
-          ? scalePrediction(commonAncestor)
-          : undefined;
-        return Object.assign({}, result, {
-          predictions: top10WithScaledScores,
-          commonAncestor: commonAncestorWithScaledScores,
-          topLeafCombinedScore: scaleTopLeafCombinedScore(
-            result.topLeafCombinedScore,
-          ),
-        });
-      }
-
-      const predictions = result.predictions
-        // only KPCOFGS ranks qualify as "top" predictions
-        // in the iNat taxonomy, KPCOFGS ranks are 70,60,50,40,30,20,10
-        .filter((prediction) => prediction.rank_level % 10 === 0)
-        .map((prediction) => scalePrediction(prediction))
-        .filter(
-          (prediction) =>
-            prediction.score > (newOptions.confidenceThreshold || 70),
-        );
-
-      return {
-        ...result,
-        predictions,
-        topLeafCombinedScore: scaleTopLeafCombinedScore(
-          result.topLeafCombinedScore,
-        ),
-      };
-    },
-  );
-}
-
-/**
- * Function to call the geomodel with a given location
- */
-export function getPredictionsForLocation(
-  options: OptionsForLocation,
-): Promise<Result> {
-  locationIsValid(options.location);
-  const locationLookup = lookUpLocation(options.location);
-  const newOptions = {
-    ...options,
-    location: locationLookup,
-  };
-  return VisionCameraPluginInatVision.getPredictionsForLocation(newOptions);
-}
-
 const plugin = NitroModules.createHybridObject<VisionCameraPluginInatVision>(
   'VisionCameraPluginInatVision',
 );
@@ -447,20 +74,6 @@ const plugin = NitroModules.createHybridObject<VisionCameraPluginInatVision>(
  */
 export function resetStoredResults(): void {
   state.storedResults.setBlocking([]);
-}
-
-function optionsAreValidForFrame(options: Options): boolean {
-  'worklet';
-  if (options.taxonomyRollupCutoff) {
-    if (
-      isNaN(options.taxonomyRollupCutoff) ||
-      options.taxonomyRollupCutoff < 0 ||
-      options.taxonomyRollupCutoff > 1
-    ) {
-      throw new Error('taxonomyRollupCutoff must be a number between 0 and 1.');
-    }
-  }
-  return optionsAreValid(options);
 }
 
 function handleResult(result: any, options: Options): Result {

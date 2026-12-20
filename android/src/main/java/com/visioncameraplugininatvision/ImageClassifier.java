@@ -40,7 +40,6 @@ public class ImageClassifier {
     private final Taxonomy mTaxonomy;
     private final String mModelFilename;
     private final String mTaxonomyFilename;
-    private final String mModelVersion;
     private int mModelSize;
 
     /* Preallocated buffers for storing image data in. */
@@ -88,10 +87,9 @@ public class ImageClassifier {
     }
 
     /** Initializes an {@code ImageClassifier}. */
-    public ImageClassifier(String modelPath, String taxonomyPath, String version) throws IOException {
+    public ImageClassifier(String modelPath, String taxonomyPath) throws IOException {
         mModelFilename = modelPath;
         mTaxonomyFilename = taxonomyPath;
-        mModelVersion = version;
         mTFlite = new Interpreter(loadModelFile());
         imgData =
                 ByteBuffer.allocateDirect(
@@ -99,7 +97,7 @@ public class ImageClassifier {
         imgData.order(ByteOrder.nativeOrder());
         Timber.tag(TAG).d("Created a Tensorflow Lite Image Classifier.");
 
-        mTaxonomy = new Taxonomy(new FileInputStream(mTaxonomyFilename), mModelVersion);
+        mTaxonomy = new Taxonomy(new FileInputStream(mTaxonomyFilename));
         mModelSize = mTaxonomy.getModelSize();
     }
 
@@ -182,16 +180,9 @@ public class ImageClassifier {
                 // getPixel(x, y) takes (column, row); store at [row][col] = [y][x] so the
                 // tensor matches the model's expected NHWC layout. Storing at [x][y]
                 // transposed the image, which the iOS Vision/CoreML path never did.
-                if (mModelVersion.equals("1.0")) {
-                  // Normalize channel values to [0.0, 1.0] for version 1.0
-                  input[0][y][x][0] = Color.red(pixel) / 255.0f;
-                  input[0][y][x][1] = Color.green(pixel) / 255.0f;
-                  input[0][y][x][2] = Color.blue(pixel) / 255.0f;
-                } else {
-                  input[0][y][x][0] = Color.red(pixel);
-                  input[0][y][x][1] = Color.green(pixel);
-                  input[0][y][x][2] = Color.blue(pixel);
-                }
+                input[0][y][x][0] = Color.red(pixel);
+                input[0][y][x][1] = Color.green(pixel);
+                input[0][y][x][2] = Color.blue(pixel);
             }
         }
         // Convert to ByteBuffer

@@ -17,7 +17,6 @@ import timber.log.Timber;
 public class Taxonomy {
     private static final String TAG = "Taxonomy";
 
-    private static String mModelVersion;
 
     private static final Map<Float, String> RANK_LEVEL_TO_NAME;
     static {
@@ -103,8 +102,7 @@ public class Taxonomy {
         mTaxonomyRollupCutoff = taxonomyRollupCutoff;
     }
 
-    Taxonomy(InputStream is, String version) {
-        mModelVersion = version;
+    Taxonomy(InputStream is) {
         // Read the taxonomy CSV file into a list of nodes
         BufferedReader reader = new BufferedReader(new InputStreamReader(is));
         try {
@@ -437,10 +435,8 @@ public class Taxonomy {
             }
             result.put("rank_level", (double) prediction.node.rank);
             result.put("rank", RANK_LEVEL_TO_NAME.get(prediction.node.rank));
-            if (!mModelVersion.equals("1.0")) {
-              if ((prediction.node.leafId != null) && (prediction.node.leafId.length() > 0)) {
-                result.put("leaf_id", Integer.valueOf(prediction.node.leafId));
-              }
+            if ((prediction.node.leafId != null) && (prediction.node.leafId.length() > 0)) {
+              result.put("leaf_id", Integer.valueOf(prediction.node.leafId));
             }
         } catch (NumberFormatException exc) {
             // Invalid node key or class ID

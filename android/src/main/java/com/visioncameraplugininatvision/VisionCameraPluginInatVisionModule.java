@@ -94,7 +94,6 @@ public class VisionCameraPluginInatVisionModule extends ReactContextBaseJavaModu
         Uri uri = Uri.parse(options.getString(OPTION_URI));
         String modelFilename = options.getString(OPTION_MODEL_PATH);
         String taxonomyFilename = options.getString(OPTION_TAXONOMY_PATH);
-        String version = options.getString(OPTION_VERSION);
         String mode = options.hasKey(OPTION_MODE) ? options.getString(OPTION_MODE) : null;
         double cropRatio = options.hasKey(OPTION_CROP_RATIO) ? options.getDouble(OPTION_CROP_RATIO) : DEFAULT_CROP_RATIO;
 
@@ -123,7 +122,7 @@ public class VisionCameraPluginInatVisionModule extends ReactContextBaseJavaModu
             // Geomodel classifier initialization with model and taxonomy files
             Timber.tag(TAG).d("Initializing geo classifier: " + geomodelPath + " / " + taxonomyFilename);
             try {
-              geoClassifier = new GeoClassifier(geomodelPath, taxonomyFilename, version);
+              geoClassifier = new GeoClassifier(geomodelPath, taxonomyFilename);
             } catch (IOException e) {
               e.printStackTrace();
               throw new RuntimeException("Failed to initialize a geomodel classifier: " + e.getMessage());
@@ -142,7 +141,7 @@ public class VisionCameraPluginInatVisionModule extends ReactContextBaseJavaModu
 
         ImageClassifier classifier = null;
         try {
-            classifier = new ImageClassifier(modelFilename, taxonomyFilename, version);
+            classifier = new ImageClassifier(modelFilename, taxonomyFilename);
         } catch (IOException e) {
             e.printStackTrace();
             promise.reject("E_CLASSIFIER", "Failed to initialize an image mClassifier: " + e.getMessage());
@@ -236,7 +235,7 @@ public class VisionCameraPluginInatVisionModule extends ReactContextBaseJavaModu
 
         GeoClassifier classifier = null;
         try {
-            classifier = new GeoClassifier(geomodelPath, taxonomyPath, "2.13");
+            classifier = new GeoClassifier(geomodelPath, taxonomyPath);
         } catch (IOException e) {
             e.printStackTrace();
             promise.reject("E_CLASSIFIER", "Failed to initialize a geomodel mClassifier: " + e.getMessage());

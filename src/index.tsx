@@ -6,9 +6,28 @@ import type { Frame } from 'react-native-vision-camera';
 import { createSynchronizable } from 'react-native-worklets';
 import type { Synchronizable } from 'react-native-worklets';
 
-import type { VisionCameraPluginInatVision } from './specs/VisionCameraPluginInatVision.nitro';
 import { lookUpLocation } from './lookUpLocation';
 import type { LocationLookup } from './lookUpLocation';
+import type { CameraLogEvent } from './specs/CameraLogEvent';
+import { COMMON_ANCESTOR_RANK_TYPE } from './specs/CommonAncestorRankType';
+import type { Location } from './specs/Location';
+import { MODE } from './specs/Mode';
+import type { Options } from './specs/Options';
+import type { OptionsForImage } from './specs/OptionsForImage';
+import type { OptionsForLocation } from './specs/OptionsForLocation';
+import type { Prediction } from './specs/Prediction';
+import { RANK } from './specs/Rank';
+import type { Result } from './specs/Result';
+import type { ResultForImage } from './specs/ResultForImage';
+import type { VisionCameraPluginInatVision } from './specs/VisionCameraPluginInatVision.nitro';
+
+export type { CameraLogEvent } from './specs/CameraLogEvent';
+export { COMMON_ANCESTOR_RANK_TYPE } from './specs/CommonAncestorRankType';
+export type { Location } from './specs/Location';
+export { MODE } from './specs/Mode';
+export type { Prediction } from './specs/Prediction';
+export type { Result } from './specs/Result';
+export type { ResultForImage } from './specs/ResultForImage';
 
 const LINKING_ERROR =
   `The package 'vision-camera-plugin-inatvision' doesn't seem to be linked. Make sure: \n\n` +
@@ -34,13 +53,6 @@ const state: State = {
   eventListener: null,
   storedResults: createSynchronizable<Result[]>([]),
 };
-
-/**
- * Payload emitted on the `CameraLog` event (Android only).
- */
-export interface CameraLogEvent {
-  log: string;
-}
 
 /**
  *  Adds a listener for the camera log event
@@ -69,70 +81,6 @@ export function removeLogListener(): void {
   }
   state.eventListener.remove();
   state.eventListener = null;
-}
-
-enum RANK {
-  stateofmatter = 'stateofmatter',
-  kingdom = 'kingdom',
-  subkingdom = 'subkingdom',
-  phylum = 'phylum',
-  subphylum = 'subphylum',
-  superclass = 'superclass',
-  class = 'class',
-  subclass = 'subclass',
-  infraclass = 'infraclass',
-  superorder = 'superorder',
-  order = 'order',
-  suborder = 'suborder',
-  infraorder = 'infraorder',
-  parvorder = 'parvorder',
-  zoosection = 'zoosection',
-  zoosubsection = 'zoosubsection',
-  superfamily = 'superfamily',
-  epifamily = 'epifamily',
-  family = 'family',
-  subfamily = 'subfamily',
-  supertribe = 'supertribe',
-  tribe = 'tribe',
-  subtribe = 'subtribe',
-  genus = 'genus',
-  subgenus = 'subgenus',
-  section = 'section',
-  subsection = 'subsection',
-  species = 'species',
-  subspecies = 'subspecies',
-}
-
-enum RANK_LEVEL {
-  stateofmatter = 100,
-  kingdom = 70,
-  subkingdom = 67,
-  phylum = 60,
-  subphylum = 57,
-  superclass = 53,
-  class = 50,
-  subclass = 47,
-  infraclass = 45,
-  superorder = 43,
-  order = 40,
-  suborder = 37,
-  infraorder = 35,
-  parvorder = 34.5,
-  zoosection = 34,
-  zoosubsection = 33.5,
-  superfamily = 33,
-  epifamily = 32,
-  family = 30,
-  subfamily = 27,
-  supertribe = 26,
-  tribe = 25,
-  subtribe = 24,
-  genus = 20,
-  subgenus = 15,
-  section = 13,
-  subsection = 12,
-  species = 10,
-  subspecies = 5,
 }
 
 const mapLevelToRank = {
@@ -166,56 +114,6 @@ const mapLevelToRank = {
   10: RANK.species,
   5: RANK.subspecies,
 };
-
-export interface Prediction {
-  name: string;
-  rank_level: RANK_LEVEL; // Android has
-  score: number;
-  combined_score: number;
-  vision_score: number;
-  geo_score: number | null;
-  // Only present if taxonomy files have geo_thresholds
-  geo_threshold?: number;
-  taxon_id: number;
-  ancestor_ids: number[];
-  // TODO: this is only present in __inatVision iOS and Android, and getPredictionsForImage on Android
-  rank?: RANK;
-  // Only present in leaf predictions
-  leaf_id?: number;
-}
-
-export interface ResultForImage {
-  options: OptionsForImage;
-  predictions: Prediction[];
-  timeElapsed?: number; //iOS only
-  /**
-   * The highest combined score (vision x geo, normalized over all leaves) of
-   * any leaf, before taxon filtering, cutoffs and re-normalization. Equals the
-   * highest vision score when the geomodel is not used. Scaled by 100 like
-   * prediction scores.
-   */
-  topLeafCombinedScore?: number;
-  commonAncestor?: Prediction;
-}
-
-export interface Result {
-  options: Options;
-  predictions: Prediction[];
-  timestamp: number;
-  /**
-   *
-   * The time spent on the native side for this prediction.
-   * In seconds.
-   */
-  timeElapsed?: number; //iOS only
-  /**
-   * The highest combined score (vision x geo, normalized over all leaves) of
-   * any leaf, before taxon filtering, cutoffs and re-normalization. Equals the
-   * highest vision score when the geomodel is not used. Scaled by 100 like
-   * prediction scores.
-   */
-  topLeafCombinedScore?: number;
-}
 
 const supportedVersions = ['2.30', 'small_2'];
 
@@ -313,114 +211,6 @@ function scaleTopLeafCombinedScore(score?: number): number | undefined {
   return typeof score === 'number' ? score * 100 : undefined;
 }
 
-export interface Location {
-  /**
-   *
-   * The latitude of the location.
-   */
-  latitude: number;
-  /**
-   *
-   * The longitude of the location.
-   */
-  longitude: number;
-  /**
-   *
-   * The elevation of the location in meters.
-   *
-   * Optional for `getPredictionsForImage` and `getPredictionsForLocation`
-   * (elevation is looked up automatically). Required on the frame processor
-   * path when `useGeomodel` is true — call `getCellLocation` on the JS thread
-   * before passing `location` into `inatVision`.
-   */
-  elevation?: number;
-}
-
-interface BaseOptions {
-  // Required
-  /**
-   * The version of the model to use. Supported: `'2.30'` and `'small_2'`
-   * (the example model).
-   */
-  version: string;
-  /**
-   * The path to the computer vision model file.
-   */
-  modelPath: string;
-  /**
-   * The path to the taxonomy .csv file. The same file is used on Android and iOS.
-   */
-  taxonomyPath: string;
-  // Optional
-  /**
-   * The confidence threshold for the predictions.
-   *
-   * From 0 - 100.
-   */
-  confidenceThreshold?: number;
-  /**
-   * *Android only.*
-   *
-   * Ratio to crop the center square.
-   *
-   * As a fraction of 1. E.g. 0.8 will crop the center 80% of the frame before sending it to the cv model.
-   */
-  cropRatio?: number;
-  /**
-   *
-   * Whether to use the geomodel.
-   */
-  useGeomodel?: boolean;
-  /**
-   *
-   * The location used for geomodel prediction. When using the frame processor
-   * with `useGeomodel`, pass a location that includes `elevation` (typically
-   * from `getCellLocation`). The image API snaps coordinates and fills in
-   * elevation automatically via `lookUpLocation`.
-   */
-  location?: Location;
-  /**
-   *
-   * The path to the geomodel file.
-   */
-  geomodelPath?: string;
-}
-
-/**
- * Represents the options for a call to use the plugin to predict on a frame.
- */
-interface Options extends BaseOptions {
-  // Optional
-  /**
-   * The number of results to keep stored internally.
-   *
-   * Specifies the integer number of results to store internally that the plugin serves the best out of.
-   * E.g. if the plugin is called with this number set to 5, the plugin will serve the best result out of the 5 stored previous results.
-   * Setting this number to 0 or 1 will always return the current result (i.e. none or only one frame result will be stored at a time).
-   */
-  numStoredResults?: number;
-  /**
-   * A taxonomy rollup cutoff threshold.
-   * This is supposed to be used mainly for testing purposes. The frame processor pipeline has an inbuilt
-   * cutoff of combined top score * 0.001. Setting a value here will override the inbuilt cutoff.
-   * As a fraction of 1. After computer vision predictions are returned, this value filters out all nodes with
-   * a lower score for the calculation of the best branch or top predictions.
-   */
-  taxonomyRollupCutoff?: number;
-  /**
-   * *Android only.*
-   *
-   * The iconic taxon id to filter by.
-   */
-  filterByTaxonId?: null | string;
-  /**
-   * *Android only.*
-   *
-   * Wether to exclude the taxon set by filterByTaxonId or to only include it (and exclude all other).
-   */
-  negativeFilter?: null | boolean;
-}
-
 /**
  * Snap a coordinate to its H3 cell centroid and look up elevation. Call on the
  * JS thread and pass the result as `options.location` when using the frame
@@ -428,32 +218,6 @@ interface Options extends BaseOptions {
  */
 export function getCellLocation(location: Location): LocationLookup {
   return lookUpLocation(location);
-}
-
-export enum MODE {
-  BEST_BRANCH = 'BEST_BRANCH',
-  COMMON_ANCESTOR = 'COMMON_ANCESTOR',
-}
-
-export enum COMMON_ANCESTOR_RANK_TYPE {
-  MAJOR = 'major',
-  UNRESTRICTED = 'unrestricted',
-}
-
-interface OptionsForImage extends BaseOptions {
-  /**
-   * The uri of the image to predict on.
-   */
-  uri: string;
-  /**
-   * Mode of compiling the results.
-   */
-  mode?: MODE;
-  /**
-   * Experimental: The type of common ancestor rank to return.
-   * Only used when mode is set to COMMON_ANCESTOR.
-   */
-  commonAncestorRankType?: COMMON_ANCESTOR_RANK_TYPE;
 }
 
 const HUMAN_TAXON_ID = 43584;
@@ -657,16 +421,6 @@ export function getPredictionsForImage(
       };
     },
   );
-}
-
-interface OptionsForLocation {
-  // Required
-  /**
-   * The path to the taxonomy .csv file. The same file is used on Android and iOS.
-   */
-  taxonomyPath: string;
-  geomodelPath: string;
-  location: Location;
 }
 
 /**

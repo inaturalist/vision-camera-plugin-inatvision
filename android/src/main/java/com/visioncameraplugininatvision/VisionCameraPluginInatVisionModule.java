@@ -134,7 +134,12 @@ public class VisionCameraPluginInatVisionModule extends ReactContextBaseJavaModu
               Timber.tag(TAG).w("Other type of exception - Device not supported - classifier failed to load - " + e);
               throw new RuntimeException("Android version is too old - needs to be at least 6.0");
             }
-            geomodelScores = geoClassifier.predictionsForLocation(latitude, longitude, elevation);
+            try {
+              geomodelScores = geoClassifier.predictionsForLocation(latitude, longitude, elevation);
+            } finally {
+              // The scores are a plain Java array, the classifier is no longer needed
+              geoClassifier.close();
+            }
         } else {
             Timber.tag(TAG).d("Not using geomodel.");
         }
@@ -159,46 +164,53 @@ public class VisionCameraPluginInatVisionModule extends ReactContextBaseJavaModu
         }
 
         // Get predictions for that image
-        Bitmap bitmap = null;
-
+        List<Prediction> predictions;
+        Float topLeafCombinedScore;
         try {
-            // Read bitmap file
-            bitmap = BitmapFactory.decodeFile(uri.getPath());
-            if (bitmap == null) {
-                String msg = String.format("Couldn't read image '%s'", uri.toString());
-                Timber.tag(TAG).w(msg);
-                promise.reject("E_IO_EXCEPTION", msg);
+            Bitmap bitmap = null;
+
+            try {
+                // Read bitmap file
+                bitmap = BitmapFactory.decodeFile(uri.getPath());
+                if (bitmap == null) {
+                    String msg = String.format("Couldn't read image '%s'", uri.toString());
+                    Timber.tag(TAG).w(msg);
+                    promise.reject("E_IO_EXCEPTION", msg);
+                    return;
+                }
+                Log.d(TAG, "originalBitmap: " + bitmap + ": " + bitmap.getWidth() + " x " + bitmap.getHeight());
+                // Crop the center square of the frame with the given crop ratio
+                int minDim = (int) Math.round(Math.min(bitmap.getWidth(), bitmap.getHeight()) * cropRatio);
+                int cropX = (bitmap.getWidth() - minDim) / 2;
+                int cropY = (bitmap.getHeight() - minDim) / 2;
+                Log.d(TAG, "croppingParams: " + minDim + "; " + cropX + "; " + cropY);
+                Bitmap croppedBitmap = Bitmap.createBitmap(bitmap, cropX, cropY, minDim, minDim);
+
+                // Resize to expected classifier input size
+                Bitmap rescaledBitmap = Bitmap.createScaledBitmap(
+                        croppedBitmap,
+                        ImageClassifier.DIM_IMG_SIZE_X,
+                        ImageClassifier.DIM_IMG_SIZE_Y,
+                        true);
+                bitmap.recycle();
+                bitmap = rescaledBitmap;
+                Log.d(TAG, "rescaledBitmap: " + bitmap + ": " + bitmap.getWidth() + " x " + bitmap.getHeight());
+            } catch (Exception e) {
+                e.printStackTrace();
+                promise.reject("E_IO_EXCEPTION", "Couldn't read input file: " + uri.toString() + "; Exception: " + e);
                 return;
             }
-            Log.d(TAG, "originalBitmap: " + bitmap + ": " + bitmap.getWidth() + " x " + bitmap.getHeight());
-            // Crop the center square of the frame with the given crop ratio
-            int minDim = (int) Math.round(Math.min(bitmap.getWidth(), bitmap.getHeight()) * cropRatio);
-            int cropX = (bitmap.getWidth() - minDim) / 2;
-            int cropY = (bitmap.getHeight() - minDim) / 2;
-            Log.d(TAG, "croppingParams: " + minDim + "; " + cropX + "; " + cropY);
-            Bitmap croppedBitmap = Bitmap.createBitmap(bitmap, cropX, cropY, minDim, minDim);
 
-            // Resize to expected classifier input size
-            Bitmap rescaledBitmap = Bitmap.createScaledBitmap(
-                    croppedBitmap,
-                    ImageClassifier.DIM_IMG_SIZE_X,
-                    ImageClassifier.DIM_IMG_SIZE_Y,
-                    true);
+            classifier.setGeomodelScores(geomodelScores);
+            Boolean commonAncestorMode = Objects.equals(mode, "COMMON_ANCESTOR");
+            // Does not set a taxonomyRollupCutoff here, i.e. uses the default value (top score * 0.001)
+            predictions = classifier.classifyBitmap(bitmap, null, commonAncestorMode);
+            topLeafCombinedScore = classifier.getTopLeafCombinedScore();
             bitmap.recycle();
-            bitmap = rescaledBitmap;
-            Log.d(TAG, "rescaledBitmap: " + bitmap + ": " + bitmap.getWidth() + " x " + bitmap.getHeight());
-        } catch (Exception e) {
-            e.printStackTrace();
-            promise.reject("E_IO_EXCEPTION", "Couldn't read input file: " + uri.toString() + "; Exception: " + e);
-            return;
+        } finally {
+            // A new classifier is created for every call, release its interpreter
+            classifier.close();
         }
-
-        classifier.setGeomodelScores(geomodelScores);
-        Boolean commonAncestorMode = Objects.equals(mode, "COMMON_ANCESTOR");
-        // Does not set a taxonomyRollupCutoff here, i.e. uses the default value (top score * 0.001)
-        List<Prediction> predictions = classifier.classifyBitmap(bitmap, null, commonAncestorMode);
-        Float topLeafCombinedScore = classifier.getTopLeafCombinedScore();
-        bitmap.recycle();
 
         WritableArray cleanedPredictions = Arguments.createArray();
         for (Prediction prediction : predictions) {
@@ -252,7 +264,13 @@ public class VisionCameraPluginInatVisionModule extends ReactContextBaseJavaModu
             return;
         }
 
-        List<Prediction> predictions = classifier.expectedNearby(latitude, longitude, elevation);
+        List<Prediction> predictions;
+        try {
+            predictions = classifier.expectedNearby(latitude, longitude, elevation);
+        } finally {
+            // A new classifier is created for every call, release its interpreter
+            classifier.close();
+        }
 
         WritableArray cleanedPredictions = Arguments.createArray();
         for (Prediction prediction : predictions) {

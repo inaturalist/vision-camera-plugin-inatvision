@@ -41,11 +41,14 @@ public class GeoClassifier {
     public GeoClassifier(String modelPath, String taxonomyPath) throws IOException {
         mModelFilename = modelPath;
         mTaxonomyFilename = taxonomyPath;
+        // Read the taxonomy first, so a failure here leaves no interpreter to close
+        try (FileInputStream taxonomyStream = new FileInputStream(mTaxonomyFilename)) {
+            mTaxonomy = new Taxonomy(taxonomyStream);
+        }
+        mModelSize = mTaxonomy.getModelSize();
+
         mTFlite = new Interpreter(loadModelFile());
         Timber.tag(TAG).d("Created a Tensorflow Lite Geomodel Classifier.");
-
-        mTaxonomy = new Taxonomy(new FileInputStream(mTaxonomyFilename));
-        mModelSize = mTaxonomy.getModelSize();
     }
 
     /*
@@ -121,17 +124,20 @@ public class GeoClassifier {
         }
     }
 
-    /** Closes tflite to release resources. */
+    /** Closes tflite to release resources. Safe to call more than once. */
     public void close() {
-        mTFlite.close();
-        mTFlite = null;
+        if (mTFlite != null) {
+            mTFlite.close();
+            mTFlite = null;
+        }
     }
 
-    /** Memory-map the model file in Assets. */
+    /** Memory-maps the model file. The mapping stays valid after the file is closed. */
     private MappedByteBuffer loadModelFile() throws IOException {
-        FileInputStream inputStream = new FileInputStream(mModelFilename);
-        FileChannel fileChannel = inputStream.getChannel();
-        return fileChannel.map(FileChannel.MapMode.READ_ONLY, 0, inputStream.available());
+        try (FileInputStream inputStream = new FileInputStream(mModelFilename);
+             FileChannel fileChannel = inputStream.getChannel()) {
+            return fileChannel.map(FileChannel.MapMode.READ_ONLY, 0, fileChannel.size());
+        }
     }
 }
 

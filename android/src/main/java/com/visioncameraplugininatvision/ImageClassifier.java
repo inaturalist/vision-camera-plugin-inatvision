@@ -33,9 +33,6 @@ public class ImageClassifier {
     public static final int DIM_IMG_SIZE_X = 299;
     public static final int DIM_IMG_SIZE_Y = 299;
 
-    private static final int IMAGE_MEAN = 128;
-    private static final float IMAGE_STD = 128.0f;
-
     private final Taxonomy mTaxonomy;
     private final String mModelFilename;
     private final String mTaxonomyFilename;
@@ -118,9 +115,7 @@ public class ImageClassifier {
         convertBitmapToByteBuffer(bitmap);
 
         Map<Integer, Object> expectedOutputs = new HashMap<>();
-        for (int i = 0; i < 1; i++) {
-            expectedOutputs.put(i, new float[1][mModelSize]);
-        }
+        expectedOutputs.put(0, new float[1][mModelSize]);
 
         Object[] input = { imgData };
         List<Prediction> predictions = null;
@@ -128,7 +123,7 @@ public class ImageClassifier {
             mTFlite.runForMultipleInputsOutputs(input, expectedOutputs);
             // Get raw vision scores
             float[] visionScores = ((float[][]) expectedOutputs.get(0))[0];
-            float[] combinedScores = new float[visionScores.length];
+            float[] combinedScores;
             float[] geoScores;
             if (mGeomodelScores != null) {
               // Combine vision and geo scores

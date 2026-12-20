@@ -38,3 +38,4 @@ Currently synced to: **react-native-fs `bca99db`** (v2.38.2, React Native 0.85).
 - `.prettierrc.js` has no `arrowParens: 'avoid'`.
 - The example app keeps its own devDependency list (only versions are aligned), plus Jest unit tests and release-it at the root.
 - `tsconfig.json` extends `@react-native/typescript-config` instead of inlining the options.
+- No 32-bit x86 Android: `reactNativeArchitectures` in `example/android/gradle.properties` and the fallback in `android/build.gradle` omit `x86`, because LiteRT 2 has no x86 build.

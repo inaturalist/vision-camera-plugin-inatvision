@@ -37,6 +37,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint",
     "lint-kotlin": "./scripts/kotlin-format.sh",
+    "lint-swift": "./scripts/swift-format.sh",
     "nitrogen": "nitrogen",
     "prepare": "bob build",
     "prepack": "bob build",

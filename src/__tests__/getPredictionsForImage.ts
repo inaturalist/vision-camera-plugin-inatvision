@@ -21,7 +21,7 @@ describe('getPredictionsForImage', () => {
 
 describe('common ancestor mode', () => {
   it('should not throw an error when options are valid', () => {
-    const options = { ...correctOptions, mode: 'COMMON_ANCESTOR' };
+    const options = { ...correctOptions, mode: MODE.COMMON_ANCESTOR };
 
     expect(() => getPredictionsForImage(options)).not.toThrowError();
   });
@@ -29,7 +29,7 @@ describe('common ancestor mode', () => {
 
 describe('best branch mode', () => {
   it('should not throw an error when options are valid', () => {
-    const options = { ...correctOptions, mode: 'BEST_BRANCH' };
+    const options = { ...correctOptions, mode: MODE.BEST_BRANCH };
 
     expect(() => getPredictionsForImage(options)).not.toThrowError();
   });
@@ -42,6 +42,7 @@ describe('confidenceThreshold', () => {
       confidenceThreshold: 'invalid',
     };
 
+    // @ts-expect-error confidenceThreshold must be a number
     expect(() => getPredictionsForImage(options)).toThrowError(
       'confidenceThreshold must be a number between 0 and 100.',
     );
@@ -77,6 +78,7 @@ describe('cropRatio', () => {
       cropRatio: 'invalid',
     };
 
+    // @ts-expect-error cropRatio must be a number
     expect(() => getPredictionsForImage(options)).toThrowError(
       'cropRatio must be a number between 0 and 1.',
     );
@@ -146,7 +148,7 @@ describe('getPredictionsForImage result handling', () => {
     const result = await getPredictionsForImage(baseOptions);
 
     expect(result.predictions).toHaveLength(1);
-    expect(result.predictions[0].score).toBe(80);
+    expect(result.predictions[0]?.score).toBe(80);
   });
 
   it('returns common-ancestor results in common ancestor mode', async () => {
@@ -177,7 +179,7 @@ describe('getPredictionsForImage result handling', () => {
       mode: MODE.COMMON_ANCESTOR,
     });
 
-    expect(result.predictions[0].score).toBe(80);
+    expect(result.predictions[0]?.score).toBe(80);
     expect(result.commonAncestor?.taxon_id).toBe(20);
   });
 

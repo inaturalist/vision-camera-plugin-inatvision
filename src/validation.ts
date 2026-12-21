@@ -66,6 +66,18 @@ export function optionsAreValidForImage(options: OptionsForImage): boolean {
 
 export function optionsAreValidForFrame(options: Options): boolean {
   'worklet';
+  if (
+    options.numStoredResults !== undefined &&
+    options.numStoredResults !== null
+  ) {
+    // The frame processor trims its stored results down to this number
+    if (
+      !Number.isInteger(options.numStoredResults) ||
+      options.numStoredResults < 0
+    ) {
+      throw new Error('numStoredResults must be a non-negative integer.');
+    }
+  }
   if (options.taxonomyRollupCutoff) {
     if (
       isNaN(options.taxonomyRollupCutoff) ||

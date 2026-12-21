@@ -143,6 +143,25 @@ describe('option validation', () => {
       }),
     ));
 
+  it('rejects every numStoredResults that is not a non-negative integer', () =>
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          fc.integer({ max: -1 }),
+          // Not an integer
+          fc.integer({ min: 0, max: 100 }).map((n) => n + 0.5),
+          fc.constantFrom(Number.NaN, Infinity, -Infinity, '3', true),
+        ),
+        (numStoredResults) => {
+          expect(() =>
+            optionsAreValidForFrame(
+              asFrameOptions({ ...baseOptions, numStoredResults }),
+            ),
+          ).toThrow('numStoredResults must be a non-negative integer.');
+        },
+      ),
+    ));
+
   it('rejects useGeomodel without a location', () =>
     fc.assert(
       fc.property(fc.constantFrom(undefined, null), (location) => {

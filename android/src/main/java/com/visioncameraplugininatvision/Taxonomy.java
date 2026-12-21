@@ -1,6 +1,7 @@
 package com.visioncameraplugininatvision;
 
 import java.io.BufferedReader;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -100,6 +101,24 @@ public class Taxonomy {
             Timber.tag(TAG).d("setTaxonomyRollupCutoff: changing taxonomyRollupCutoff from " + mTaxonomyRollupCutoff + " to " + taxonomyRollupCutoff);
         }
         mTaxonomyRollupCutoff = taxonomyRollupCutoff;
+    }
+
+    /**
+     * Reads the taxonomy CSV file at {@code path}.
+     *
+     * @throws TaxonomyException if the file cannot be read or has no leaf taxa
+     */
+    public static Taxonomy fromFile(String path) throws TaxonomyException {
+        Taxonomy taxonomy;
+        try (FileInputStream stream = new FileInputStream(path)) {
+            taxonomy = new Taxonomy(stream);
+        } catch (IOException | RuntimeException e) {
+            throw new TaxonomyException("Failed to read the taxonomy at " + path, e);
+        }
+        if (taxonomy.getModelSize() == 0) {
+            throw new TaxonomyException("No leaf taxa in the taxonomy at " + path, null);
+        }
+        return taxonomy;
     }
 
     Taxonomy(InputStream is) {

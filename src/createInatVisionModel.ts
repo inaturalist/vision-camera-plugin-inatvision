@@ -44,9 +44,19 @@ export async function createInatVisionModel(
     geomodelPath: options.geomodelPath,
   });
   const storedResults = createSynchronizable<StoredResult[]>([]);
+  // Read by the frame worklet too. Nitro only checks for a disposed hybrid
+  // object in debug builds.
+  const disposed = createSynchronizable(false);
+  const throwIfDisposed = (): void => {
+    'worklet';
+    if (disposed.getBlocking()) {
+      throw new Error('This model has been disposed.');
+    }
+  };
 
   const predict = (frame: Frame, frameOptions: Options = {}): Result => {
     'worklet';
+    throwIfDisposed();
     optionsAreValidForFrame(frameOptions);
     if (frameOptions.useGeomodel && !hasGeomodel) {
       throw new Error(
@@ -59,6 +69,7 @@ export async function createInatVisionModel(
   const predictImage = async (
     imageOptions: OptionsForImage,
   ): Promise<ResultForImage> => {
+    throwIfDisposed();
     optionsAreValidForImage(imageOptions);
     if (imageOptions.useGeomodel && !hasGeomodel) {
       throw new Error(
@@ -80,6 +91,7 @@ export async function createInatVisionModel(
   const predictLocation = async (
     locationOptions: OptionsForLocation,
   ): Promise<ResultForLocation> => {
+    throwIfDisposed();
     locationIsValid(locationOptions.location);
     if (!hasGeomodel) {
       throw new Error(
@@ -101,13 +113,12 @@ export async function createInatVisionModel(
     'worklet';
     storedResults.setBlocking([]);
   };
-  // A disposed hybrid object throws on every call, also on a second dispose().
-  let isDisposed = false;
   const dispose = (): void => {
-    if (isDisposed) {
+    // A disposed hybrid object cannot be disposed again
+    if (disposed.getBlocking()) {
       return;
     }
-    isDisposed = true;
+    disposed.setBlocking(true);
     native.dispose();
   };
 

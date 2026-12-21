@@ -195,12 +195,19 @@ describe('predictImage', () => {
     });
   }
 
+  // The same message on Android and iOS
   it('rejects when the image does not exist', async () => {
-    await expect(
-      model.predictImage({
-        uri: 'file:///does/not/exist.jpg',
-      }),
-    ).rejects.toThrow();
+    const uri = 'file:///does/not/exist.jpg';
+
+    await expect(model.predictImage({ uri })).rejects.toThrow(
+      `Could not read the image at ${uri}`,
+    );
+  });
+
+  it('rejects when the file is not an image', async () => {
+    await expect(model.predictImage({ uri: taxonomyPath })).rejects.toThrow(
+      `Could not read the image at ${taxonomyPath}`,
+    );
   });
 
   it('rejects useGeomodel for a model without a geomodel', async () => {

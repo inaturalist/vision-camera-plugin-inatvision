@@ -88,9 +88,7 @@ public class ImageClassifier {
         mModelFilename = modelPath;
         mTaxonomyFilename = taxonomyPath;
         // Read the taxonomy first, so a failure here leaves no interpreter to close
-        try (FileInputStream taxonomyStream = new FileInputStream(mTaxonomyFilename)) {
-            mTaxonomy = new Taxonomy(taxonomyStream);
-        }
+        mTaxonomy = Taxonomy.fromFile(mTaxonomyFilename);
         mModelSize = mTaxonomy.getModelSize();
 
         mTFlite = new Interpreter(loadModelFile());

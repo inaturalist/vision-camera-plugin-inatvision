@@ -10,8 +10,9 @@ import com.margelo.nitro.visioncameraplugininatvision.extensions.toNativeTaxonPr
 import com.visioncameraplugininatvision.BitmapUtils
 import com.visioncameraplugininatvision.GeoClassifier
 import com.visioncameraplugininatvision.ImageClassifier
+import com.visioncameraplugininatvision.TaxonomyException
 import timber.log.Timber
-import java.io.IOException
+import java.io.File
 
 /**
  * Holds the classifiers of one set of model files until it is disposed.
@@ -23,14 +24,23 @@ class HybridNativeModel(
   private var geoClassifier: GeoClassifier? = null
 
   init {
+    // In the same order and with the same messages as on iOS
+    requireReadable(options.modelPath, "vision model")
+    requireReadable(options.taxonomyPath, "taxonomy")
+    options.geomodelPath?.let { requireReadable(it, "geomodel") }
+
     Timber.tag(TAG).d("Initializing classifier: ${options.modelPath} / ${options.taxonomyPath}")
     imageClassifier =
-      load("an image classifier") { ImageClassifier(options.modelPath, options.taxonomyPath) }
+      load(options.modelPath, "vision model", options.taxonomyPath) {
+        ImageClassifier(options.modelPath, options.taxonomyPath)
+      }
     options.geomodelPath?.let { geomodelPath ->
       Timber.tag(TAG).d("Initializing geo classifier: $geomodelPath / ${options.taxonomyPath}")
       try {
         geoClassifier =
-          load("a geomodel classifier") { GeoClassifier(geomodelPath, options.taxonomyPath) }
+          load(geomodelPath, "geomodel", options.taxonomyPath) {
+            GeoClassifier(geomodelPath, options.taxonomyPath)
+          }
       } catch (e: Throwable) {
         // Do not leave the image classifier open when the model is not created
         imageClassifier?.close()
@@ -39,20 +49,32 @@ class HybridNativeModel(
     }
   }
 
-  private fun <T> load(
+  private fun requireReadable(
+    path: String,
     what: String,
+  ) {
+    if (!File(path).canRead()) {
+      throw RuntimeException("Failed to load the $what at $path")
+    }
+  }
+
+  private fun <T> load(
+    path: String,
+    what: String,
+    taxonomyPath: String,
     create: () -> T,
   ): T {
     try {
       return create()
-    } catch (e: IOException) {
-      throw RuntimeException("Failed to initialize $what: ${e.message}")
+    } catch (e: TaxonomyException) {
+      Timber.tag(TAG).w("Taxonomy failed to load - $e")
+      throw RuntimeException("Failed to load the taxonomy at $taxonomyPath")
     } catch (e: OutOfMemoryError) {
       Timber.tag(TAG).w("Out of memory - Device not supported - classifier failed to load - $e")
       throw RuntimeException("Out of memory")
     } catch (e: Exception) {
-      Timber.tag(TAG).w("Other type of exception - Device not supported - classifier failed to load - $e")
-      throw RuntimeException("Android version is too old - needs to be at least 6.0")
+      Timber.tag(TAG).w("Classifier failed to load - $e")
+      throw RuntimeException("Failed to load the $what at $path")
     }
   }
 
@@ -63,7 +85,7 @@ class HybridNativeModel(
     options: NativeFrameOptions,
   ): NativeResult {
     val startTime = SystemClock.uptimeMillis()
-    val classifier = imageClassifier ?: throw RuntimeException("This model has already been disposed!")
+    val classifier = imageClassifier ?: throw RuntimeException("This model has been disposed.")
 
     classifier.setFilterByTaxonId(options.filterByTaxonId?.toInt())
     classifier.setNegativeFilter(options.negativeFilter ?: false)
@@ -103,7 +125,7 @@ class HybridNativeModel(
     Promise.async {
       synchronized(this@HybridNativeModel) {
         val startTime = SystemClock.uptimeMillis()
-        val classifier = imageClassifier ?: throw RuntimeException("This model has already been disposed!")
+        val classifier = imageClassifier ?: throw RuntimeException("This model has been disposed.")
 
         // What a frame has set does not apply to an image
         classifier.setFilterByTaxonId(null)
@@ -123,7 +145,7 @@ class HybridNativeModel(
 
         val original =
           BitmapUtils.decodeFile(options.uri)
-            ?: throw RuntimeException("Couldn't read image '${options.uri}'")
+            ?: throw RuntimeException("Could not read the image at ${options.uri}")
         val input = BitmapUtils.cropCenterAndScale(original, options.cropRatio ?: 1.0, ImageClassifier.DIM_IMG_SIZE_X)
         // No taxonomyRollupCutoff, so the default is used: top score * 0.001
         val predictions = classifier.classifyBitmap(input, null, options.commonAncestor)
@@ -147,7 +169,7 @@ class HybridNativeModel(
       synchronized(this@HybridNativeModel) {
         val startTime = SystemClock.uptimeMillis()
         if (imageClassifier == null) {
-          throw RuntimeException("This model has already been disposed!")
+          throw RuntimeException("This model has been disposed.")
         }
         val geo =
           geoClassifier

@@ -15,7 +15,8 @@
 
 @property float taxonomyRollupCutoff;
 
-- (instancetype)initWithTaxonomyFile:(NSString*)taxaFile;
+/// Nil if the file cannot be read or has no leaf taxa.
+- (nullable instancetype)initWithTaxonomyFile:(NSString*)taxaFile;
 - (NSArray*)expectedNearbyFromClassification:(MLMultiArray*)classification;
 // Returns the top combined score the cutoff is derived from
 - (float)deriveTopScoreRatioCutoff:(MLMultiArray*)classification;

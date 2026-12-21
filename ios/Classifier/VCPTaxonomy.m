@@ -24,18 +24,18 @@
 
 @implementation VCPTaxonomy
 
-- (instancetype)initWithTaxonomyFile:(NSString*)taxaFile {
+- (nullable instancetype)initWithTaxonomyFile:(NSString*)taxaFile {
   if (self = [super init]) {
-    NSAssert(taxaFile, @"taxa file required");
-
-    NSFileManager* fm = [NSFileManager defaultManager];
-    NSAssert([fm fileExistsAtPath:taxaFile], @"taxa file %@ does exist.", taxaFile);
-    NSAssert([fm isReadableFileAtPath:taxaFile], @"taxa file %@ not readable", taxaFile);
+    if (taxaFile == nil) {
+      return nil;
+    }
 
     NSError* readError = nil;
     NSString* taxonomyCsv = [NSString stringWithContentsOfFile:taxaFile encoding:NSUTF8StringEncoding error:&readError];
-    NSAssert(readError == nil, @"error reading from %@: %@", taxaFile, readError.localizedDescription);
-    NSAssert(taxonomyCsv, @"failed to get data from %@", taxaFile);
+    if (taxonomyCsv == nil) {
+      NSLog(@"error reading from %@: %@", taxaFile, readError.localizedDescription);
+      return nil;
+    }
 
     // Parse the taxonomy CSV written by scripts/createTaxonomy.js.
     // It adds geo_threshold and moves name to the last column.
@@ -46,7 +46,10 @@
         [lines addObject:trimmed];
       }
     }];
-    NSAssert(lines.count > 1, @"failed to get list of taxa from %@", taxaFile);
+    if (lines.count <= 1) {
+      NSLog(@"failed to get list of taxa from %@", taxaFile);
+      return nil;
+    }
 
     NSString* headerLine = lines.firstObject;
     // Strip a UTF-8 byte order mark, if present
@@ -72,6 +75,10 @@
       if (node.leafId) {
         [allLeaves addObject:node];
       }
+    }
+    if (allLeaves.count == 0) {
+      NSLog(@"no leaf taxa in %@", taxaFile);
+      return nil;
     }
     self.nodes = [NSArray arrayWithArray:allNodes];
     self.leaves = [NSArray arrayWithArray:allLeaves];

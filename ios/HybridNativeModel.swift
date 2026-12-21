@@ -26,7 +26,7 @@ final class HybridNativeModel: HybridNativeModelSpec {
     lock.lock()
     defer { lock.unlock() }
     guard let model else {
-      throw RuntimeError.error(withMessage: "This model has already been disposed!")
+      throw RuntimeError.error(withMessage: "This model has been disposed.")
     }
     if options.location != nil && !model.hasGeomodel {
       throw RuntimeError.error(
@@ -49,7 +49,7 @@ final class HybridNativeModel: HybridNativeModelSpec {
       lock.lock()
       defer { lock.unlock() }
       guard let model else {
-        throw RuntimeError.error(withMessage: "This model has already been disposed!")
+        throw RuntimeError.error(withMessage: "This model has been disposed.")
       }
       if options.location != nil && !model.hasGeomodel {
         throw RuntimeError.error(
@@ -72,7 +72,7 @@ final class HybridNativeModel: HybridNativeModelSpec {
       lock.lock()
       defer { lock.unlock() }
       guard let model else {
-        throw RuntimeError.error(withMessage: "This model has already been disposed!")
+        throw RuntimeError.error(withMessage: "This model has been disposed.")
       }
       guard model.hasGeomodel else {
         throw RuntimeError.error(

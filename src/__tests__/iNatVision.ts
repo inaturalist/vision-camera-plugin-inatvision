@@ -93,6 +93,20 @@ describe('createInatVisionModel', () => {
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
+  it('throws or rejects when used after it is disposed', async () => {
+    model.dispose();
+    const message = 'This model has been disposed.';
+
+    expect(() => model.predict(mockFrame)).toThrow(message);
+    await expect(model.predictImage({ uri: '/image' })).rejects.toThrow(
+      message,
+    );
+    await expect(
+      model.predictLocation({ location: { latitude: 0, longitude: 0 } }),
+    ).rejects.toThrow(message);
+    expect(predictFrame).not.toHaveBeenCalled();
+  });
+
   it('disposes the native model only once', () => {
     model.dispose();
     model.dispose();

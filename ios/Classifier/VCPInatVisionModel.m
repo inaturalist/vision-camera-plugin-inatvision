@@ -29,6 +29,27 @@ static NSError* VCPModelError(NSString* message) {
                               geomodelPath:(nullable NSString*)geomodelPath
                                      error:(NSError**)error {
   if (self = [super init]) {
+    // In the same order and with the same messages as on Android
+    NSFileManager* fileManager = [NSFileManager defaultManager];
+    NSString* missing = nil;
+    NSString* missingPath = nil;
+    if (![fileManager isReadableFileAtPath:modelPath]) {
+      missing = @"vision model";
+      missingPath = modelPath;
+    } else if (![fileManager isReadableFileAtPath:taxonomyPath]) {
+      missing = @"taxonomy";
+      missingPath = taxonomyPath;
+    } else if (geomodelPath != nil && ![fileManager isReadableFileAtPath:geomodelPath]) {
+      missing = @"geomodel";
+      missingPath = geomodelPath;
+    }
+    if (missing != nil) {
+      if (error) {
+        *error = VCPModelError([NSString stringWithFormat:@"Failed to load the %@ at %@", missing, missingPath]);
+      }
+      return nil;
+    }
+
     self.visionModel = [[VCPVisionModel alloc] initWithModelPath:modelPath];
     if (self.visionModel == nil) {
       if (error) {
@@ -131,7 +152,7 @@ static NSError* VCPModelError(NSString* message) {
     PHAsset* asset = [assetResult firstObject];
     if (!asset) {
       if (error) {
-        *error = VCPModelError(@"Asset not found");
+        *error = VCPModelError([NSString stringWithFormat:@"Could not read the image at %@", uri]);
       }
       return nil;
     }
@@ -150,7 +171,7 @@ static NSError* VCPModelError(NSString* message) {
                    }];
     if (!assetData) {
       if (error) {
-        *error = VCPModelError(@"Image data not found");
+        *error = VCPModelError([NSString stringWithFormat:@"Could not read the image at %@", uri]);
       }
       return nil;
     }
@@ -169,7 +190,7 @@ static NSError* VCPModelError(NSString* message) {
     }
     if (!imageURL) {
       if (error) {
-        *error = VCPModelError(@"Invalid image URI format");
+        *error = VCPModelError([NSString stringWithFormat:@"Could not read the image at %@", uri]);
       }
       return nil;
     }
@@ -178,13 +199,20 @@ static NSError* VCPModelError(NSString* message) {
     CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)imageURL, NULL);
     if (!source) {
       if (error) {
-        *error = VCPModelError(@"Image format not supported or file not accessible");
+        *error = VCPModelError([NSString stringWithFormat:@"Could not read the image at %@", uri]);
       }
       return nil;
     }
     CFRelease(source);
 
     visionScores = [self.visionModel visionPredictionsForUrl:imageURL];
+  }
+
+  if (visionScores == nil) {
+    if (error) {
+      *error = VCPModelError([NSString stringWithFormat:@"Could not read the image at %@", uri]);
+    }
+    return nil;
   }
 
   // Combine vision scores with geomodel scores

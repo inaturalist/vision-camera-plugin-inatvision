@@ -39,6 +39,7 @@ export function buildAndroidTaxonomy(dir) {
       path.join(androidSources, 'Node.java'),
       path.join(androidSources, 'Prediction.java'),
       path.join(androidSources, 'Taxonomy.java'),
+      path.join(androidSources, 'TaxonomyException.java'),
       path.join(nativeTests, 'stubs/timber/log/Timber.java'),
       path.join(nativeTests, 'TaxonomyDriver.java'),
     ],

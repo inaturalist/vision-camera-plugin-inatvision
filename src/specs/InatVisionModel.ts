@@ -40,7 +40,9 @@ export interface InatVisionModel {
    */
   resetStoredResults(): void;
   /**
-   * Releases the native model files. The model cannot be used afterwards.
+   * Releases the native model files. Predicting with the model afterwards
+   * throws, or rejects for an image or a location. Disposing it again does
+   * nothing.
    */
   dispose(): void;
 }

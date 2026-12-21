@@ -1,0 +1,209 @@
+import * as fc from 'fast-check';
+
+import type { Options, OptionsForImage } from '../index';
+import {
+  locationIsValid,
+  optionsAreValidForFrame,
+  optionsAreValidForImage,
+} from '../validation';
+import { uniform } from './helpers/arbitraries';
+
+// fc.assert returns a promise: return it from the test, or failures are lost.
+
+const baseOptions = {
+  version: '2.30',
+  modelPath: '/model',
+  taxonomyPath: '/taxonomy',
+} as const;
+const imageOptions = { ...baseOptions, uri: '/image' };
+
+// Numbers from min to max: evenly spread ones, and unusual doubles
+const within = (min: number, max: number) =>
+  fc.oneof(uniform(min, max), fc.double({ min, max, noNaN: true }));
+
+// Numbers below min or above max, including the infinities. NaN is left out.
+const outside = (min: number, max: number) =>
+  fc
+    .oneof(
+      uniform(min - 1000, min),
+      uniform(max, max + 1000),
+      fc.double({ max: min, noNaN: true }),
+      fc.double({ min: max, noNaN: true }),
+    )
+    .filter((value) => value < min || value > max);
+
+const validLocation = () =>
+  fc.record(
+    {
+      latitude: within(-90, 90),
+      longitude: within(-180, 180),
+      elevation: uniform(-500, 9000),
+    },
+    { requiredKeys: ['latitude', 'longitude'] },
+  );
+
+// Options that TypeScript rejects reach validation from JavaScript callers
+const asFrameOptions = (options: object) => options as Options;
+const asImageOptions = (options: object) => options as OptionsForImage;
+
+describe('option validation', () => {
+  it('accepts every option within its range', () =>
+    fc.assert(
+      fc.property(
+        fc.record(
+          {
+            version: fc.constantFrom('2.30', 'small_2'),
+            confidenceThreshold: within(0, 100),
+            cropRatio: within(0, 1),
+            taxonomyRollupCutoff: within(0, 1),
+            numStoredResults: fc.integer({ min: 0, max: 10 }),
+          },
+          { requiredKeys: ['version'] },
+        ),
+        fc.option(validLocation(), { nil: undefined }),
+        (options, location) => {
+          const geomodelOptions = location
+            ? { useGeomodel: true, geomodelPath: '/geomodel', location }
+            : {};
+          expect(
+            optionsAreValidForFrame(
+              asFrameOptions({
+                ...baseOptions,
+                ...options,
+                ...geomodelOptions,
+              }),
+            ),
+          ).toBe(true);
+          expect(
+            optionsAreValidForImage(
+              asImageOptions({
+                ...imageOptions,
+                ...options,
+                ...geomodelOptions,
+              }),
+            ),
+          ).toBe(true);
+        },
+      ),
+    ));
+
+  it('rejects every version that is not supported', () =>
+    fc.assert(
+      fc.property(
+        fc.string().filter((v) => v !== '2.30' && v !== 'small_2'),
+        (version) => {
+          const message = 'This model version is not supported.';
+          expect(() =>
+            optionsAreValidForFrame(
+              asFrameOptions({ ...baseOptions, version }),
+            ),
+          ).toThrow(message);
+          expect(() =>
+            optionsAreValidForImage(
+              asImageOptions({ ...imageOptions, version }),
+            ),
+          ).toThrow(message);
+        },
+      ),
+    ));
+
+  it('rejects every confidenceThreshold outside 0 to 100', () =>
+    fc.assert(
+      fc.property(outside(0, 100), (confidenceThreshold) => {
+        const message =
+          'confidenceThreshold must be a number between 0 and 100.';
+        expect(() =>
+          optionsAreValidForFrame({ ...baseOptions, confidenceThreshold }),
+        ).toThrow(message);
+        expect(() =>
+          optionsAreValidForImage({ ...imageOptions, confidenceThreshold }),
+        ).toThrow(message);
+      }),
+    ));
+
+  it('rejects every cropRatio outside 0 to 1', () =>
+    fc.assert(
+      fc.property(outside(0, 1), (cropRatio) => {
+        const message = 'cropRatio must be a number between 0 and 1.';
+        expect(() =>
+          optionsAreValidForFrame({ ...baseOptions, cropRatio }),
+        ).toThrow(message);
+        expect(() =>
+          optionsAreValidForImage({ ...imageOptions, cropRatio }),
+        ).toThrow(message);
+      }),
+    ));
+
+  it('rejects every taxonomyRollupCutoff outside 0 to 1', () =>
+    fc.assert(
+      fc.property(outside(0, 1), (taxonomyRollupCutoff) => {
+        expect(() =>
+          optionsAreValidForFrame({ ...baseOptions, taxonomyRollupCutoff }),
+        ).toThrow('taxonomyRollupCutoff must be a number between 0 and 1.');
+      }),
+    ));
+
+  it('rejects useGeomodel without a location', () =>
+    fc.assert(
+      fc.property(fc.constantFrom(undefined, null), (location) => {
+        const options = { useGeomodel: true, geomodelPath: '/g', location };
+        const message = 'location must be set when useGeomodel is true.';
+        expect(() =>
+          optionsAreValidForFrame(
+            asFrameOptions({ ...baseOptions, ...options }),
+          ),
+        ).toThrow(message);
+        expect(() =>
+          optionsAreValidForImage(
+            asImageOptions({ ...imageOptions, ...options }),
+          ),
+        ).toThrow(message);
+      }),
+    ));
+
+  it('rejects a location whose latitude or longitude is not a number', () =>
+    fc.assert(
+      fc.property(
+        validLocation(),
+        fc.constantFrom('latitude', 'longitude'),
+        fc.oneof(
+          fc.constantFrom(Number.NaN, undefined, null),
+          fc.string(),
+          fc.boolean(),
+        ),
+        (location, key, value) => {
+          const invalid = { ...location, [key]: value };
+          const message = 'location must have latitude and longitude set.';
+
+          expect(() => locationIsValid(invalid as typeof location)).toThrow(
+            message,
+          );
+          expect(() =>
+            optionsAreValidForFrame(
+              asFrameOptions({
+                ...baseOptions,
+                useGeomodel: true,
+                geomodelPath: '/g',
+                location: invalid,
+              }),
+            ),
+          ).toThrow(message);
+        },
+      ),
+    ));
+
+  it('does not look at the location when useGeomodel is off', () =>
+    fc.assert(
+      fc.property(
+        fc.constantFrom(undefined, false),
+        fc.anything(),
+        (useGeomodel, location) => {
+          expect(
+            optionsAreValidForFrame(
+              asFrameOptions({ ...baseOptions, useGeomodel, location }),
+            ),
+          ).toBe(true);
+        },
+      ),
+    ));
+});

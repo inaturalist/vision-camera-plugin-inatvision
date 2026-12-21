@@ -7,4 +7,9 @@ class HybridInatVisionFactory: HybridInatVisionFactorySpec {
       return try HybridNativeModel(options: options)
     }
   }
+
+  func addOnLogListener(callback: @escaping (CameraLogEvent) -> Void) throws -> ListenerSubscription {
+    // Only Android has log lines to pass on
+    return ListenerSubscription(remove: {})
+  }
 }

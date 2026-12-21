@@ -15,6 +15,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
     // load custom methods/properties
     registerHybrids(this, [](Prototype& prototype) {
       prototype.registerHybridMethod("createModel", &HybridInatVisionFactorySpec::createModel);
+      prototype.registerHybridMethod("addOnLogListener", &HybridInatVisionFactorySpec::addOnLogListener);
     });
   }
 

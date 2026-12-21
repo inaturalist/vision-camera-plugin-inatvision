@@ -6,6 +6,7 @@ import type {
   GeomodelOptions,
   InatVisionModel,
   InatVisionModelState,
+  ListenerSubscription,
   MODE,
   ModelOptions,
   ModelVersion,
@@ -174,10 +175,10 @@ export type PublicApiTypeChecks = [
   Expect<
     Equal<
       typeof InatVision.addLogListener,
-      (callback: (event: CameraLogEvent) => void) => void
+      (callback: (event: CameraLogEvent) => void) => ListenerSubscription
     >
   >,
-  Expect<Equal<typeof InatVision.removeLogListener, () => void>>,
+  Expect<Equal<ListenerSubscription, { remove: () => void }>>,
   Expect<
     Equal<
       typeof InatVision.createInatVisionModel,
@@ -290,7 +291,6 @@ describe('public API', () => {
       'createInatVisionModel',
       'getCellLocation',
       'limitLeafPredictionsThatIncludeHumans',
-      'removeLogListener',
       'scalePrediction',
       'useInatVisionModel',
     ]);

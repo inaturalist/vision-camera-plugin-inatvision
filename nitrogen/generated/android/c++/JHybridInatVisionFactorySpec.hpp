@@ -55,6 +55,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
   public:
     // Methods
     std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>> createModel(const NativeModelOptions& options) override;
+    ListenerSubscription addOnLogListener(const std::function<void(const CameraLogEvent& /* event */)>& callback) override;
 
   private:
     jni::global_ref<JHybridInatVisionFactorySpec::JavaPart> _javaPart;

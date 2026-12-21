@@ -9,18 +9,30 @@
 
 // Forward declaration of `HybridNativeModelSpec` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { class HybridNativeModelSpec; }
+// Forward declaration of `ListenerSubscription` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct ListenerSubscription; }
 // Forward declaration of `NativeModelOptions` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { struct NativeModelOptions; }
+// Forward declaration of `CameraLogEvent` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct CameraLogEvent; }
 
 #include <memory>
 #include "HybridNativeModelSpec.hpp"
 #include <NitroModules/Promise.hpp>
 #include <NitroModules/JPromise.hpp>
 #include "JHybridNativeModelSpec.hpp"
+#include "ListenerSubscription.hpp"
+#include "JListenerSubscription.hpp"
+#include <functional>
+#include "JFunc_void.hpp"
+#include <NitroModules/JNICallable.hpp>
 #include "NativeModelOptions.hpp"
 #include "JNativeModelOptions.hpp"
 #include <string>
 #include <optional>
+#include "CameraLogEvent.hpp"
+#include "JFunc_void_CameraLogEvent.hpp"
+#include "JCameraLogEvent.hpp"
 
 namespace margelo::nitro::visioncameraplugininatvision {
 
@@ -70,6 +82,11 @@ namespace margelo::nitro::visioncameraplugininatvision {
       });
       return __promise;
     }();
+  }
+  ListenerSubscription JHybridInatVisionFactorySpec::addOnLogListener(const std::function<void(const CameraLogEvent& /* event */)>& callback) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JFunc_void_CameraLogEvent::javaobject> /* callback */)>("addOnLogListener_cxx");
+    auto __result = method(_javaPart, JFunc_void_CameraLogEvent_cxx::fromCpp(callback));
+    return __result->toCpp();
   }
 
 } // namespace margelo::nitro::visioncameraplugininatvision

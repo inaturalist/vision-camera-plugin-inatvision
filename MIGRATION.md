@@ -45,6 +45,16 @@ The model files are loaded once into a model object, as in the VisionCamera libr
   ```
 
   An invalid location rejects the promise, it no longer throws before one is returned. `result.options` holds only the `location` that was predicted for.
+- `addLogListener` returns a subscription, as the listeners of VisionCamera do. `removeLogListener()` is gone:
+
+  ```diff
+  -addLogListener(callback);
+  -removeLogListener();
+  +const subscription = addLogListener(callback);
+  +subscription.remove();
+  ```
+
+  A second `addLogListener` adds a listener, it no longer replaces the first.
 - The option types changed with it: `OptionsForLocation` has only `location`, `OptionsForImage` and `GeomodelOptions` have no `version` and no paths, `Options` has no `version`, `modelPath`, `taxonomyPath` and `geomodelPath`, `ModelOptions` has them.
 
 # Unreleased: stricter TypeScript types

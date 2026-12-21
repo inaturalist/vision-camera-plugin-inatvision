@@ -8,12 +8,16 @@
 #pragma once
 
 // Forward declarations of C++ defined types
+// Forward declaration of `CameraLogEvent` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct CameraLogEvent; }
 // Forward declaration of `HybridFrameSpec` to properly resolve imports.
 namespace margelo::nitro::camera { class HybridFrameSpec; }
 // Forward declaration of `HybridInatVisionFactorySpec` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { class HybridInatVisionFactorySpec; }
 // Forward declaration of `HybridNativeModelSpec` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { class HybridNativeModelSpec; }
+// Forward declaration of `ListenerSubscription` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct ListenerSubscription; }
 // Forward declaration of `NativeLocation` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { struct NativeLocation; }
 // Forward declaration of `NativeResult` to properly resolve imports.
@@ -30,8 +34,10 @@ namespace VisionCameraPluginInatVision { class HybridInatVisionFactorySpec_cxx; 
 namespace VisionCameraPluginInatVision { class HybridNativeModelSpec_cxx; }
 
 // Include C++ defined types
+#include "CameraLogEvent.hpp"
 #include "HybridInatVisionFactorySpec.hpp"
 #include "HybridNativeModelSpec.hpp"
+#include "ListenerSubscription.hpp"
 #include "NativeLocation.hpp"
 #include "NativeResult.hpp"
 #include "NativeTaxonPrediction.hpp"
@@ -135,6 +141,50 @@ namespace margelo::nitro::visioncameraplugininatvision::bridge::swift {
     return optional.value();
   }
   
+  // pragma MARK: std::function<void()>
+  /**
+   * Specialized version of `std::function<void()>`.
+   */
+  using Func_void = std::function<void()>;
+  /**
+   * Wrapper class for a `std::function<void()>`, this can be used from Swift.
+   */
+  class Func_void_Wrapper final {
+  public:
+    explicit Func_void_Wrapper(std::function<void()>&& func): _function(std::make_unique<std::function<void()>>(std::move(func))) {}
+    inline void call() const noexcept {
+      _function->operator()();
+    }
+  private:
+    std::unique_ptr<std::function<void()>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void create_Func_void(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_Wrapper wrap_Func_void(Func_void value) noexcept {
+    return Func_void_Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::function<void(const CameraLogEvent& /* event */)>
+  /**
+   * Specialized version of `std::function<void(const CameraLogEvent&)>`.
+   */
+  using Func_void_CameraLogEvent = std::function<void(const CameraLogEvent& /* event */)>;
+  /**
+   * Wrapper class for a `std::function<void(const CameraLogEvent& / * event * /)>`, this can be used from Swift.
+   */
+  class Func_void_CameraLogEvent_Wrapper final {
+  public:
+    explicit Func_void_CameraLogEvent_Wrapper(std::function<void(const CameraLogEvent& /* event */)>&& func): _function(std::make_unique<std::function<void(const CameraLogEvent& /* event */)>>(std::move(func))) {}
+    inline void call(CameraLogEvent event) const noexcept {
+      _function->operator()(event);
+    }
+  private:
+    std::unique_ptr<std::function<void(const CameraLogEvent& /* event */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_CameraLogEvent create_Func_void_CameraLogEvent(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_CameraLogEvent_Wrapper wrap_Func_void_CameraLogEvent(Func_void_CameraLogEvent value) noexcept {
+    return Func_void_CameraLogEvent_Wrapper(std::move(value));
+  }
+  
   // pragma MARK: std::shared_ptr<HybridInatVisionFactorySpec>
   /**
    * Specialized version of `std::shared_ptr<HybridInatVisionFactorySpec>`.
@@ -154,6 +204,15 @@ namespace margelo::nitro::visioncameraplugininatvision::bridge::swift {
   }
   inline Result_std__shared_ptr_Promise_std__shared_ptr_HybridNativeModelSpec____ create_Result_std__shared_ptr_Promise_std__shared_ptr_HybridNativeModelSpec____(const std::exception_ptr& error) noexcept {
     return Result<std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>>>::withError(error);
+  }
+  
+  // pragma MARK: Result<ListenerSubscription>
+  using Result_ListenerSubscription_ = Result<ListenerSubscription>;
+  inline Result_ListenerSubscription_ create_Result_ListenerSubscription_(const ListenerSubscription& value) noexcept {
+    return Result<ListenerSubscription>::withValue(value);
+  }
+  inline Result_ListenerSubscription_ create_Result_ListenerSubscription_(const std::exception_ptr& error) noexcept {
+    return Result<ListenerSubscription>::withError(error);
   }
   
   // pragma MARK: std::optional<double>

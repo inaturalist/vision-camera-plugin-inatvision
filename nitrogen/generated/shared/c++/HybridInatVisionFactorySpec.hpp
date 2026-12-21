@@ -17,11 +17,18 @@
 namespace margelo::nitro::visioncameraplugininatvision { class HybridNativeModelSpec; }
 // Forward declaration of `NativeModelOptions` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { struct NativeModelOptions; }
+// Forward declaration of `ListenerSubscription` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct ListenerSubscription; }
+// Forward declaration of `CameraLogEvent` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct CameraLogEvent; }
 
 #include <memory>
 #include "HybridNativeModelSpec.hpp"
 #include <NitroModules/Promise.hpp>
 #include "NativeModelOptions.hpp"
+#include "ListenerSubscription.hpp"
+#include "CameraLogEvent.hpp"
+#include <functional>
 
 namespace margelo::nitro::visioncameraplugininatvision {
 
@@ -55,6 +62,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
     public:
       // Methods
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>> createModel(const NativeModelOptions& options) = 0;
+      virtual ListenerSubscription addOnLogListener(const std::function<void(const CameraLogEvent& /* event */)>& callback) = 0;
 
     protected:
       // Hybrid Setup

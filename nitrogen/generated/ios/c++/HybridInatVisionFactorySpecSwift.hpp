@@ -16,6 +16,10 @@ namespace VisionCameraPluginInatVision { class HybridInatVisionFactorySpec_cxx; 
 namespace margelo::nitro::visioncameraplugininatvision { class HybridNativeModelSpec; }
 // Forward declaration of `NativeModelOptions` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { struct NativeModelOptions; }
+// Forward declaration of `ListenerSubscription` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct ListenerSubscription; }
+// Forward declaration of `CameraLogEvent` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct CameraLogEvent; }
 
 #include <memory>
 #include "HybridNativeModelSpec.hpp"
@@ -23,6 +27,9 @@ namespace margelo::nitro::visioncameraplugininatvision { struct NativeModelOptio
 #include "NativeModelOptions.hpp"
 #include <string>
 #include <optional>
+#include "ListenerSubscription.hpp"
+#include <functional>
+#include "CameraLogEvent.hpp"
 
 #include "VisionCameraPluginInatVision-Swift-Cxx-Umbrella.hpp"
 
@@ -76,6 +83,14 @@ namespace margelo::nitro::visioncameraplugininatvision {
     // Methods
     inline std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>> createModel(const NativeModelOptions& options) override {
       auto __result = _swiftPart.createModel(std::forward<decltype(options)>(options));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline ListenerSubscription addOnLogListener(const std::function<void(const CameraLogEvent& /* event */)>& callback) override {
+      auto __result = _swiftPart.addOnLogListener(callback);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

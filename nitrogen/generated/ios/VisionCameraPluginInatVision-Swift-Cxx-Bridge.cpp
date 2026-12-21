@@ -48,6 +48,22 @@ namespace margelo::nitro::visioncameraplugininatvision::bridge::swift {
     };
   }
   
+  // pragma MARK: std::function<void()>
+  Func_void create_Func_void(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = VisionCameraPluginInatVision::Func_void::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)]() mutable -> void {
+      swiftClosure.call();
+    };
+  }
+  
+  // pragma MARK: std::function<void(const CameraLogEvent& /* event */)>
+  Func_void_CameraLogEvent create_Func_void_CameraLogEvent(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = VisionCameraPluginInatVision::Func_void_CameraLogEvent::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const CameraLogEvent& event) mutable -> void {
+      swiftClosure.call(event);
+    };
+  }
+  
   // pragma MARK: std::shared_ptr<HybridInatVisionFactorySpec>
   std::shared_ptr<HybridInatVisionFactorySpec> create_std__shared_ptr_HybridInatVisionFactorySpec_(void* NON_NULL swiftUnsafePointer) noexcept {
     VisionCameraPluginInatVision::HybridInatVisionFactorySpec_cxx swiftPart = VisionCameraPluginInatVision::HybridInatVisionFactorySpec_cxx::fromUnsafe(swiftUnsafePointer);

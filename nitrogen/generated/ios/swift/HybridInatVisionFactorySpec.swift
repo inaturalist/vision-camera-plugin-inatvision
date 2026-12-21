@@ -14,6 +14,7 @@ public protocol HybridInatVisionFactorySpec_protocol: HybridObject {
 
   // Methods
   func createModel(options: NativeModelOptions) throws -> Promise<(any HybridNativeModelSpec)>
+  func addOnLogListener(callback: @escaping (_ event: CameraLogEvent) -> Void) throws -> ListenerSubscription
 }
 
 public extension HybridInatVisionFactorySpec_protocol {

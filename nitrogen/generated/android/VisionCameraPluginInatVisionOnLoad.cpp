@@ -16,6 +16,8 @@
 #include <NitroModules/HybridObjectRegistry.hpp>
 
 #include "JHybridInatVisionFactorySpec.hpp"
+#include "JFunc_void.hpp"
+#include "JFunc_void_CameraLogEvent.hpp"
 #include "JHybridNativeModelSpec.hpp"
 #include <NitroModules/DefaultConstructableObject.hpp>
 
@@ -42,6 +44,8 @@ void registerAllNatives() {
 
   // Register native JNI methods
   margelo::nitro::visioncameraplugininatvision::JHybridInatVisionFactorySpec::CxxPart::registerNatives();
+  margelo::nitro::visioncameraplugininatvision::JFunc_void_cxx::registerNatives();
+  margelo::nitro::visioncameraplugininatvision::JFunc_void_CameraLogEvent_cxx::registerNatives();
   margelo::nitro::visioncameraplugininatvision::JHybridNativeModelSpec::CxxPart::registerNatives();
 
   // Register Nitro Hybrid Objects

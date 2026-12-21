@@ -8,12 +8,16 @@
 #pragma once
 
 // Forward declarations of C++ defined types
+// Forward declaration of `CameraLogEvent` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct CameraLogEvent; }
 // Forward declaration of `HybridFrameSpec` to properly resolve imports.
 namespace margelo::nitro::camera { class HybridFrameSpec; }
 // Forward declaration of `HybridInatVisionFactorySpec` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { class HybridInatVisionFactorySpec; }
 // Forward declaration of `HybridNativeModelSpec` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { class HybridNativeModelSpec; }
+// Forward declaration of `ListenerSubscription` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct ListenerSubscription; }
 // Forward declaration of `NativeFrameOptions` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { struct NativeFrameOptions; }
 // Forward declaration of `NativeImageOptions` to properly resolve imports.
@@ -28,8 +32,10 @@ namespace margelo::nitro::visioncameraplugininatvision { struct NativeResult; }
 namespace margelo::nitro::visioncameraplugininatvision { struct NativeTaxonPrediction; }
 
 // Include C++ defined types
+#include "CameraLogEvent.hpp"
 #include "HybridInatVisionFactorySpec.hpp"
 #include "HybridNativeModelSpec.hpp"
+#include "ListenerSubscription.hpp"
 #include "NativeFrameOptions.hpp"
 #include "NativeImageOptions.hpp"
 #include "NativeLocation.hpp"
@@ -40,6 +46,7 @@ namespace margelo::nitro::visioncameraplugininatvision { struct NativeTaxonPredi
 #include <NitroModules/Result.hpp>
 #include <VisionCamera/HybridFrameSpec.hpp>
 #include <exception>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>

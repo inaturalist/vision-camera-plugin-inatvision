@@ -1,5 +1,5 @@
 /**
- * Payload emitted on the `CameraLog` event (Android only).
+ * A line the native side logged (Android only).
  */
 export interface CameraLogEvent {
   log: string;

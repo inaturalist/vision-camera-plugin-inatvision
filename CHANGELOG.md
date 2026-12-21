@@ -29,6 +29,7 @@ in case of vulnerabilities.
 - Android: the library is compiled for Java 17 instead of 1.8
 - The `exports` entry that points at `src/` uses the condition `vision-camera-plugin-inatvision-source` instead of `source`
 - Breaking: frames are predicted with `model.predict(frame, options)` instead of `inatVision(frame, options)`. `version`, `modelPath`, `taxonomyPath` and `geomodelPath` are options of the model, no longer of every frame. See MIGRATION.md
+- Breaking: `addLogListener(callback)` returns a subscription, and `subscription.remove()` replaces `removeLogListener()`. Adding a second listener no longer removes the first
 - Breaking: images are predicted with `model.predictImage(options)` instead of `getPredictionsForImage(options)`, without `version`, `modelPath`, `taxonomyPath` and `geomodelPath` in the options. Invalid options reject the promise instead of throwing. On Android the model files are no longer loaded for every image. See MIGRATION.md
 - Predictions of `predictImage` have a `rank` on iOS too
 - Breaking: locations are predicted with `model.predictLocation({ location })` instead of `getPredictionsForLocation(options)`. The model has to be created with a `geomodelPath`. An invalid location rejects the promise instead of throwing, and `options` of the result holds only the `location`. The model files are no longer loaded on every call. See MIGRATION.md

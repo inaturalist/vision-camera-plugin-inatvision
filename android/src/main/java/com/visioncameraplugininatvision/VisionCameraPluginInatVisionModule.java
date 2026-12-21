@@ -33,7 +33,6 @@ public class VisionCameraPluginInatVisionModule extends ReactContextBaseJavaModu
     public static final String NAME = "VisionCameraPluginInatVision";
     private final static String TAG = "VisionCameraPluginInatVisionModule";
     private ReactApplicationContext mContext;
-    private int mListenerCount = 0;
 
     public VisionCameraPluginInatVisionModule(ReactApplicationContext reactContext) {
         super(reactContext);
@@ -48,21 +47,5 @@ public class VisionCameraPluginInatVisionModule extends ReactContextBaseJavaModu
     @NonNull
     public String getName() {
         return NAME;
-    }
-
-    @ReactMethod
-    public void addListener(String eventName) {
-        if (mListenerCount == 0) {
-            Timber.plant(new LogEventTree(mContext, eventName));
-        }
-        mListenerCount += 1;
-    }
-
-    @ReactMethod
-    public void removeListeners(Integer count) {
-        mListenerCount -= count;
-        if (mListenerCount == 0) {
-            Timber.uprootAll();
-        }
     }
 }

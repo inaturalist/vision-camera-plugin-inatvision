@@ -5,13 +5,14 @@ export {
 } from './commonAncestor';
 export { createInatVisionModel } from './createInatVisionModel';
 export { getCellLocation } from './getCellLocation';
-export { addLogListener, removeLogListener } from './logListener';
+export { addLogListener } from './logListener';
 export { scalePrediction } from './scalePrediction';
 export { useInatVisionModel } from './useInatVisionModel';
 export type { CameraLogEvent } from './specs/CameraLogEvent';
 export { COMMON_ANCESTOR_RANK_TYPE } from './specs/CommonAncestorRankType';
 export type { InatVisionModel } from './specs/InatVisionModel';
 export type { InatVisionModelState } from './specs/InatVisionModelState';
+export type { ListenerSubscription } from './specs/ListenerSubscription';
 export type { Location } from './specs/Location';
 export type { GeomodelOptions } from './specs/GeomodelOptions';
 export { MODE } from './specs/Mode';

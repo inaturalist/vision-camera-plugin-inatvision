@@ -33,6 +33,15 @@ abstract class HybridInatVisionFactorySpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun createModel(options: NativeModelOptions): Promise<HybridNativeModelSpec>
+  
+  abstract fun addOnLogListener(callback: (event: CameraLogEvent) -> Unit): ListenerSubscription
+  
+  @DoNotStrip
+  @Keep
+  private fun addOnLogListener_cxx(callback: Func_void_CameraLogEvent): ListenerSubscription {
+    val __result = addOnLogListener(callback)
+    return __result
+  }
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

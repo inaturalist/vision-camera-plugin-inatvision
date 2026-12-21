@@ -90,12 +90,12 @@ export default function App(): React.JSX.Element {
       return;
     }
 
-    InatVision.addLogListener((event: any) => {
+    const subscription = InatVision.addLogListener((event) => {
       console.log('event', event);
     });
 
     return () => {
-      InatVision.removeLogListener();
+      subscription.remove();
     };
   }, []);
 

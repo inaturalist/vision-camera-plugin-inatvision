@@ -25,7 +25,6 @@ cd ios && pod install
 Add the worklets plugin to your app's `babel.config.js`:
 
 ```js
-import { inatVision } from "vision-camera-plugin-inatvision";
 module.exports = {
   presets: ['module:@react-native/babel-preset'],
   plugins: ['react-native-worklets/plugin'],
@@ -34,19 +33,77 @@ module.exports = {
 
 ## Usage
 
-```js
-// ...
-const frameOutput = useFrameOutput({
-  onFrame(frame) {
-    'worklet';
-    const labels = inatVision(frame, options);
-  }
-});
+Load the model files once, then predict with the model. The API follows the VisionCamera libraries: a `create…` function and a `use…` hook return an object that holds the native resources until it is disposed.
+
+```tsx
+import { useFrameOutput } from 'react-native-vision-camera';
+import { useInatVisionModel } from 'vision-camera-plugin-inatvision';
+
+function Camera() {
+  // Loads the files again when an option changes, disposes the model on unmount
+  const { model, state, error } = useInatVisionModel({
+    version: '2.30',
+    modelPath,
+    taxonomyPath,
+    geomodelPath, // optional
+  });
+
+  const frameOutput = useFrameOutput({
+    onFrame(frame) {
+      'worklet';
+      if (model) {
+        const result = model.predict(frame, { confidenceThreshold: 70 });
+        console.log(result.predictions);
+      }
+      frame.dispose();
+    },
+  });
+  // ...
+}
 ```
+
+`state` is `'loading'`, `'ready'` or `'error'`. Outside of a component, create and dispose the model yourself:
+
+```ts
+import { createInatVisionModel } from 'vision-camera-plugin-inatvision';
+
+const model = await createInatVisionModel({ version: '2.30', modelPath, taxonomyPath, geomodelPath });
+// ...
+model.dispose();
+```
+
+A model has these methods:
+
+| Method | Returns | |
+|--------|---------|---|
+| `predict(frame, options?)` | `Result` | Predicts on a camera frame. A worklet. Returns the best of the last `numStoredResults` frames. |
+| `predictImage({ uri, ...options })` | `Promise<ResultForImage>` | Predicts on an image file. With `mode: MODE.COMMON_ANCESTOR` the result has the top leaf taxa and their `commonAncestor`. |
+| `predictLocation({ location })` | `Promise<ResultForLocation>` | The taxa the geomodel expects at a location. |
+| `resetStoredResults()` | | Forgets the frame results `predict` has stored. |
+| `dispose()` | | Releases the model files. Predicting afterwards throws or rejects. |
+
+To combine the vision scores with the geomodel, create the model with a `geomodelPath` and pass `useGeomodel: true` and a `location`. It can be switched per call. A frame needs a location with an `elevation`, which `getCellLocation` looks up:
+
+```ts
+import { getCellLocation } from 'vision-camera-plugin-inatvision';
+
+// On the JS thread, not in the frame worklet
+const location = getCellLocation({ latitude, longitude });
+// In the worklet
+const result = model.predict(frame, { useGeomodel: true, location });
+```
+
+`predictImage` and `predictLocation` look up the cell and its elevation themselves.
+
+Scores of frame and image predictions are scaled to 0 to 100. Those of `predictLocation` are fractions of 1. `geo_score` is `null` only when no geomodel was used.
+
+Errors are plain `Error`s with the same message on Android and iOS, for example `Failed to load the vision model at <path>`. Creating a model and the two promise methods reject, `predict` throws.
+
+On Android, `addLogListener(callback)` calls back with the lines the native side logs. It returns a subscription: call `remove()` to stop it.
 
 ## Migration
 
-See [MIGRATION.md](./MIGRATION.md) for a checklist when upgrading from 6.x to 7.0.
+See [MIGRATION.md](./MIGRATION.md) when upgrading from an earlier version.
 
 ## Contributing
 

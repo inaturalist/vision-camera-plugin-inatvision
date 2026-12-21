@@ -143,6 +143,52 @@ describe('option validation', () => {
       }),
     ));
 
+  it('rejects a numeric option that is not a number', () =>
+    fc.assert(
+      fc.property(
+        fc.constantFrom(
+          'confidenceThreshold',
+          'cropRatio',
+          'taxonomyRollupCutoff',
+        ),
+        fc.oneof(
+          fc.constantFrom(Number.NaN, '0.5', '', true, false),
+          fc.string(),
+        ),
+        (key, value) => {
+          expect(() =>
+            optionsAreValidForFrame(
+              asFrameOptions({ ...baseOptions, [key]: value }),
+            ),
+          ).toThrow(`${key} must be a number between`);
+          if (key !== 'taxonomyRollupCutoff') {
+            expect(() =>
+              optionsAreValidForImage(
+                asImageOptions({ ...imageOptions, [key]: value }),
+              ),
+            ).toThrow(`${key} must be a number between`);
+          }
+        },
+      ),
+    ));
+
+  it('accepts numeric options that are null or undefined', () =>
+    fc.assert(
+      fc.property(fc.constantFrom(undefined, null), (value) => {
+        expect(
+          optionsAreValidForFrame(
+            asFrameOptions({
+              ...baseOptions,
+              confidenceThreshold: value,
+              cropRatio: value,
+              taxonomyRollupCutoff: value,
+              numStoredResults: value,
+            }),
+          ),
+        ).toBe(true);
+      }),
+    ));
+
   it('rejects every numStoredResults that is not a non-negative integer', () =>
     fc.assert(
       fc.property(

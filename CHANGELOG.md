@@ -29,6 +29,7 @@ in case of vulnerabilities.
 - Breaking (types only): `getPredictionsForLocation` resolves with the new `ResultForLocation` type instead of `Result`. It never had a `timestamp`, and its predictions are `NativePrediction`s without `combined_score` whose `geo_score` is a fraction of 1. The values returned are unchanged
 ### Fixed
 - `inatVision` throws for a `numStoredResults` that is not a non-negative integer. A negative number made the frame processor loop forever, and `NaN` or `Infinity` made it store every frame
+- `confidenceThreshold`, `cropRatio` and `taxonomyRollupCutoff` throw for `NaN` and for values that are not numbers, such as `'0.5'`. These passed validation and reached the native side
 ### Removed
 - Support for cv models 1.0, 2.3, 2.4, 2.13 and 2.20. Only `2.30` and `small_2` (the example model) are accepted for `version`
 - 32-bit x86 Android (emulators) from the default `reactNativeArchitectures` of the library and the example app, ahead of LiteRT 2, which has no x86 build

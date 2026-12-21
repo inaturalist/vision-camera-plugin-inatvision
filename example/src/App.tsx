@@ -37,7 +37,7 @@ import {
 
 // Image and frame predictions have a combined_score, the unscaled location
 // predictions do not.
-type DisplayedPrediction = InatVision.NativePrediction & {
+type Prediction = InatVision.NativePrediction & {
   combined_score?: number;
 };
 
@@ -45,7 +45,7 @@ export default function App(): React.JSX.Element {
   const { hasPermission, requestPermission } = useCameraPermission();
   const location = useLocation();
 
-  const [results, setResult] = useState<DisplayedPrediction[]>([]);
+  const [results, setResult] = useState<Prediction[]>([]);
   const [commonAncestor, setCommonAncestor] = useState<InatVision.Prediction>();
   const [filterByTaxonId, setFilterByTaxonId] = useState<
     undefined | string | null

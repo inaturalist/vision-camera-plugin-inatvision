@@ -22,6 +22,17 @@ export function locationIsValid(location: Location): boolean {
   ) {
     throw new Error('location must have latitude and longitude set.');
   }
+  // Anything else is wrapped around the globe by the H3 cell lookup
+  if (
+    location.latitude < -90 ||
+    location.latitude > 90 ||
+    location.longitude < -180 ||
+    location.longitude > 180
+  ) {
+    throw new Error(
+      'location must have a latitude between -90 and 90 and a longitude between -180 and 180.',
+    );
+  }
   return true;
 }
 

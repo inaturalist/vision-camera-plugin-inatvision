@@ -1,5 +1,6 @@
 import * as fc from 'fast-check';
 
+import { getPredictionsForLocation } from '../index';
 import type { Options, OptionsForImage } from '../index';
 import {
   locationIsValid,
@@ -255,6 +256,46 @@ describe('option validation', () => {
           ).toThrow(message);
         },
       ),
+    ));
+
+  it('rejects a location off the globe', () =>
+    fc.assert(
+      fc.property(
+        validLocation(),
+        fc.oneof(
+          fc.record({ latitude: outside(-90, 90) }),
+          fc.record({ longitude: outside(-180, 180) }),
+        ),
+        (location, offTheGlobe) => {
+          const invalid = { ...location, ...offTheGlobe };
+          const message =
+            'location must have a latitude between -90 and 90 and a longitude between -180 and 180.';
+
+          expect(() => locationIsValid(invalid)).toThrow(message);
+          expect(() =>
+            optionsAreValidForFrame({
+              ...baseOptions,
+              useGeomodel: true,
+              geomodelPath: '/g',
+              location: invalid,
+            }),
+          ).toThrow(message);
+          expect(() =>
+            getPredictionsForLocation({
+              taxonomyPath: '/taxonomy',
+              geomodelPath: '/g',
+              location: invalid,
+            }),
+          ).toThrow(message);
+        },
+      ),
+    ));
+
+  it('accepts every location on the globe', () =>
+    fc.assert(
+      fc.property(validLocation(), (location) => {
+        expect(locationIsValid(location)).toBe(true);
+      }),
     ));
 
   it('does not look at the location when useGeomodel is off', () =>

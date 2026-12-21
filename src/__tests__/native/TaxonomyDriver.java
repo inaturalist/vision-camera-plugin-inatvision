@@ -1,0 +1,84 @@
+package com.visioncameraplugininatvision;
+
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Runs Taxonomy on score arrays from a file and prints what the app would
+ * hand to JavaScript. src/__tests__/taxonomy.js describes the file formats.
+ *
+ * Usage: TaxonomyDriver taxonomy.csv cases.txt
+ */
+public class TaxonomyDriver {
+    public static void main(String[] args) throws Exception {
+        List<String> lines = Files.readAllLines(Paths.get(args[1]), StandardCharsets.UTF_8);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i + 3 < lines.size(); i += 4) {
+            String[] header = lines.get(i).split(" ");
+            String id = header[1];
+            String mode = header[2];
+            Double cutoff = header[3].equals("-") ? null : Double.valueOf(header[3]);
+            float[] combined = parseFloats(lines.get(i + 1));
+            float[] vision = parseFloats(lines.get(i + 2));
+            float[] geo = parseFloats(lines.get(i + 3));
+
+            // A new taxonomy per case, like a new classifier in the app
+            Taxonomy taxonomy;
+            try (InputStream is = new FileInputStream(args[0])) {
+                taxonomy = new Taxonomy(is);
+            }
+
+            out.append("case\t").append(id).append('\n');
+            List<Prediction> predictions;
+            if (mode.equals("nearby")) {
+                predictions = taxonomy.expectedNearbyFromClassification(new float[][] {geo});
+            } else {
+                predictions = taxonomy.predict(combined, vision, geo, cutoff, mode.equals("ancestor"));
+                out.append("top\t").append(taxonomy.getTopCombinedScore()).append('\n');
+            }
+            for (Prediction prediction : predictions) {
+                appendPrediction(out, Taxonomy.nodeToMap(prediction));
+            }
+            out.append("end\n");
+        }
+        System.out.print(out);
+    }
+
+    static float[] parseFloats(String line) {
+        if (line.equals("-")) {
+            return null;
+        }
+        String[] parts = line.split(" ");
+        float[] values = new float[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            values[i] = Float.parseFloat(parts[i]);
+        }
+        return values;
+    }
+
+    // One line per prediction: key=value pairs separated by tabs, the name last
+    static void appendPrediction(StringBuilder out, Map map) {
+        out.append("prediction");
+        for (String key : new String[] {
+            "taxon_id", "rank_level", "rank", "leaf_id", "score", "vision_score", "geo_score", "geo_threshold"
+        }) {
+            if (map.containsKey(key)) {
+                out.append('\t').append(key).append('=').append(map.get(key));
+            }
+        }
+        StringBuilder ancestors = new StringBuilder();
+        for (Object ancestorId : (List) map.get("ancestor_ids")) {
+            if (ancestors.length() > 0) {
+                ancestors.append(',');
+            }
+            ancestors.append(ancestorId);
+        }
+        out.append("\tancestor_ids=").append(ancestors);
+        out.append("\tname=").append(map.get("name")).append('\n');
+    }
+}

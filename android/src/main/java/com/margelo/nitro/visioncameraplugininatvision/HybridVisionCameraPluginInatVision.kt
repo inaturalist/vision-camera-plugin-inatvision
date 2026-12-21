@@ -1,8 +1,8 @@
 package com.margelo.nitro.visioncameraplugininatvision
 
 import com.margelo.nitro.camera.HybridFrameSpec
-import com.margelo.nitro.camera.barcodescanner.extensions.toImage
 import com.margelo.nitro.core.AnyMap
+import com.margelo.nitro.visioncameraplugininatvision.extensions.toImage
 import com.visioncameraplugininatvision.VisionCameraPluginInatVisionPlugin
 
 class HybridVisionCameraPluginInatVision : HybridVisionCameraPluginInatVisionSpec() {

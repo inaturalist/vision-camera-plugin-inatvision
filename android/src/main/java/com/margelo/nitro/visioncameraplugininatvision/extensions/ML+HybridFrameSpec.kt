@@ -1,4 +1,4 @@
-package com.margelo.nitro.camera.barcodescanner.extensions
+package com.margelo.nitro.visioncameraplugininatvision.extensions
 
 import android.media.Image
 import androidx.annotation.OptIn

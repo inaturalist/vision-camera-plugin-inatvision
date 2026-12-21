@@ -4,6 +4,7 @@ import path from 'path';
 
 import {
   buildAndroidTaxonomy,
+  buildIosTaxonomy,
   writeCases,
   writeTaxonomy,
 } from './helpers/taxonomyDrivers';
@@ -162,7 +163,8 @@ const expected = [
   },
 ];
 
-const byTaxonId = (a, b) => a.taxon_id - b.taxon_id;
+// A prediction without a taxon comes last
+const byTaxonId = (a, b) => (a.taxon_id ?? Infinity) - (b.taxon_id ?? Infinity);
 // The common ancestor predictions come in no particular order
 const sorted = (results) =>
   results.map((result, index) =>
@@ -210,4 +212,26 @@ describe('native taxonomy', () => {
       sorted(expected).map(withRank),
     );
   });
+
+  (process.platform === 'darwin' ? it : it.skip)(
+    'returns the expected predictions on iOS',
+    () => {
+      const run = buildIosTaxonomy(path.join(dir, 'ios'));
+
+      // In the common ancestor mode iOS returns an empty object for Life,
+      // because Life is not in its lookup of taxa by id
+      const withoutLife = (result, index) =>
+        cases[index].mode === 'ancestor'
+          ? {
+              ...result,
+              predictions: result.predictions.map((prediction) =>
+                prediction.taxon_id === LIFE ? {} : prediction,
+              ),
+            }
+          : result;
+      expect(sorted(run(taxonomyPath, casesPath))).toEqual(
+        sorted(expected.map(withoutLife)),
+      );
+    },
+  );
 });

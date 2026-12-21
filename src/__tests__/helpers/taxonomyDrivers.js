@@ -19,6 +19,7 @@ const androidSources = path.join(
   root,
   'android/src/main/java/com/visioncameraplugininatvision',
 );
+const iosSources = path.join(root, 'ios/Classifier');
 const nativeTests = path.join(root, 'src/__tests__/native');
 
 /**
@@ -52,6 +53,44 @@ export function buildAndroidTaxonomy(dir) {
         ],
         { encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024 },
       ),
+    );
+}
+
+/**
+ * Compiles the iOS taxonomy into dir and returns a function that runs it.
+ * Needs CoreML, so it only works on macOS.
+ */
+export function buildIosTaxonomy(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  const binary = path.join(dir, 'VCPTaxonomyDriver');
+  execFileSync(
+    'clang',
+    [
+      '-fmodules',
+      '-fobjc-arc',
+      '-framework',
+      'Foundation',
+      '-framework',
+      'CoreML',
+      '-framework',
+      'Accelerate',
+      '-I',
+      iosSources,
+      path.join(iosSources, 'VCPNode.m'),
+      path.join(iosSources, 'VCPPrediction.m'),
+      path.join(iosSources, 'VCPTaxonomy.m'),
+      path.join(nativeTests, 'VCPTaxonomyDriver.m'),
+      '-o',
+      binary,
+    ],
+    { stdio: ['ignore', 'inherit', 'pipe'] },
+  );
+  return (taxonomyPath, casesPath) =>
+    parseOutput(
+      execFileSync(binary, [taxonomyPath, casesPath], {
+        encoding: 'utf8',
+        maxBuffer: 1024 * 1024 * 1024,
+      }),
     );
 }
 

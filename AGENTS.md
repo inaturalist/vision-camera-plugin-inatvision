@@ -40,5 +40,6 @@ Currently synced to: **react-native-fs `bca99db`** (v2.38.2, React Native 0.85).
 - `.prettierrc.js` has no `arrowParens: 'avoid'`.
 - The example app keeps its own devDependency list (only versions are aligned), plus Jest unit tests and release-it at the root.
 - Android Lint runs on the library: `./gradlew :vision-camera-plugin-inatvision:lintDebug` in `example/android`. `android/lint-baseline.xml` holds the findings that existed when lint was introduced; new errors fail the build. Fix a new finding instead of adding it to the baseline.
+- Property tests with [fast-check](https://fast-check.dev) in `src/__tests__/*.properties.ts`, which neither reference project has. `fc.assert` returns a promise: return it from the test, or a failure crashes jest instead of failing the test. They run with a random seed. A failure prints the seed and the smallest counterexample: add that counterexample as an ordinary test next to the fix.
 - `tsconfig.json` extends `@react-native/typescript-config` instead of inlining the options.
 - No 32-bit x86 Android: `reactNativeArchitectures` in `example/android/gradle.properties` and the fallback in `android/build.gradle` omit `x86`, because LiteRT 2 has no x86 build.

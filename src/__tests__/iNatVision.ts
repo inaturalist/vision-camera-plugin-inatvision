@@ -162,6 +162,19 @@ describe('numStoredResults', () => {
     resetStoredResults();
   });
 
+  // A negative number made the frame processor loop forever, NaN and
+  // Infinity made it store every frame
+  it.each([-1, Number.NaN, Infinity, 2.5])(
+    'throws when numStoredResults is %d',
+    (numStoredResults) => {
+      pluginCall().mockReturnValue(mockNativeResult(0.5));
+
+      expect(() =>
+        inatVision(mockFrame, { ...baseOptions, numStoredResults }),
+      ).toThrow('numStoredResults must be a non-negative integer.');
+    },
+  );
+
   it.each([0, 1])(
     'returns the current frame when numStoredResults is %i, even if a prior frame scored higher',
     (numStoredResults) => {

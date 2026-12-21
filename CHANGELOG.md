@@ -27,6 +27,10 @@ in case of vulnerabilities.
 - Breaking (types only): `version` is typed as `ModelVersion` (`'2.30' | 'small_2'`) instead of `string`
 - Breaking (types only): `useGeomodel: true` requires `location` and `geomodelPath` in the option types (`GeomodelOptions`). Both were already required at runtime
 - Breaking (types only): `getPredictionsForLocation` resolves with the new `ResultForLocation` type instead of `Result`. It never had a `timestamp`, and its predictions are `NativePrediction`s without `combined_score` whose `geo_score` is a fraction of 1. The values returned are unchanged
+### Fixed
+- `inatVision` throws for a `numStoredResults` that is not a non-negative integer. A negative number made the frame processor loop forever, and `NaN` or `Infinity` made it store every frame
+- `confidenceThreshold`, `cropRatio` and `taxonomyRollupCutoff` throw for `NaN` and for values that are not numbers, such as `'0.5'`. These passed validation and reached the native side
+- A `location` with a latitude outside -90 to 90 or a longitude outside -180 to 180 throws. Such coordinates were silently wrapped around the globe, and infinite ones failed with an H3 error
 ### Removed
 - Support for cv models 1.0, 2.3, 2.4, 2.13 and 2.20. Only `2.30` and `small_2` (the example model) are accepted for `version`
 - 32-bit x86 Android (emulators) from the default `reactNativeArchitectures` of the library and the example app, ahead of LiteRT 2, which has no x86 build

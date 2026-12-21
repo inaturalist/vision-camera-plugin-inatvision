@@ -93,6 +93,7 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-ft-flow": "^3.0.11",
     "eslint-plugin-prettier": "^5.5.5",
+    "fast-check": "^5.0.1",
     "jest": "^28.1.1",
     "nitrogen": "0.37.2",
     "node-downloader-helper": "^2.1.10",

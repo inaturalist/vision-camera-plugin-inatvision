@@ -34,7 +34,6 @@ jest.mock('react-native', () => ({
           predictions: [],
         }),
       ),
-      getPredictionsForLocation: jest.fn(),
     },
   },
 }));

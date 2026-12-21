@@ -1,6 +1,5 @@
 import * as fc from 'fast-check';
 
-import { getPredictionsForLocation } from '../index';
 import type { ModelOptions, Options, OptionsForImage } from '../index';
 import {
   locationIsValid,
@@ -273,13 +272,6 @@ describe('option validation', () => {
           expect(() => locationIsValid(invalid)).toThrow(message);
           expect(() =>
             optionsAreValidForFrame({ useGeomodel: true, location: invalid }),
-          ).toThrow(message);
-          expect(() =>
-            getPredictionsForLocation({
-              taxonomyPath: '/taxonomy',
-              geomodelPath: '/g',
-              location: invalid,
-            }),
           ).toThrow(message);
         },
       ),

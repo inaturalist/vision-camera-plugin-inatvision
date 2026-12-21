@@ -235,6 +235,40 @@ namespace margelo::nitro::visioncameraplugininatvision::bridge::swift {
     return optional.value();
   }
   
+  // pragma MARK: std::shared_ptr<Promise<NativeResult>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<NativeResult>>`.
+   */
+  using std__shared_ptr_Promise_NativeResult__ = std::shared_ptr<Promise<NativeResult>>;
+  inline std::shared_ptr<Promise<NativeResult>> create_std__shared_ptr_Promise_NativeResult__() noexcept {
+    return Promise<NativeResult>::create();
+  }
+  inline PromiseHolder<NativeResult> wrap_std__shared_ptr_Promise_NativeResult__(std::shared_ptr<Promise<NativeResult>> promise) noexcept {
+    return PromiseHolder<NativeResult>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(const NativeResult& /* result */)>
+  /**
+   * Specialized version of `std::function<void(const NativeResult&)>`.
+   */
+  using Func_void_NativeResult = std::function<void(const NativeResult& /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(const NativeResult& / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_NativeResult_Wrapper final {
+  public:
+    explicit Func_void_NativeResult_Wrapper(std::function<void(const NativeResult& /* result */)>&& func): _function(std::make_unique<std::function<void(const NativeResult& /* result */)>>(std::move(func))) {}
+    inline void call(NativeResult result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(const NativeResult& /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_NativeResult create_Func_void_NativeResult(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_NativeResult_Wrapper wrap_Func_void_NativeResult(Func_void_NativeResult value) noexcept {
+    return Func_void_NativeResult_Wrapper(std::move(value));
+  }
+  
   // pragma MARK: Result<NativeResult>
   using Result_NativeResult_ = Result<NativeResult>;
   inline Result_NativeResult_ create_Result_NativeResult_(const NativeResult& value) noexcept {
@@ -242,6 +276,15 @@ namespace margelo::nitro::visioncameraplugininatvision::bridge::swift {
   }
   inline Result_NativeResult_ create_Result_NativeResult_(const std::exception_ptr& error) noexcept {
     return Result<NativeResult>::withError(error);
+  }
+  
+  // pragma MARK: Result<std::shared_ptr<Promise<NativeResult>>>
+  using Result_std__shared_ptr_Promise_NativeResult___ = Result<std::shared_ptr<Promise<NativeResult>>>;
+  inline Result_std__shared_ptr_Promise_NativeResult___ create_Result_std__shared_ptr_Promise_NativeResult___(const std::shared_ptr<Promise<NativeResult>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<NativeResult>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_NativeResult___ create_Result_std__shared_ptr_Promise_NativeResult___(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<NativeResult>>>::withError(error);
   }
 
 } // namespace margelo::nitro::visioncameraplugininatvision::bridge::swift

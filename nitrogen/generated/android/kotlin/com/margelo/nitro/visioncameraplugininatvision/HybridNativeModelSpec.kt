@@ -12,6 +12,7 @@ import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
 import com.margelo.nitro.camera.HybridFrameSpec
+import com.margelo.nitro.core.Promise
 import com.margelo.nitro.core.HybridObject
 
 /**
@@ -33,6 +34,10 @@ abstract class HybridNativeModelSpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun predictFrame(frame: com.margelo.nitro.camera.HybridFrameSpec, options: NativeFrameOptions): NativeResult
+  
+  @DoNotStrip
+  @Keep
+  abstract fun predictLocation(location: NativeLocation): Promise<NativeResult>
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

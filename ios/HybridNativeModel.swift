@@ -43,4 +43,24 @@ final class HybridNativeModel: HybridNativeModelSpec {
     )
     return NativeResult(dictionary: response)
   }
+
+  func predictLocation(location: NativeLocation) throws -> Promise<NativeResult> {
+    return Promise.parallel { [self] in
+      lock.lock()
+      defer { lock.unlock() }
+      guard let model else {
+        throw RuntimeError.error(withMessage: "This model has already been disposed!")
+      }
+      guard model.hasGeomodel else {
+        throw RuntimeError.error(
+          withMessage: "Geomodel scoring requested but the model was created without a geomodelPath")
+      }
+      let response = model.predictLocation(
+        withLatitude: location.latitude,
+        longitude: location.longitude,
+        elevation: location.elevation
+      )
+      return NativeResult(dictionary: response)
+    }
+  }
 }

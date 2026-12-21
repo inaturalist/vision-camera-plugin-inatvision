@@ -6,7 +6,6 @@ export {
 export { createInatVisionModel } from './createInatVisionModel';
 export { getCellLocation } from './getCellLocation';
 export { getPredictionsForImage } from './getPredictionsForImage';
-export { getPredictionsForLocation } from './getPredictionsForLocation';
 export { addLogListener, removeLogListener } from './logListener';
 export { scalePrediction } from './scalePrediction';
 export { useInatVisionModel } from './useInatVisionModel';

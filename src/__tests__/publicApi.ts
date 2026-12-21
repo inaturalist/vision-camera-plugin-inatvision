@@ -34,9 +34,7 @@ type Expect<T extends true> = T;
 
 type FrameOptions = NonNullable<Parameters<InatVisionModel['predict']>[1]>;
 type ImageOptions = Parameters<typeof InatVision.getPredictionsForImage>[0];
-type LocationOptions = Parameters<
-  typeof InatVision.getPredictionsForLocation
->[0];
+type LocationOptions = Parameters<InatVisionModel['predictLocation']>[0];
 
 type BaseOptionKeys =
   | 'version'
@@ -179,12 +177,7 @@ export type PublicApiTypeChecks = [
       COMMON_ANCESTOR_RANK_TYPE | undefined
     >
   >,
-  Expect<
-    Equal<
-      LocationOptions,
-      { taxonomyPath: string; geomodelPath: string; location: Location }
-    >
-  >,
+  Expect<Equal<LocationOptions, { location: Location }>>,
   // Functions
   Expect<
     Equal<
@@ -216,7 +209,11 @@ export type PublicApiTypeChecks = [
   Expect<
     Equal<
       keyof InatVisionModel,
-      'options' | 'predict' | 'resetStoredResults' | 'dispose'
+      | 'options'
+      | 'predict'
+      | 'predictLocation'
+      | 'resetStoredResults'
+      | 'dispose'
     >
   >,
   Expect<Equal<InatVisionModel['options'], ModelOptions>>,
@@ -237,7 +234,7 @@ export type PublicApiTypeChecks = [
   >,
   Expect<
     Equal<
-      ReturnType<typeof InatVision.getPredictionsForLocation>,
+      ReturnType<InatVisionModel['predictLocation']>,
       Promise<ResultForLocation>
     >
   >,
@@ -303,7 +300,6 @@ describe('public API', () => {
       'createInatVisionModel',
       'getCellLocation',
       'getPredictionsForImage',
-      'getPredictionsForLocation',
       'limitLeafPredictionsThatIncludeHumans',
       'removeLogListener',
       'scalePrediction',

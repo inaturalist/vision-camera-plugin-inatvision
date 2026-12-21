@@ -25,7 +25,7 @@ import { stageFixture } from './fixture';
 
 // Allowed absolute difference of a score, to absorb floating point
 // differences between devices and OS versions on the same architecture.
-// Image scores are percentages (0-100), getPredictionsForLocation geo scores
+// Image scores are percentages (0-100), predictLocation geo scores
 // are 0-1.
 const TOLERANCE = 0.01;
 const LOCATION_TOLERANCE = 0.0001;
@@ -734,12 +734,17 @@ describe('baseline scores', () => {
     });
   }
 
-  it('getPredictionsForLocation matches the baseline', async () => {
-    const result = await InatVision.getPredictionsForLocation({
+  it('predictLocation matches the baseline', async () => {
+    const model = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
       taxonomyPath,
       geomodelPath,
+    });
+    const result = await model.predictLocation({
       location: testLocationEurope,
     });
+    model.dispose();
     const actual = [...result.predictions]
       .sort((a, b) => (b.geo_score ?? 0) - (a.geo_score ?? 0))
       .slice(0, TOP_COUNT)

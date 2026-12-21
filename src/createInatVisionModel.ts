@@ -2,13 +2,24 @@ import type { Frame } from 'react-native-vision-camera';
 import { createSynchronizable } from 'react-native-worklets';
 
 import { factory } from './factory';
-import { handleResult, nativeFrameOptions } from './predictFrame';
+import { lookUpLocation } from './lookUpLocation';
+import {
+  handleResult,
+  nativeFrameOptions,
+  toNativePrediction,
+} from './predictFrame';
 import type { StoredResult } from './predictFrame';
 import type { InatVisionModel } from './specs/InatVisionModel';
 import type { ModelOptions } from './specs/ModelOptions';
 import type { Options } from './specs/Options';
+import type { OptionsForLocation } from './specs/OptionsForLocation';
 import type { Result } from './specs/Result';
-import { modelOptionsAreValid, optionsAreValidForFrame } from './validation';
+import type { ResultForLocation } from './specs/ResultForLocation';
+import {
+  locationIsValid,
+  modelOptionsAreValid,
+  optionsAreValidForFrame,
+} from './validation';
 
 /**
  * Loads the computer vision model, the taxonomy and, with a `geomodelPath`, the
@@ -37,6 +48,26 @@ export async function createInatVisionModel(
     const result = native.predictFrame(frame, nativeFrameOptions(frameOptions));
     return handleResult(result, frameOptions, storedResults);
   };
+  const predictLocation = async (
+    locationOptions: OptionsForLocation,
+  ): Promise<ResultForLocation> => {
+    locationIsValid(locationOptions.location);
+    if (!hasGeomodel) {
+      throw new Error(
+        'predictLocation needs a model that was created with a geomodelPath.',
+      );
+    }
+    // The cell centroid and elevation the geomodel was trained on
+    const location = lookUpLocation(locationOptions.location);
+    const result = await native.predictLocation(location);
+    return {
+      options: { location },
+      predictions: result.predictions.map((prediction) =>
+        toNativePrediction(prediction),
+      ),
+      timeElapsed: result.timeElapsed,
+    };
+  };
   const resetStoredResults = (): void => {
     'worklet';
     storedResults.setBlocking([]);
@@ -51,5 +82,5 @@ export async function createInatVisionModel(
     native.dispose();
   };
 
-  return { options, predict, resetStoredResults, dispose };
+  return { options, predict, predictLocation, resetStoredResults, dispose };
 }

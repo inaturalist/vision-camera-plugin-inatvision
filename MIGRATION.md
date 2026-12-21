@@ -29,7 +29,15 @@ The model files are loaded once into a model object, as in the VisionCamera libr
 - `geomodelPath` is optional. Without it, `useGeomodel: true` throws. With it, `useGeomodel` can still be switched per frame.
 - With `useGeomodel: true` the `location` needs an `elevation`: pass the result of `getCellLocation`.
 - `resetStoredResults()` is `model.resetStoredResults()`. Every model stores its own frame results.
-- The option types changed with it: `Options` has no `version`, `modelPath`, `taxonomyPath` and `geomodelPath`, `ModelOptions` has them.
+- `getPredictionsForLocation(options)` is `model.predictLocation({ location })`, on a model created with a `geomodelPath`:
+
+  ```diff
+  -const result = await getPredictionsForLocation({ taxonomyPath, geomodelPath, location });
+  +const result = await model.predictLocation({ location });
+  ```
+
+  An invalid location rejects the promise, it no longer throws before one is returned. `result.options` holds only the `location` that was predicted for.
+- The option types changed with it: `OptionsForLocation` has only `location`, `Options` has no `version`, `modelPath`, `taxonomyPath` and `geomodelPath`, `ModelOptions` has them.
 
 # Unreleased: stricter TypeScript types
 
@@ -52,7 +60,7 @@ const geomodelOptions: GeomodelOptions =
 const result = await getPredictionsForImage({ uri, version, modelPath, taxonomyPath, ...geomodelOptions });
 ```
 
-`getPredictionsForLocation` resolves with `ResultForLocation` instead of `Result`. It has no `timestamp`, and its predictions are `NativePrediction`s: they have no `combined_score` and their `geo_score` is a fraction of 1.
+Predicting a location resolves with `ResultForLocation` instead of `Result`. It has no `timestamp`, and its predictions are `NativePrediction`s: they have no `combined_score` and their `geo_score` is a fraction of 1.
 
 # Migrating to 8.0: iOS uses taxonomy.csv
 

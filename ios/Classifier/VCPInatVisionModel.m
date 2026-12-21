@@ -105,4 +105,23 @@ static NSError* VCPModelError(NSString* message) {
   };
 }
 
+- (NSDictionary*)predictLocationWithLatitude:(double)latitude longitude:(double)longitude elevation:(double)elevation {
+  NSDate* startDate = [NSDate date];
+
+  MLMultiArray* geomodelPreds = [self.geomodel predictionsForLat:(float)latitude lng:(float)longitude elevation:(float)elevation];
+  NSArray* leafScores = [self.taxonomy expectedNearbyFromClassification:geomodelPreds];
+
+  NSMutableArray* predictions = [NSMutableArray array];
+  for (VCPPrediction* prediction in leafScores) {
+    [predictions addObject:[prediction asDict]];
+  }
+
+  NSTimeInterval timeElapsed = [[NSDate date] timeIntervalSinceDate:startDate];
+
+  return @{
+    @"predictions" : predictions,
+    @"timeElapsed" : @(timeElapsed),
+  };
+}
+
 @end

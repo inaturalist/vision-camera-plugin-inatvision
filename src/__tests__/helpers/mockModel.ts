@@ -11,20 +11,24 @@ export const modelOptions: ModelOptions = {
 
 /**
  * A model on top of a mocked native model. `predictFrame` is what the native
- * side returns for a frame.
+ * side returns for a frame, `predictLocation` what it returns for a location.
  */
 export async function createMockedModel(
   options: Partial<ModelOptions> = {},
 ): Promise<{
   model: InatVisionModel;
   predictFrame: jest.Mock;
+  predictLocation: jest.Mock;
   dispose: jest.Mock;
 }> {
   const predictFrame = jest.fn();
+  const predictLocation = jest.fn();
   const dispose = jest.fn();
-  jest
-    .mocked(factory.createModel)
-    .mockResolvedValueOnce({ predictFrame, dispose } as unknown as NativeModel);
+  jest.mocked(factory.createModel).mockResolvedValueOnce({
+    predictFrame,
+    predictLocation,
+    dispose,
+  } as unknown as NativeModel);
   const model = await createInatVisionModel({ ...modelOptions, ...options });
-  return { model, predictFrame, dispose };
+  return { model, predictFrame, predictLocation, dispose };
 }

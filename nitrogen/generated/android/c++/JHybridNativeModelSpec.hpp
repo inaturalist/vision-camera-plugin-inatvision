@@ -55,6 +55,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
   public:
     // Methods
     NativeResult predictFrame(const std::shared_ptr<margelo::nitro::camera::HybridFrameSpec>& frame, const NativeFrameOptions& options) override;
+    std::shared_ptr<Promise<NativeResult>> predictLocation(const NativeLocation& location) override;
 
   private:
     jni::global_ref<JHybridNativeModelSpec::JavaPart> _javaPart;

@@ -25,6 +25,8 @@ namespace margelo::nitro::visioncameraplugininatvision { struct NativeLocation; 
 #include "JNativeTaxonPrediction.hpp"
 #include <string>
 #include <optional>
+#include <NitroModules/Promise.hpp>
+#include <NitroModules/JPromise.hpp>
 #include <memory>
 #include <VisionCamera/HybridFrameSpec.hpp>
 #include <VisionCamera/JHybridFrameSpec.hpp>
@@ -70,6 +72,22 @@ namespace margelo::nitro::visioncameraplugininatvision {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JNativeResult>(jni::alias_ref<margelo::nitro::camera::JHybridFrameSpec::JavaPart> /* frame */, jni::alias_ref<JNativeFrameOptions> /* options */)>("predictFrame");
     auto __result = method(_javaPart, std::dynamic_pointer_cast<margelo::nitro::camera::JHybridFrameSpec>(frame)->getJavaPart(), JNativeFrameOptions::fromCpp(options));
     return __result->toCpp();
+  }
+  std::shared_ptr<Promise<NativeResult>> JHybridNativeModelSpec::predictLocation(const NativeLocation& location) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JNativeLocation> /* location */)>("predictLocation");
+    auto __result = method(_javaPart, JNativeLocation::fromCpp(location));
+    return [&]() {
+      auto __promise = Promise<NativeResult>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<JNativeResult>(__boxedResult);
+        __promise->resolve(__result->toCpp());
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
   }
 
 } // namespace margelo::nitro::visioncameraplugininatvision

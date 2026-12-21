@@ -23,6 +23,10 @@ NS_ASSUME_NONNULL_BEGIN
                           elevation:(nullable NSNumber*)elevation
                taxonomyRollupCutoff:(nullable NSNumber*)taxonomyRollupCutoff;
 
+/// The leaf taxa the geomodel expects at the location. Returns `predictions`
+/// and `timeElapsed`. Needs a geomodel.
+- (NSDictionary*)predictLocationWithLatitude:(double)latitude longitude:(double)longitude elevation:(double)elevation;
+
 @end
 
 NS_ASSUME_NONNULL_END

@@ -4,6 +4,7 @@ import { scalePrediction, scaleTopLeafCombinedScore } from './scalePrediction';
 import type { NativeFrameOptions } from './specs/NativeFrameOptions';
 import type { NativePrediction } from './specs/NativePrediction';
 import type { NativeResult } from './specs/NativeResult';
+import type { NativeTaxonPrediction } from './specs/NativeTaxonPrediction';
 import type { Options } from './specs/Options';
 import { mapLevelToRank } from './specs/Rank';
 import type { RANK_LEVEL } from './specs/Rank';
@@ -15,6 +16,24 @@ import type { Result } from './specs/Result';
  */
 export interface StoredResult extends Omit<Result, 'predictions'> {
   predictions: NativePrediction[];
+}
+
+/**
+ * A prediction of the native side with its rank filled in.
+ */
+export function toNativePrediction(
+  prediction: NativeTaxonPrediction,
+): NativePrediction {
+  'worklet';
+  const rankLevel = prediction.rank_level as RANK_LEVEL;
+  return {
+    ...prediction,
+    rank_level: rankLevel,
+    geo_score: prediction.geo_score ?? null,
+    rank:
+      (prediction.rank as NativePrediction['rank']) ??
+      mapLevelToRank[rankLevel],
+  };
 }
 
 /**
@@ -66,17 +85,9 @@ export function handleResult(
     // Add timestamp to the result
     timestamp: new Date().getTime(),
     // Add the rank to the predictions if not present
-    predictions: nativeResult.predictions.map((prediction) => {
-      const rankLevel = prediction.rank_level as RANK_LEVEL;
-      return {
-        ...prediction,
-        rank_level: rankLevel,
-        geo_score: prediction.geo_score ?? null,
-        rank:
-          (prediction.rank as NativePrediction['rank']) ??
-          mapLevelToRank[rankLevel],
-      };
-    }),
+    predictions: nativeResult.predictions.map((prediction) =>
+      toNativePrediction(prediction),
+    ),
   };
 
   // Store the result

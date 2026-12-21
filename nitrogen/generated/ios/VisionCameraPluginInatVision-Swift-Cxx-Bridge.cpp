@@ -73,5 +73,13 @@ namespace margelo::nitro::visioncameraplugininatvision::bridge::swift {
     // Implemented in VisionCamera
     return margelo::nitro::camera::bridge::swift::get_std__shared_ptr_HybridFrameSpec_(cppType);
   }
+  
+  // pragma MARK: std::function<void(const NativeResult& /* result */)>
+  Func_void_NativeResult create_Func_void_NativeResult(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = VisionCameraPluginInatVision::Func_void_NativeResult::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const NativeResult& result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
 
 } // namespace margelo::nitro::visioncameraplugininatvision::bridge::swift

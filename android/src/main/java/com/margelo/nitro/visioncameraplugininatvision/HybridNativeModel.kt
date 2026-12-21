@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.camera.core.ExperimentalGetImage
 import com.margelo.nitro.camera.HybridFrameSpec
+import com.margelo.nitro.core.Promise
 import com.margelo.nitro.visioncameraplugininatvision.extensions.toImage
 import com.margelo.nitro.visioncameraplugininatvision.extensions.toNativeTaxonPrediction
 import com.visioncameraplugininatvision.BitmapUtils
@@ -97,6 +98,26 @@ class HybridNativeModel(
       timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
     )
   }
+
+  override fun predictLocation(location: NativeLocation): Promise<NativeResult> =
+    Promise.async {
+      synchronized(this@HybridNativeModel) {
+        val startTime = SystemClock.uptimeMillis()
+        if (imageClassifier == null) {
+          throw RuntimeException("This model has already been disposed!")
+        }
+        val geo =
+          geoClassifier
+            ?: throw RuntimeException("Geomodel scoring requested but the model was created without a geomodelPath")
+        val predictions = geo.expectedNearby(location.latitude, location.longitude, location.elevation)
+        NativeResult(
+          predictions = predictions.orEmpty().mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
+          topLeafCombinedScore = null,
+          // Time elapsed on the native side; in seconds
+          timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
+        )
+      }
+    }
 
   @Synchronized
   override fun dispose() {

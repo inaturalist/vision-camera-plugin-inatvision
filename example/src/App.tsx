@@ -236,11 +236,11 @@ export default function App(): React.JSX.Element {
 
   function predictLocation(location2: InatVision.Location) {
     const timeBefore = new Date().getTime();
-    InatVision.getPredictionsForLocation({
-      taxonomyPath,
-      geomodelPath,
-      location: location2,
-    })
+    if (!model) {
+      return;
+    }
+    model
+      .predictLocation({ location: location2 })
       .then((result) => {
         const timeAfter = new Date().getTime();
         console.log('time taken ms: ', timeAfter - timeBefore);
@@ -257,7 +257,7 @@ export default function App(): React.JSX.Element {
         setViewStatus(VIEW_STATUS.RESULT);
       })
       .catch((err) => {
-        console.log('getPredictionsForLocation Error', err);
+        console.log('predictLocation Error', err);
       });
   }
 

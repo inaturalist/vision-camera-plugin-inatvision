@@ -19,11 +19,15 @@ namespace margelo::nitro::visioncameraplugininatvision { struct NativeResult; }
 namespace margelo::nitro::camera { class HybridFrameSpec; }
 // Forward declaration of `NativeFrameOptions` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { struct NativeFrameOptions; }
+// Forward declaration of `NativeLocation` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct NativeLocation; }
 
 #include "NativeResult.hpp"
 #include <memory>
 #include <VisionCamera/HybridFrameSpec.hpp>
 #include "NativeFrameOptions.hpp"
+#include <NitroModules/Promise.hpp>
+#include "NativeLocation.hpp"
 
 namespace margelo::nitro::visioncameraplugininatvision {
 
@@ -57,6 +61,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
     public:
       // Methods
       virtual NativeResult predictFrame(const std::shared_ptr<margelo::nitro::camera::HybridFrameSpec>& frame, const NativeFrameOptions& options) = 0;
+      virtual std::shared_ptr<Promise<NativeResult>> predictLocation(const NativeLocation& location) = 0;
 
     protected:
       // Hybrid Setup

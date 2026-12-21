@@ -1,8 +1,16 @@
-import { beforeAll, describe, expect, it } from 'react-native-harness';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from 'react-native-harness';
 import * as InatVision from 'vision-camera-plugin-inatvision';
 import {
   ensureModelFiles,
   geomodelPath,
+  modelPath,
+  modelVersion,
   taxonomyPath,
   testLocationAmerica,
   testLocationEurope,
@@ -14,15 +22,25 @@ const topTaxonIds = (result: InatVision.ResultForLocation, count: number) =>
     .slice(0, count)
     .map((prediction) => prediction.taxon_id);
 
-describe('getPredictionsForLocation', () => {
+describe('predictLocation', () => {
+  let model: InatVision.InatVisionModel;
+
   beforeAll(async () => {
     await ensureModelFiles();
+    model = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+      geomodelPath,
+    });
+  });
+
+  afterAll(() => {
+    model.dispose();
   });
 
   it('returns geo scored predictions for a location', async () => {
-    const result = await InatVision.getPredictionsForLocation({
-      taxonomyPath,
-      geomodelPath,
+    const result = await model.predictLocation({
       location: testLocationEurope,
     });
 
@@ -32,28 +50,47 @@ describe('getPredictionsForLocation', () => {
     }
   });
 
-  it('returns different top taxa for different continents', async () => {
-    const europe = await InatVision.getPredictionsForLocation({
-      taxonomyPath,
-      geomodelPath,
+  it('returns the cell location it predicted for', async () => {
+    const result = await model.predictLocation({
       location: testLocationEurope,
     });
-    const america = await InatVision.getPredictionsForLocation({
-      taxonomyPath,
-      geomodelPath,
+
+    expect(result.options.location).toEqual(
+      InatVision.getCellLocation(testLocationEurope),
+    );
+  });
+
+  it('returns different top taxa for different continents', async () => {
+    const europe = await model.predictLocation({
+      location: testLocationEurope,
+    });
+    const america = await model.predictLocation({
       location: testLocationAmerica,
     });
 
     expect(topTaxonIds(europe, 20)).not.toEqual(topTaxonIds(america, 20));
   });
 
-  it('throws for an invalid location', () => {
-    expect(() =>
-      InatVision.getPredictionsForLocation({
-        taxonomyPath,
-        geomodelPath,
+  it('rejects for an invalid location', async () => {
+    await expect(
+      model.predictLocation({
         location: { latitude: Number.NaN, longitude: 0 },
       }),
-    ).toThrow('location must have latitude and longitude set.');
+    ).rejects.toThrow('location must have latitude and longitude set.');
+  });
+
+  it('rejects for a model without a geomodel', async () => {
+    const withoutGeomodel = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+    });
+
+    await expect(
+      withoutGeomodel.predictLocation({ location: testLocationEurope }),
+    ).rejects.toThrow(
+      'predictLocation needs a model that was created with a geomodelPath.',
+    );
+    withoutGeomodel.dispose();
   });
 });

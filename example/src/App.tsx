@@ -35,11 +35,17 @@ import {
   testLocationEuropeNoElevation,
 } from './modelFiles';
 
+// Image and frame predictions have a combined_score, the unscaled location
+// predictions do not.
+type Prediction = InatVision.NativePrediction & {
+  combined_score?: number;
+};
+
 export default function App(): React.JSX.Element {
   const { hasPermission, requestPermission } = useCameraPermission();
   const location = useLocation();
 
-  const [results, setResult] = useState<InatVision.Prediction[]>([]);
+  const [results, setResult] = useState<Prediction[]>([]);
   const [commonAncestor, setCommonAncestor] = useState<InatVision.Prediction>();
   const [filterByTaxonId, setFilterByTaxonId] = useState<
     undefined | string | null

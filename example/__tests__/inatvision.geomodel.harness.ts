@@ -8,7 +8,7 @@ import {
   testLocationEurope,
 } from '../src/modelFiles';
 
-const topTaxonIds = (result: InatVision.Result, count: number) =>
+const topTaxonIds = (result: InatVision.ResultForLocation, count: number) =>
   [...result.predictions]
     .sort((a, b) => (b.geo_score ?? 0) - (a.geo_score ?? 0))
     .slice(0, count)

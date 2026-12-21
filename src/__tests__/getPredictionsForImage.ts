@@ -1,8 +1,9 @@
 import { NativeModules } from 'react-native';
 
 import { getPredictionsForImage, MODE } from '../index';
+import type { OptionsForImage } from '../index';
 
-const correctOptions = {
+const correctOptions: OptionsForImage = {
   uri: 'testUri',
   version: '2.30',
   modelPath: 'testModelPath',
@@ -108,7 +109,7 @@ describe('cropRatio', () => {
 });
 
 describe('getPredictionsForImage result handling', () => {
-  const baseOptions = {
+  const baseOptions: OptionsForImage = {
     uri: 'testUri',
     version: '2.30',
     modelPath: 'testModelPath',

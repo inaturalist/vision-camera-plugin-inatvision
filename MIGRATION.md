@@ -1,3 +1,26 @@
+# Unreleased: stricter TypeScript types
+
+Nothing changes at runtime. TypeScript code may need these changes:
+
+`version` only accepts the supported model versions. A variable of type `string` no longer compiles, type it as `ModelVersion`:
+
+```diff
+-const version: string = '2.30';
++const version: ModelVersion = '2.30';
+```
+
+`useGeomodel: true` requires `location` and `geomodelPath`. If `useGeomodel` or the location is only known at runtime, build the geomodel options first:
+
+```ts
+const geomodelOptions: GeomodelOptions =
+  useGeomodel && location
+    ? { useGeomodel: true, geomodelPath, location }
+    : {};
+const result = inatVision(frame, { version, modelPath, taxonomyPath, ...geomodelOptions });
+```
+
+`getPredictionsForLocation` resolves with `ResultForLocation` instead of `Result`. It has no `timestamp`, and its predictions are `NativePrediction`s: they have no `combined_score` and their `geo_score` is a fraction of 1.
+
 # Migrating to 8.0: iOS uses taxonomy.csv
 
 Breaking change: iOS now reads the same `taxonomy.csv` file as Android. The `taxonomy.json` file is no longer supported.

@@ -23,12 +23,3 @@ jest.mock('react-native-worklets', () => ({
     };
   },
 }));
-
-jest.mock('react-native', () => ({
-  Platform: {
-    select: jest.fn(),
-  },
-  NativeModules: {
-    VisionCameraPluginInatVision: {},
-  },
-}));

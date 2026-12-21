@@ -99,6 +99,49 @@ class HybridNativeModel(
     )
   }
 
+  override fun predictImage(options: NativeImageOptions): Promise<NativeResult> =
+    Promise.async {
+      synchronized(this@HybridNativeModel) {
+        val startTime = SystemClock.uptimeMillis()
+        val classifier = imageClassifier ?: throw RuntimeException("This model has already been disposed!")
+
+        // What a frame has set does not apply to an image
+        classifier.setFilterByTaxonId(null)
+        classifier.setNegativeFilter(false)
+
+        val location = options.location
+        if (location != null) {
+          val geo =
+            geoClassifier
+              ?: throw RuntimeException("Geomodel scoring requested but the model was created without a geomodelPath")
+          classifier.setGeomodelScores(
+            geo.predictionsForLocation(location.latitude, location.longitude, location.elevation),
+          )
+        } else {
+          classifier.setGeomodelScores(null)
+        }
+
+        val original =
+          BitmapUtils.decodeFile(options.uri)
+            ?: throw RuntimeException("Couldn't read image '${options.uri}'")
+        val input = BitmapUtils.cropCenterAndScale(original, options.cropRatio ?: 1.0, ImageClassifier.DIM_IMG_SIZE_X)
+        // No taxonomyRollupCutoff, so the default is used: top score * 0.001
+        val predictions = classifier.classifyBitmap(input, null, options.commonAncestor)
+        val topLeafCombinedScore = classifier.topLeafCombinedScore
+        if (input !== original) {
+          input.recycle()
+        }
+        original.recycle()
+
+        NativeResult(
+          predictions = predictions.orEmpty().mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
+          topLeafCombinedScore = topLeafCombinedScore?.toDouble(),
+          // Time elapsed on the native side; in seconds
+          timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
+        )
+      }
+    }
+
   override fun predictLocation(location: NativeLocation): Promise<NativeResult> =
     Promise.async {
       synchronized(this@HybridNativeModel) {

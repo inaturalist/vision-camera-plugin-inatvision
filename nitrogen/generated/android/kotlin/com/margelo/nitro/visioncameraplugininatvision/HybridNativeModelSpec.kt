@@ -37,6 +37,10 @@ abstract class HybridNativeModelSpec: HybridObject() {
   
   @DoNotStrip
   @Keep
+  abstract fun predictImage(options: NativeImageOptions): Promise<NativeResult>
+  
+  @DoNotStrip
+  @Keep
   abstract fun predictLocation(location: NativeLocation): Promise<NativeResult>
 
   // Default implementation of `HybridObject.toString()`

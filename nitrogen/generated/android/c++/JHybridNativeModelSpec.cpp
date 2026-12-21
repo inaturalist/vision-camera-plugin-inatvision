@@ -17,6 +17,8 @@ namespace margelo::nitro::camera { class HybridFrameSpec; }
 namespace margelo::nitro::visioncameraplugininatvision { struct NativeFrameOptions; }
 // Forward declaration of `NativeLocation` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { struct NativeLocation; }
+// Forward declaration of `NativeImageOptions` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct NativeImageOptions; }
 
 #include "NativeResult.hpp"
 #include "JNativeResult.hpp"
@@ -34,6 +36,8 @@ namespace margelo::nitro::visioncameraplugininatvision { struct NativeLocation; 
 #include "JNativeFrameOptions.hpp"
 #include "NativeLocation.hpp"
 #include "JNativeLocation.hpp"
+#include "NativeImageOptions.hpp"
+#include "JNativeImageOptions.hpp"
 
 namespace margelo::nitro::visioncameraplugininatvision {
 
@@ -72,6 +76,22 @@ namespace margelo::nitro::visioncameraplugininatvision {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JNativeResult>(jni::alias_ref<margelo::nitro::camera::JHybridFrameSpec::JavaPart> /* frame */, jni::alias_ref<JNativeFrameOptions> /* options */)>("predictFrame");
     auto __result = method(_javaPart, std::dynamic_pointer_cast<margelo::nitro::camera::JHybridFrameSpec>(frame)->getJavaPart(), JNativeFrameOptions::fromCpp(options));
     return __result->toCpp();
+  }
+  std::shared_ptr<Promise<NativeResult>> JHybridNativeModelSpec::predictImage(const NativeImageOptions& options) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JNativeImageOptions> /* options */)>("predictImage");
+    auto __result = method(_javaPart, JNativeImageOptions::fromCpp(options));
+    return [&]() {
+      auto __promise = Promise<NativeResult>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<JNativeResult>(__boxedResult);
+        __promise->resolve(__result->toCpp());
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
   }
   std::shared_ptr<Promise<NativeResult>> JHybridNativeModelSpec::predictLocation(const NativeLocation& location) {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JNativeLocation> /* location */)>("predictLocation");

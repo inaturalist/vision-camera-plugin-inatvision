@@ -28,12 +28,6 @@ jest.mock('react-native', () => ({
     select: jest.fn(),
   },
   NativeModules: {
-    VisionCameraPluginInatVision: {
-      getPredictionsForImage: jest.fn(() =>
-        Promise.resolve({
-          predictions: [],
-        }),
-      ),
-    },
+    VisionCameraPluginInatVision: {},
   },
 }));

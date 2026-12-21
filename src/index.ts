@@ -5,7 +5,6 @@ export {
 } from './commonAncestor';
 export { createInatVisionModel } from './createInatVisionModel';
 export { getCellLocation } from './getCellLocation';
-export { getPredictionsForImage } from './getPredictionsForImage';
 export { addLogListener, removeLogListener } from './logListener';
 export { scalePrediction } from './scalePrediction';
 export { useInatVisionModel } from './useInatVisionModel';

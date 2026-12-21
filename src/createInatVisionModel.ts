@@ -4,6 +4,11 @@ import { createSynchronizable } from 'react-native-worklets';
 import { factory } from './factory';
 import { lookUpLocation } from './lookUpLocation';
 import {
+  handleImageResult,
+  nativeImageOptions,
+  withCellLocation,
+} from './predictImage';
+import {
   handleResult,
   nativeFrameOptions,
   toNativePrediction,
@@ -12,13 +17,16 @@ import type { StoredResult } from './predictFrame';
 import type { InatVisionModel } from './specs/InatVisionModel';
 import type { ModelOptions } from './specs/ModelOptions';
 import type { Options } from './specs/Options';
+import type { OptionsForImage } from './specs/OptionsForImage';
 import type { OptionsForLocation } from './specs/OptionsForLocation';
 import type { Result } from './specs/Result';
+import type { ResultForImage } from './specs/ResultForImage';
 import type { ResultForLocation } from './specs/ResultForLocation';
 import {
   locationIsValid,
   modelOptionsAreValid,
   optionsAreValidForFrame,
+  optionsAreValidForImage,
 } from './validation';
 
 /**
@@ -47,6 +55,27 @@ export async function createInatVisionModel(
     }
     const result = native.predictFrame(frame, nativeFrameOptions(frameOptions));
     return handleResult(result, frameOptions, storedResults);
+  };
+  const predictImage = async (
+    imageOptions: OptionsForImage,
+  ): Promise<ResultForImage> => {
+    optionsAreValidForImage(imageOptions);
+    if (imageOptions.useGeomodel && !hasGeomodel) {
+      throw new Error(
+        'useGeomodel needs a model that was created with a geomodelPath.',
+      );
+    }
+    const newOptions = withCellLocation(imageOptions);
+    const result = await native.predictImage(nativeImageOptions(newOptions));
+    return handleImageResult(
+      {
+        ...result,
+        predictions: result.predictions.map((prediction) =>
+          toNativePrediction(prediction),
+        ),
+      },
+      newOptions,
+    );
   };
   const predictLocation = async (
     locationOptions: OptionsForLocation,
@@ -82,5 +111,12 @@ export async function createInatVisionModel(
     native.dispose();
   };
 
-  return { options, predict, predictLocation, resetStoredResults, dispose };
+  return {
+    options,
+    predict,
+    predictImage,
+    predictLocation,
+    resetStoredResults,
+    dispose,
+  };
 }

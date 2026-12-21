@@ -1,4 +1,10 @@
-import { beforeAll, describe, expect, it } from 'react-native-harness';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from 'react-native-harness';
 import * as InatVision from 'vision-camera-plugin-inatvision';
 import {
   ensureModelFiles,
@@ -21,27 +27,35 @@ const modeCases = [
   { mode: InatVision.MODE.COMMON_ANCESTOR, useGeomodel: true },
 ] satisfies { mode: InatVision.MODE; useGeomodel: boolean }[];
 
-describe('getPredictionsForImage', () => {
+describe('predictImage', () => {
   let fixtureUri: string;
+  let model: InatVision.InatVisionModel;
 
   beforeAll(async () => {
     await ensureModelFiles();
     fixtureUri = await stageFixture();
+    model = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+      geomodelPath,
+    });
+  });
+
+  afterAll(() => {
+    model.dispose();
   });
 
   for (const { mode, useGeomodel } of modeCases) {
     const label = `${mode} ${useGeomodel ? 'with' : 'without'} geomodel`;
     const geomodelOptions = useGeomodel
-      ? { useGeomodel, geomodelPath, location: testLocationEurope }
+      ? { useGeomodel, location: testLocationEurope }
       : {};
 
     if (mode === InatVision.MODE.BEST_BRANCH) {
       it(`${label}: returns top KPCOFGS predictions above the threshold`, async () => {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           confidenceThreshold,
           ...geomodelOptions,
@@ -55,11 +69,8 @@ describe('getPredictionsForImage', () => {
       });
 
       it(`${label}: ends the branch at the expected taxon`, async () => {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           confidenceThreshold,
           ...geomodelOptions,
@@ -72,11 +83,8 @@ describe('getPredictionsForImage', () => {
       });
     } else {
       it(`${label}: returns at most 10 leaf predictions`, async () => {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           ...geomodelOptions,
         });
@@ -89,11 +97,8 @@ describe('getPredictionsForImage', () => {
       });
 
       it(`${label}: only returns a common ancestor between genus and superfamily with a score of at least 78`, async (context) => {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           ...geomodelOptions,
         });
@@ -110,11 +115,8 @@ describe('getPredictionsForImage', () => {
       });
 
       it(`${label}: predicts the expected taxon as top leaf`, async () => {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           ...geomodelOptions,
         });
@@ -128,11 +130,8 @@ describe('getPredictionsForImage', () => {
     }
 
     it(`${label}: ${useGeomodel ? 'includes' : 'omits'} geo scores`, async () => {
-      const result = await InatVision.getPredictionsForImage({
+      const result = await model.predictImage({
         uri: fixtureUri,
-        version: modelVersion,
-        modelPath,
-        taxonomyPath,
         mode,
         ...geomodelOptions,
       });
@@ -154,17 +153,14 @@ describe('getPredictionsForImage', () => {
     it(`returns the same top leaf combined score for every mode ${useGeomodel ? 'with' : 'without'} geomodel`, async () => {
       const scores: (number | undefined)[] = [];
       const geomodelOptions: InatVision.GeomodelOptions = useGeomodel
-        ? { useGeomodel, geomodelPath, location: testLocationEurope }
+        ? { useGeomodel, location: testLocationEurope }
         : {};
       for (const mode of [
         InatVision.MODE.BEST_BRANCH,
         InatVision.MODE.COMMON_ANCESTOR,
       ]) {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           ...geomodelOptions,
         });
@@ -190,11 +186,8 @@ describe('getPredictionsForImage', () => {
 
   for (const { label, toUri } of uriCases) {
     it(`accepts ${label} as uri`, async () => {
-      const result = await InatVision.getPredictionsForImage({
+      const result = await model.predictImage({
         uri: toUri(fixtureUri),
-        version: modelVersion,
-        modelPath,
-        taxonomyPath,
         mode: InatVision.MODE.COMMON_ANCESTOR,
       });
 
@@ -204,12 +197,28 @@ describe('getPredictionsForImage', () => {
 
   it('rejects when the image does not exist', async () => {
     await expect(
-      InatVision.getPredictionsForImage({
+      model.predictImage({
         uri: 'file:///does/not/exist.jpg',
-        version: modelVersion,
-        modelPath,
-        taxonomyPath,
       }),
     ).rejects.toThrow();
+  });
+
+  it('rejects useGeomodel for a model without a geomodel', async () => {
+    const withoutGeomodel = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+    });
+
+    await expect(
+      withoutGeomodel.predictImage({
+        uri: fixtureUri,
+        useGeomodel: true,
+        location: testLocationEurope,
+      }),
+    ).rejects.toThrow(
+      'useGeomodel needs a model that was created with a geomodelPath.',
+    );
+    withoutGeomodel.dispose();
   });
 });

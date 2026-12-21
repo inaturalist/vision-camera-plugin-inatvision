@@ -2,8 +2,10 @@ import type { Frame } from 'react-native-vision-camera';
 
 import type { ModelOptions } from './ModelOptions';
 import type { Options } from './Options';
+import type { OptionsForImage } from './OptionsForImage';
 import type { OptionsForLocation } from './OptionsForLocation';
 import type { Result } from './Result';
+import type { ResultForImage } from './ResultForImage';
 import type { ResultForLocation } from './ResultForLocation';
 
 /**
@@ -24,6 +26,10 @@ export interface InatVisionModel {
    * best of them.
    */
   predict(frame: Frame, options?: Options): Result;
+  /**
+   * Predicts on an image file.
+   */
+  predictImage(options: OptionsForImage): Promise<ResultForImage>;
   /**
    * The taxa the geomodel expects at a location. Needs a model that was
    * created with a `geomodelPath`.

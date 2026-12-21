@@ -29,6 +29,14 @@ The model files are loaded once into a model object, as in the VisionCamera libr
 - `geomodelPath` is optional. Without it, `useGeomodel: true` throws. With it, `useGeomodel` can still be switched per frame.
 - With `useGeomodel: true` the `location` needs an `elevation`: pass the result of `getCellLocation`.
 - `resetStoredResults()` is `model.resetStoredResults()`. Every model stores its own frame results.
+- `getPredictionsForImage(options)` is `model.predictImage(options)`, without the options the model already has:
+
+  ```diff
+  -const result = await getPredictionsForImage({ uri, version, modelPath, taxonomyPath, geomodelPath, useGeomodel, location });
+  +const result = await model.predictImage({ uri, useGeomodel, location });
+  ```
+
+  Invalid options reject the promise, they no longer throw before one is returned. `useGeomodel: true` rejects for a model created without a `geomodelPath`.
 - `getPredictionsForLocation(options)` is `model.predictLocation({ location })`, on a model created with a `geomodelPath`:
 
   ```diff
@@ -37,7 +45,7 @@ The model files are loaded once into a model object, as in the VisionCamera libr
   ```
 
   An invalid location rejects the promise, it no longer throws before one is returned. `result.options` holds only the `location` that was predicted for.
-- The option types changed with it: `OptionsForLocation` has only `location`, `Options` has no `version`, `modelPath`, `taxonomyPath` and `geomodelPath`, `ModelOptions` has them.
+- The option types changed with it: `OptionsForLocation` has only `location`, `OptionsForImage` and `GeomodelOptions` have no `version` and no paths, `Options` has no `version`, `modelPath`, `taxonomyPath` and `geomodelPath`, `ModelOptions` has them.
 
 # Unreleased: stricter TypeScript types
 
@@ -50,14 +58,14 @@ Nothing of this changes at runtime. TypeScript code may need these changes:
 +const version: ModelVersion = '2.30';
 ```
 
-`useGeomodel: true` requires `location` and `geomodelPath`. If `useGeomodel` or the location is only known at runtime, build the geomodel options first:
+`useGeomodel: true` requires `location`. If `useGeomodel` or the location is only known at runtime, build the geomodel options first:
 
 ```ts
 const geomodelOptions: GeomodelOptions =
   useGeomodel && location
-    ? { useGeomodel: true, geomodelPath, location }
+    ? { useGeomodel: true, location }
     : {};
-const result = await getPredictionsForImage({ uri, version, modelPath, taxonomyPath, ...geomodelOptions });
+const result = await model.predictImage({ uri, ...geomodelOptions });
 ```
 
 Predicting a location resolves with `ResultForLocation` instead of `Result`. It has no `timestamp`, and its predictions are `NativePrediction`s: they have no `combined_score` and their `geo_score` is a fraction of 1.

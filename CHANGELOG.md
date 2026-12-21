@@ -21,7 +21,7 @@ in case of vulnerabilities.
 ## [Unreleased] - YYYY-MM-DD
 ### Added
 - `createInatVisionModel` and the `useInatVisionModel` hook load the model files once and return an `InatVisionModel`. Its `dispose()` releases them
-- `topLeafCombinedScore` on results of frame predictions and `getPredictionsForImage`
+- `topLeafCombinedScore` on results of frame and image predictions
 - Exported the types `Options`, `OptionsForImage`, `OptionsForLocation`, `RANK` and `RANK_LEVEL`
 - `NativePrediction` type for predictions with unscaled scores. `scalePrediction`, `limitLeafPredictionsThatIncludeHumans`, `commonAncestorFromPredictions` and `commonAncestorFromAggregatedScores` accept it
 ### Changed
@@ -29,13 +29,15 @@ in case of vulnerabilities.
 - Android: the library is compiled for Java 17 instead of 1.8
 - The `exports` entry that points at `src/` uses the condition `vision-camera-plugin-inatvision-source` instead of `source`
 - Breaking: frames are predicted with `model.predict(frame, options)` instead of `inatVision(frame, options)`. `version`, `modelPath`, `taxonomyPath` and `geomodelPath` are options of the model, no longer of every frame. See MIGRATION.md
+- Breaking: images are predicted with `model.predictImage(options)` instead of `getPredictionsForImage(options)`, without `version`, `modelPath`, `taxonomyPath` and `geomodelPath` in the options. Invalid options reject the promise instead of throwing. On Android the model files are no longer loaded for every image. See MIGRATION.md
+- Predictions of `predictImage` have a `rank` on iOS too
 - Breaking: locations are predicted with `model.predictLocation({ location })` instead of `getPredictionsForLocation(options)`. The model has to be created with a `geomodelPath`. An invalid location rejects the promise instead of throwing, and `options` of the result holds only the `location`. The model files are no longer loaded on every call. See MIGRATION.md
 - Predictions of `predictLocation` have a `rank` on iOS too
 - Breaking: stored frame results belong to a model. `model.resetStoredResults()` replaces `resetStoredResults()`
 - Breaking: on a frame, `useGeomodel: true` throws for a `location` without `elevation` and for a model created without a `geomodelPath`. iOS used an elevation of 0 before, Android crashed
 - Android: `cropRatio` and `negativeFilter` apply to the frame they are passed with. Leaving them out used the value of the previous frame before
 - Breaking (types only): `version` is typed as `ModelVersion` (`'2.30' | 'small_2'`) instead of `string`
-- Breaking (types only): `useGeomodel: true` requires `location` and `geomodelPath` in the option types (`GeomodelOptions`). Both were already required at runtime
+- Breaking (types only): `useGeomodel: true` requires `location` in the option types (`GeomodelOptions`). It was already required at runtime
 - Breaking (types only): predicting a location resolves with the new `ResultForLocation` type instead of `Result`. It never had a `timestamp`, and its predictions are `NativePrediction`s without `combined_score` whose `geo_score` is a fraction of 1. The values returned are unchanged
 ### Fixed
 - iOS: with `useCommonAncestor`, the native predictions contained an empty object instead of Life. Life is now a candidate as on Android, so with `commonAncestorRankType` `MAJOR` or `UNRESTRICTED` it can be returned as the common ancestor

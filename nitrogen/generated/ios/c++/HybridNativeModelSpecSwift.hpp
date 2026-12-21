@@ -22,6 +22,8 @@ namespace margelo::nitro::camera { class HybridFrameSpec; }
 namespace margelo::nitro::visioncameraplugininatvision { struct NativeFrameOptions; }
 // Forward declaration of `NativeLocation` to properly resolve imports.
 namespace margelo::nitro::visioncameraplugininatvision { struct NativeLocation; }
+// Forward declaration of `NativeImageOptions` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct NativeImageOptions; }
 
 #include "NativeResult.hpp"
 #include "NativeTaxonPrediction.hpp"
@@ -33,6 +35,7 @@ namespace margelo::nitro::visioncameraplugininatvision { struct NativeLocation; 
 #include "NativeFrameOptions.hpp"
 #include "NativeLocation.hpp"
 #include <NitroModules/Promise.hpp>
+#include "NativeImageOptions.hpp"
 
 #include "VisionCameraPluginInatVision-Swift-Cxx-Umbrella.hpp"
 
@@ -86,6 +89,14 @@ namespace margelo::nitro::visioncameraplugininatvision {
     // Methods
     inline NativeResult predictFrame(const std::shared_ptr<margelo::nitro::camera::HybridFrameSpec>& frame, const NativeFrameOptions& options) override {
       auto __result = _swiftPart.predictFrame(frame, std::forward<decltype(options)>(options));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<NativeResult>> predictImage(const NativeImageOptions& options) override {
+      auto __result = _swiftPart.predictImage(std::forward<decltype(options)>(options));
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

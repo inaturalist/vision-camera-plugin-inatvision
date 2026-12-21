@@ -203,23 +203,23 @@ export default function App(): React.JSX.Element {
 
   function predict(uri: string) {
     const timeBefore = new Date().getTime();
-    InatVision.getPredictionsForImage({
-      uri,
-      version: modelVersion,
-      modelPath,
-      taxonomyPath,
-      mode: useCommonAncestor
-        ? InatVision.MODE.COMMON_ANCESTOR
-        : InatVision.MODE.BEST_BRANCH,
-      confidenceThreshold,
-      cropRatio: 0.88,
-      useGeomodel,
-      geomodelPath,
-      location: {
-        latitude: testLocationEuropeNoElevation.latitude,
-        longitude: testLocationEuropeNoElevation.longitude,
-      },
-    })
+    if (!model) {
+      return;
+    }
+    model
+      .predictImage({
+        uri,
+        mode: useCommonAncestor
+          ? InatVision.MODE.COMMON_ANCESTOR
+          : InatVision.MODE.BEST_BRANCH,
+        confidenceThreshold,
+        cropRatio: 0.88,
+        useGeomodel,
+        location: {
+          latitude: testLocationEuropeNoElevation.latitude,
+          longitude: testLocationEuropeNoElevation.longitude,
+        },
+      })
       .then((result) => {
         const timeAfter = new Date().getTime();
         console.log('time taken ms: ', timeAfter - timeBefore);
@@ -230,7 +230,7 @@ export default function App(): React.JSX.Element {
         setViewStatus(VIEW_STATUS.RESULT);
       })
       .catch((err) => {
-        console.log('getPredictionsForImage Error', err);
+        console.log('predictImage Error', err);
       });
   }
 

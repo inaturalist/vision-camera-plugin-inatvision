@@ -33,18 +33,11 @@ type Equal<A, B> =
 type Expect<T extends true> = T;
 
 type FrameOptions = NonNullable<Parameters<InatVisionModel['predict']>[1]>;
-type ImageOptions = Parameters<typeof InatVision.getPredictionsForImage>[0];
+type ImageOptions = Parameters<InatVisionModel['predictImage']>[0];
 type LocationOptions = Parameters<InatVisionModel['predictLocation']>[0];
 
 type BaseOptionKeys =
-  | 'version'
-  | 'modelPath'
-  | 'taxonomyPath'
-  | 'confidenceThreshold'
-  | 'cropRatio'
-  | 'useGeomodel'
-  | 'location'
-  | 'geomodelPath';
+  'confidenceThreshold' | 'cropRatio' | 'useGeomodel' | 'location';
 
 export type PublicApiTypeChecks = [
   // Types
@@ -149,18 +142,17 @@ export type PublicApiTypeChecks = [
     >
   >,
   Expect<Equal<ModelVersion, '2.30' | 'small_2'>>,
-  Expect<Equal<ImageOptions['version'], ModelVersion>>,
-  // useGeomodel: true requires location and geomodelPath
+  // useGeomodel: true requires location
   Expect<
     Equal<
       Extract<GeomodelOptions, { useGeomodel: true }>,
-      { useGeomodel: true; location: Location; geomodelPath: string }
+      { useGeomodel: true; location: Location }
     >
   >,
   Expect<
     Equal<
       Exclude<GeomodelOptions, { useGeomodel: true }>,
-      { useGeomodel?: false; location?: Location; geomodelPath?: string }
+      { useGeomodel?: false; location?: Location }
     >
   >,
   // On a frame, useGeomodel: true requires a location
@@ -211,6 +203,7 @@ export type PublicApiTypeChecks = [
       keyof InatVisionModel,
       | 'options'
       | 'predict'
+      | 'predictImage'
       | 'predictLocation'
       | 'resetStoredResults'
       | 'dispose'
@@ -227,10 +220,7 @@ export type PublicApiTypeChecks = [
   >,
   Expect<Equal<ReturnType<InatVisionModel['predict']>, Result>>,
   Expect<
-    Equal<
-      ReturnType<typeof InatVision.getPredictionsForImage>,
-      Promise<ResultForImage>
-    >
+    Equal<ReturnType<InatVisionModel['predictImage']>, Promise<ResultForImage>>
   >,
   Expect<
     Equal<
@@ -299,7 +289,6 @@ describe('public API', () => {
       'commonAncestorFromPredictions',
       'createInatVisionModel',
       'getCellLocation',
-      'getPredictionsForImage',
       'limitLeafPredictionsThatIncludeHumans',
       'removeLogListener',
       'scalePrediction',

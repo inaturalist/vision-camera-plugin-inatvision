@@ -2,6 +2,7 @@ import type { HybridObject } from 'react-native-nitro-modules';
 import type { Frame } from 'react-native-vision-camera';
 
 import type { NativeFrameOptions } from './NativeFrameOptions';
+import type { NativeImageOptions } from './NativeImageOptions';
 import type { NativeLocation } from './NativeLocation';
 import type { NativeResult } from './NativeResult';
 
@@ -14,6 +15,7 @@ export interface NativeModel extends HybridObject<{
   android: 'kotlin';
 }> {
   predictFrame(frame: Frame, options: NativeFrameOptions): NativeResult;
+  predictImage(options: NativeImageOptions): Promise<NativeResult>;
   /**
    * The leaf taxa the geomodel expects at the location.
    */

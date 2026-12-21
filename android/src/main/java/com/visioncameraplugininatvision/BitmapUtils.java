@@ -203,4 +203,13 @@ public class BitmapUtils {
     }
     return scaled;
   }
+
+  /**
+   * Decodes the image file at {@code uri}, a file path or a {@code file://} URL. Null when the
+   * file cannot be read as an image.
+   */
+  @Nullable
+  public static Bitmap decodeFile(String uri) {
+    return BitmapFactory.decodeFile(Uri.parse(uri).getPath());
+  }
 }

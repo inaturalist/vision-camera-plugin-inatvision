@@ -16,7 +16,7 @@ const baseOptions = {
   modelPath: '/model',
   taxonomyPath: '/taxonomy',
 } as const;
-const imageOptions = { ...baseOptions, uri: '/image' };
+const imageOptions = { uri: '/image' };
 
 // Numbers from min to max: evenly spread ones, and unusual doubles
 const within = (min: number, max: number) =>
@@ -96,11 +96,6 @@ describe('option validation', () => {
           const message = 'This model version is not supported.';
           expect(() =>
             modelOptionsAreValid({ ...baseOptions, version } as ModelOptions),
-          ).toThrow(message);
-          expect(() =>
-            optionsAreValidForImage(
-              asImageOptions({ ...imageOptions, version }),
-            ),
           ).toThrow(message);
         },
       ),

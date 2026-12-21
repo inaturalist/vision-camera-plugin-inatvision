@@ -15,6 +15,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
     // load custom methods/properties
     registerHybrids(this, [](Prototype& prototype) {
       prototype.registerHybridMethod("predictFrame", &HybridNativeModelSpec::predictFrame);
+      prototype.registerHybridMethod("predictImage", &HybridNativeModelSpec::predictImage);
       prototype.registerHybridMethod("predictLocation", &HybridNativeModelSpec::predictLocation);
     });
   }

@@ -23,6 +23,18 @@ NS_ASSUME_NONNULL_BEGIN
                           elevation:(nullable NSNumber*)elevation
                taxonomyRollupCutoff:(nullable NSNumber*)taxonomyRollupCutoff;
 
+/// Predicts on an image: a file path, a `file://` URL or a `ph://` photo library
+/// asset. Blocks until the image is read, so not for the main thread. Returns
+/// the same as for a frame, with every taxon above the cutoff instead of the
+/// best branch when `commonAncestor` is set, or nil with an error when the image
+/// cannot be read.
+- (nullable NSDictionary*)predictImageAtUri:(NSString*)uri
+                                   latitude:(nullable NSNumber*)latitude
+                                  longitude:(nullable NSNumber*)longitude
+                                  elevation:(nullable NSNumber*)elevation
+                             commonAncestor:(BOOL)commonAncestor
+                                      error:(NSError**)error;
+
 /// The leaf taxa the geomodel expects at the location. Returns `predictions`
 /// and `timeElapsed`. Needs a geomodel.
 - (NSDictionary*)predictLocationWithLatitude:(double)latitude longitude:(double)longitude elevation:(double)elevation;

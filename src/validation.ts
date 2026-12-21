@@ -79,7 +79,6 @@ export function modelOptionsAreValid(options: ModelOptions): boolean {
 }
 
 export function optionsAreValidForImage(options: OptionsForImage): boolean {
-  versionIsValid(options.version);
   return optionsAreValid(options);
 }
 

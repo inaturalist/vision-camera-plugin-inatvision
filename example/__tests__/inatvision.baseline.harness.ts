@@ -1,5 +1,11 @@
 import { Platform } from 'react-native';
-import { beforeAll, describe, expect, it } from 'react-native-harness';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from 'react-native-harness';
 import * as InatVision from 'vision-camera-plugin-inatvision';
 import {
   ensureModelFiles,
@@ -687,31 +693,39 @@ const expectSnapshots = (
 
 describe('baseline scores', () => {
   let fixtureUri: string;
+  let model: InatVision.InatVisionModel;
 
   beforeAll(async () => {
     await ensureModelFiles();
     fixtureUri = await stageFixture();
+    model = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+      geomodelPath,
+    });
+  });
+
+  afterAll(() => {
+    model.dispose();
   });
 
   for (const useGeomodel of [false, true]) {
     const key = useGeomodel ? 'withGeomodel' : 'withoutGeomodel';
 
-    it(`getPredictionsForImage ${useGeomodel ? 'with' : 'without'} geomodel matches the baseline`, async () => {
+    it(`predictImage ${useGeomodel ? 'with' : 'without'} geomodel matches the baseline`, async () => {
       const geomodelOptions: InatVision.GeomodelOptions = useGeomodel
-        ? { useGeomodel, geomodelPath, location: testLocationEurope }
+        ? { useGeomodel, location: testLocationEurope }
         : {};
       const options: InatVision.OptionsForImage = {
         uri: fixtureUri,
-        version: modelVersion,
-        modelPath,
-        taxonomyPath,
         ...geomodelOptions,
       };
-      const commonAncestor = await InatVision.getPredictionsForImage({
+      const commonAncestor = await model.predictImage({
         ...options,
         mode: InatVision.MODE.COMMON_ANCESTOR,
       });
-      const bestBranch = await InatVision.getPredictionsForImage({
+      const bestBranch = await model.predictImage({
         ...options,
         mode: InatVision.MODE.BEST_BRANCH,
       });
@@ -735,16 +749,9 @@ describe('baseline scores', () => {
   }
 
   it('predictLocation matches the baseline', async () => {
-    const model = await InatVision.createInatVisionModel({
-      version: modelVersion,
-      modelPath,
-      taxonomyPath,
-      geomodelPath,
-    });
     const result = await model.predictLocation({
       location: testLocationEurope,
     });
-    model.dispose();
     const actual = [...result.predictions]
       .sort((a, b) => (b.geo_score ?? 0) - (a.geo_score ?? 0))
       .slice(0, TOP_COUNT)

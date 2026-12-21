@@ -1,6 +1,7 @@
 #import "VCPInatVisionModel.h"
 
 @import UIKit;
+@import Photos;
 @import Vision;
 @import CoreML;
 @import CoreGraphics;
@@ -93,6 +94,117 @@ static NSError* VCPModelError(NSString* message) {
   NSMutableArray* predictions = [NSMutableArray array];
   NSArray* bestBranch = [self.taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
   for (VCPPrediction* prediction in bestBranch) {
+    [predictions addObject:[prediction asDict]];
+  }
+
+  NSTimeInterval timeElapsed = [[NSDate date] timeIntervalSinceDate:startDate];
+
+  return @{
+    @"predictions" : predictions,
+    @"topLeafCombinedScore" : @(topLeafCombinedScore),
+    @"timeElapsed" : @(timeElapsed),
+  };
+}
+
+- (nullable NSDictionary*)predictImageAtUri:(NSString*)uri
+                                   latitude:(nullable NSNumber*)latitude
+                                  longitude:(nullable NSNumber*)longitude
+                                  elevation:(nullable NSNumber*)elevation
+                             commonAncestor:(BOOL)commonAncestor
+                                      error:(NSError**)error {
+  // Start timestamp
+  NSDate* startDate = [NSDate date];
+
+  MLMultiArray* geomodelPreds = nil;
+  if (self.geomodel != nil && latitude != nil && longitude != nil && elevation != nil) {
+    geomodelPreds = [self.geomodel predictionsForLat:latitude.floatValue lng:longitude.floatValue elevation:elevation.floatValue];
+  }
+
+  MLMultiArray* visionScores = nil;
+  // If uri starts with ph://, it's a photo library asset
+  if ([uri hasPrefix:@"ph://"]) {
+    // Convert ph:// path to local identifier
+    NSString* localIdentifier = [uri stringByReplacingOccurrencesOfString:@"ph://" withString:@""];
+
+    // Fetch the asset
+    PHFetchResult<PHAsset*>* assetResult = [PHAsset fetchAssetsWithLocalIdentifiers:@[ localIdentifier ] options:nil];
+    PHAsset* asset = [assetResult firstObject];
+    if (!asset) {
+      if (error) {
+        *error = VCPModelError(@"Asset not found");
+      }
+      return nil;
+    }
+
+    // Fetch image data. Synchronous, so the handler has run when the request returns
+    PHImageRequestOptions* requestOptions = [[PHImageRequestOptions alloc] init];
+    requestOptions.synchronous = YES;
+    __block NSData* assetData = nil;
+    __block UIImageOrientation assetOrientation = UIImageOrientationUp;
+    [[PHImageManager defaultManager]
+        requestImageDataForAsset:asset
+                         options:requestOptions
+                   resultHandler:^(NSData* _Nullable imageData, NSString* _Nullable dataUTI, UIImageOrientation orientation, NSDictionary* _Nullable info) {
+                     assetData = imageData;
+                     assetOrientation = orientation;
+                   }];
+    if (!assetData) {
+      if (error) {
+        *error = VCPModelError(@"Image data not found");
+      }
+      return nil;
+    }
+    visionScores = [self.visionModel visionPredictionsForImageData:assetData orientation:assetOrientation];
+  } else {
+    // `uri` may be a `file://` URL or a bare filesystem path. `URLWithString:`
+    // only parses the former; for a bare path it returns a scheme-less URL that
+    // later fails `CGImageSourceCreateWithURL`, and it returns nil for paths
+    // containing characters that are invalid in a URL (e.g. spaces). Use
+    // `fileURLWithPath:` for anything that isn't already a `file://` URL.
+    NSURL* imageURL;
+    if ([uri hasPrefix:@"file://"]) {
+      imageURL = [NSURL URLWithString:uri];
+    } else {
+      imageURL = [NSURL fileURLWithPath:uri];
+    }
+    if (!imageURL) {
+      if (error) {
+        *error = VCPModelError(@"Invalid image URI format");
+      }
+      return nil;
+    }
+
+    // Check if the image format is supported
+    CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)imageURL, NULL);
+    if (!source) {
+      if (error) {
+        *error = VCPModelError(@"Image format not supported or file not accessible");
+      }
+      return nil;
+    }
+    CFRelease(source);
+
+    visionScores = [self.visionModel visionPredictionsForUrl:imageURL];
+  }
+
+  // Combine vision scores with geomodel scores
+  MLMultiArray* results = nil;
+  if (geomodelPreds != nil) {
+    NSError* err = nil;
+    results = [VCPMLUtils combineVisionScores:visionScores with:geomodelPreds error:&err];
+    results = [VCPMLUtils normalizeMultiArray:results error:&err];
+  } else {
+    results = visionScores;
+  }
+
+  // Highest combined score of any leaf, before the taxonomy applies its cutoff
+  // and re-normalization
+  float topLeafCombinedScore = [self.taxonomy deriveTopScoreRatioCutoff:results];
+
+  NSMutableArray* predictions = [NSMutableArray array];
+  NSArray* taxa = commonAncestor ? [self.taxonomy inflateCommonAncestorFromClassification:results visionScores:visionScores geoScores:geomodelPreds]
+                                 : [self.taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
+  for (VCPPrediction* prediction in taxa) {
     [predictions addObject:[prediction asDict]];
   }
 

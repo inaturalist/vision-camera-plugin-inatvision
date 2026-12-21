@@ -15,6 +15,7 @@ public protocol HybridNativeModelSpec_protocol: HybridObject {
 
   // Methods
   func predictFrame(frame: (any HybridFrameSpec), options: NativeFrameOptions) throws -> NativeResult
+  func predictImage(options: NativeImageOptions) throws -> Promise<NativeResult>
   func predictLocation(location: NativeLocation) throws -> Promise<NativeResult>
 }
 

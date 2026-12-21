@@ -18,7 +18,6 @@ import {
 // TAXONOMY_SEED=<seed> runs the same ones again. TAXONOMY_RUNS=<number> sets
 // how many taxonomies are generated.
 
-const LIFE = 48460;
 const seed = process.env.TAXONOMY_SEED
   ? Number(process.env.TAXONOMY_SEED)
   : Math.floor(Math.random() * 2 ** 31);
@@ -186,10 +185,6 @@ const knownDifferences = {
     androidPrediction.geo_score === 0
       ? { ...androidPrediction, geo_score: null }
       : androidPrediction,
-  // In the common ancestor mode iOS returns an empty object for Life.
-  // Android returns Life with its scores.
-  life: (prediction) =>
-    prediction.taxon_id !== undefined && prediction.taxon_id !== LIFE,
   // With a cutoff of 0, taxa with a score of 0 are kept. In the common
   // ancestor mode iOS then also returns those below a taxon without a score,
   // Android does not.
@@ -245,10 +240,7 @@ function difference(testCase, android, ios) {
   if (testCase.mode === 'ancestor') {
     // The common ancestor predictions come in no particular order
     const compared = (predictions) =>
-      predictions
-        .filter(knownDifferences.life)
-        .filter(knownDifferences.withoutScore)
-        .sort(byTaxonId);
+      predictions.filter(knownDifferences.withoutScore).sort(byTaxonId);
     androidPredictions = compared(androidPredictions);
     iosPredictions = compared(iosPredictions);
   }

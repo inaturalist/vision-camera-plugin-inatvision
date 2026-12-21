@@ -218,19 +218,8 @@ describe('native taxonomy', () => {
     () => {
       const run = buildIosTaxonomy(path.join(dir, 'ios'));
 
-      // In the common ancestor mode iOS returns an empty object for Life,
-      // because Life is not in its lookup of taxa by id
-      const withoutLife = (result, index) =>
-        cases[index].mode === 'ancestor'
-          ? {
-              ...result,
-              predictions: result.predictions.map((prediction) =>
-                prediction.taxon_id === LIFE ? {} : prediction,
-              ),
-            }
-          : result;
       expect(sorted(run([[taxonomyPath, casesPath]])[0])).toEqual(
-        sorted(expected.map(withoutLife)),
+        sorted(expected),
       );
     },
   );

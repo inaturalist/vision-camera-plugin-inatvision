@@ -2,7 +2,7 @@
 // hand to JavaScript. src/__tests__/helpers/taxonomyDrivers.js describes the
 // file formats.
 //
-// Usage: VCPTaxonomyDriver taxonomy.csv cases.txt
+// Usage: VCPTaxonomyDriver taxonomy.csv cases.txt [taxonomy.csv cases.txt ...]
 
 @import Foundation;
 @import CoreML;
@@ -57,47 +57,49 @@ static void appendPrediction(NSMutableString* out, NSDictionary* dict) {
 
 int main(int argc, const char* argv[]) {
   @autoreleasepool {
-    if (argc != 3) {
-      fprintf(stderr, "usage: VCPTaxonomyDriver taxonomy.csv cases.txt\n");
+    if (argc < 3 || argc % 2 != 1) {
+      fprintf(stderr, "usage: VCPTaxonomyDriver taxonomy.csv cases.txt [taxonomy.csv cases.txt ...]\n");
       return 1;
     }
-    NSString* taxonomyPath = @(argv[1]);
-    NSString* casesFile = [NSString stringWithContentsOfFile:@(argv[2]) encoding:NSUTF8StringEncoding error:nil];
-    NSArray<NSString*>* lines = [casesFile componentsSeparatedByString:@"\n"];
     NSMutableString* out = [NSMutableString string];
-    for (NSUInteger i = 0; i + 3 < lines.count; i += 4) {
-      NSArray<NSString*>* header = [lines[i] componentsSeparatedByString:@" "];
-      NSString* caseId = header[1];
-      NSString* mode = header[2];
-      NSNumber* cutoff = [header[3] isEqualToString:@"-"] ? nil : @(header[3].doubleValue);
-      MLMultiArray* combined = parseFloats(lines[i + 1]);
-      MLMultiArray* vision = parseFloats(lines[i + 2]);
-      MLMultiArray* geo = parseFloats(lines[i + 3]);
+    for (int arg = 1; arg + 1 < argc; arg += 2) {
+      // One taxonomy for all cases of a file, like one classifier for many frames
+      VCPTaxonomy* taxonomy = [[VCPTaxonomy alloc] initWithTaxonomyFile:@(argv[arg])];
+      [out appendString:@"taxonomy\n"];
 
-      // A new taxonomy per case, like a new classifier in the app
-      VCPTaxonomy* taxonomy = [[VCPTaxonomy alloc] initWithTaxonomyFile:taxonomyPath];
+      NSString* casesFile = [NSString stringWithContentsOfFile:@(argv[arg + 1]) encoding:NSUTF8StringEncoding error:nil];
+      NSArray<NSString*>* lines = [casesFile componentsSeparatedByString:@"\n"];
+      for (NSUInteger i = 0; i + 3 < lines.count; i += 4) {
+        NSArray<NSString*>* header = [lines[i] componentsSeparatedByString:@" "];
+        NSString* caseId = header[1];
+        NSString* mode = header[2];
+        NSNumber* cutoff = [header[3] isEqualToString:@"-"] ? nil : @(header[3].doubleValue);
+        MLMultiArray* combined = parseFloats(lines[i + 1]);
+        MLMultiArray* vision = parseFloats(lines[i + 2]);
+        MLMultiArray* geo = parseFloats(lines[i + 3]);
 
-      [out appendFormat:@"case\t%@\n", caseId];
-      NSArray* predictions;
-      if ([mode isEqualToString:@"nearby"]) {
-        predictions = [taxonomy expectedNearbyFromClassification:geo];
-      } else {
-        // The same calls as in VisionCameraPluginInatVision.m
-        float top = [taxonomy deriveTopScoreRatioCutoff:combined];
-        if (cutoff) {
-          [taxonomy setTaxonomyRollupCutoff:cutoff.floatValue];
-        }
-        if ([mode isEqualToString:@"ancestor"]) {
-          predictions = [taxonomy inflateCommonAncestorFromClassification:combined visionScores:vision geoScores:geo];
+        [out appendFormat:@"case\t%@\n", caseId];
+        NSArray* predictions;
+        if ([mode isEqualToString:@"nearby"]) {
+          predictions = [taxonomy expectedNearbyFromClassification:geo];
         } else {
-          predictions = [taxonomy inflateTopBranchFromClassification:combined visionScores:vision geoScores:geo];
+          // The same calls as in VisionCameraPluginInatVision.m
+          float top = [taxonomy deriveTopScoreRatioCutoff:combined];
+          if (cutoff) {
+            [taxonomy setTaxonomyRollupCutoff:cutoff.floatValue];
+          }
+          if ([mode isEqualToString:@"ancestor"]) {
+            predictions = [taxonomy inflateCommonAncestorFromClassification:combined visionScores:vision geoScores:geo];
+          } else {
+            predictions = [taxonomy inflateTopBranchFromClassification:combined visionScores:vision geoScores:geo];
+          }
+          [out appendFormat:@"top\t%.17g\n", (double)top];
         }
-        [out appendFormat:@"top\t%.17g\n", (double)top];
+        for (VCPPrediction* prediction in predictions) {
+          appendPrediction(out, [prediction asDict]);
+        }
+        [out appendString:@"end\n"];
       }
-      for (VCPPrediction* prediction in predictions) {
-        appendPrediction(out, [prediction asDict]);
-      }
-      [out appendString:@"end\n"];
     }
     fputs(out.UTF8String, stdout);
   }

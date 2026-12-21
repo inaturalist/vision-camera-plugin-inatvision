@@ -10,41 +10,45 @@ import java.util.Map;
 
 /**
  * Runs Taxonomy on score arrays from a file and prints what the app would
- * hand to JavaScript. src/__tests__/taxonomy.js describes the file formats.
+ * hand to JavaScript. src/__tests__/helpers/taxonomyDrivers.js describes the
+ * file formats.
  *
- * Usage: TaxonomyDriver taxonomy.csv cases.txt
+ * Usage: TaxonomyDriver taxonomy.csv cases.txt [taxonomy.csv cases.txt ...]
  */
 public class TaxonomyDriver {
     public static void main(String[] args) throws Exception {
-        List<String> lines = Files.readAllLines(Paths.get(args[1]), StandardCharsets.UTF_8);
         StringBuilder out = new StringBuilder();
-        for (int i = 0; i + 3 < lines.size(); i += 4) {
-            String[] header = lines.get(i).split(" ");
-            String id = header[1];
-            String mode = header[2];
-            Double cutoff = header[3].equals("-") ? null : Double.valueOf(header[3]);
-            float[] combined = parseFloats(lines.get(i + 1));
-            float[] vision = parseFloats(lines.get(i + 2));
-            float[] geo = parseFloats(lines.get(i + 3));
-
-            // A new taxonomy per case, like a new classifier in the app
+        for (int arg = 0; arg + 1 < args.length; arg += 2) {
+            // One taxonomy for all cases of a file, like one classifier for many frames
             Taxonomy taxonomy;
-            try (InputStream is = new FileInputStream(args[0])) {
+            try (InputStream is = new FileInputStream(args[arg])) {
                 taxonomy = new Taxonomy(is);
             }
+            out.append("taxonomy\n");
 
-            out.append("case\t").append(id).append('\n');
-            List<Prediction> predictions;
-            if (mode.equals("nearby")) {
-                predictions = taxonomy.expectedNearbyFromClassification(new float[][] {geo});
-            } else {
-                predictions = taxonomy.predict(combined, vision, geo, cutoff, mode.equals("ancestor"));
-                out.append("top\t").append(taxonomy.getTopCombinedScore()).append('\n');
+            List<String> lines = Files.readAllLines(Paths.get(args[arg + 1]), StandardCharsets.UTF_8);
+            for (int i = 0; i + 3 < lines.size(); i += 4) {
+                String[] header = lines.get(i).split(" ");
+                String id = header[1];
+                String mode = header[2];
+                Double cutoff = header[3].equals("-") ? null : Double.valueOf(header[3]);
+                float[] combined = parseFloats(lines.get(i + 1));
+                float[] vision = parseFloats(lines.get(i + 2));
+                float[] geo = parseFloats(lines.get(i + 3));
+
+                out.append("case\t").append(id).append('\n');
+                List<Prediction> predictions;
+                if (mode.equals("nearby")) {
+                    predictions = taxonomy.expectedNearbyFromClassification(new float[][] {geo});
+                } else {
+                    predictions = taxonomy.predict(combined, vision, geo, cutoff, mode.equals("ancestor"));
+                    out.append("top\t").append(taxonomy.getTopCombinedScore()).append('\n');
+                }
+                for (Prediction prediction : predictions) {
+                    appendPrediction(out, Taxonomy.nodeToMap(prediction));
+                }
+                out.append("end\n");
             }
-            for (Prediction prediction : predictions) {
-                appendPrediction(out, Taxonomy.nodeToMap(prediction));
-            }
-            out.append("end\n");
         }
         System.out.print(out);
     }

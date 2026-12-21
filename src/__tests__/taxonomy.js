@@ -208,7 +208,7 @@ describe('native taxonomy', () => {
         rank: rankNames[prediction.rank_level],
       })),
     });
-    expect(sorted(run(taxonomyPath, casesPath))).toEqual(
+    expect(sorted(run([[taxonomyPath, casesPath]])[0])).toEqual(
       sorted(expected).map(withRank),
     );
   });
@@ -229,7 +229,7 @@ describe('native taxonomy', () => {
               ),
             }
           : result;
-      expect(sorted(run(taxonomyPath, casesPath))).toEqual(
+      expect(sorted(run([[taxonomyPath, casesPath]])[0])).toEqual(
         sorted(expected.map(withoutLife)),
       );
     },

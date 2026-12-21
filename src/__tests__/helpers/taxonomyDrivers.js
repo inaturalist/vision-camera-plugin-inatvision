@@ -10,9 +10,13 @@ import path from 'path';
 //   <combined scores, one per leaf, or ->
 //   <vision scores or ->
 //   <geo scores or ->
-// A driver prints, per case, "case <id>", "top <top combined score>" (not for
-// nearby), one "prediction" line of tab separated key=value pairs per
-// prediction and "end".
+// A driver takes pairs of a taxonomy file and a cases file. It prints
+// "taxonomy" per pair and then, per case, "case <id>", "top <top combined
+// score>" (not for nearby), one "prediction" line of tab separated key=value
+// pairs per prediction and "end".
+//
+// The functions that run a driver take a list of [taxonomy file, cases file]
+// and return, per pair, one { top, predictions } per case.
 
 const root = process.cwd();
 const androidSources = path.join(
@@ -40,7 +44,7 @@ export function buildAndroidTaxonomy(dir) {
     ],
     { stdio: ['ignore', 'inherit', 'pipe'] },
   );
-  return (taxonomyPath, casesPath) =>
+  return (pairs) =>
     parseOutput(
       execFileSync(
         'java',
@@ -48,8 +52,7 @@ export function buildAndroidTaxonomy(dir) {
           '-cp',
           dir,
           'com.visioncameraplugininatvision.TaxonomyDriver',
-          taxonomyPath,
-          casesPath,
+          ...pairs.flat(),
         ],
         { encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024 },
       ),
@@ -85,9 +88,9 @@ export function buildIosTaxonomy(dir) {
     ],
     { stdio: ['ignore', 'inherit', 'pipe'] },
   );
-  return (taxonomyPath, casesPath) =>
+  return (pairs) =>
     parseOutput(
-      execFileSync(binary, [taxonomyPath, casesPath], {
+      execFileSync(binary, pairs.flat(), {
         encoding: 'utf8',
         maxBuffer: 1024 * 1024 * 1024,
       }),
@@ -135,6 +138,12 @@ const numericKeys = [
   'geo_threshold',
 ];
 
+// Java prints Infinity and NaN, C prints inf and nan
+const parseNumber = (value) => {
+  const special = { 'inf': Infinity, '-inf': -Infinity, 'nan': NaN };
+  return value in special ? special[value] : Number(value);
+};
+
 function parsePrediction(fields) {
   const prediction = {};
   fields.forEach((field) => {
@@ -146,7 +155,7 @@ function parsePrediction(fields) {
     } else if (value === 'null') {
       prediction[key] = null;
     } else if (numericKeys.includes(key)) {
-      prediction[key] = Number(value);
+      prediction[key] = parseNumber(value);
     } else {
       prediction[key] = value;
     }
@@ -154,23 +163,24 @@ function parsePrediction(fields) {
   return prediction;
 }
 
-/**
- * Turns the output of a driver into one { top, predictions } per case.
- */
 export function parseOutput(output) {
-  const results = [];
+  const taxonomies = [];
+  let results;
   let current;
   output.split('\n').forEach((line) => {
     const [kind, ...fields] = line.split('\t');
-    if (kind === 'case') {
+    if (kind === 'taxonomy') {
+      results = [];
+      taxonomies.push(results);
+    } else if (kind === 'case') {
       current = { predictions: [] };
     } else if (kind === 'top') {
-      current.top = Number(fields[0]);
+      current.top = parseNumber(fields[0]);
     } else if (kind === 'prediction') {
       current.predictions.push(parsePrediction(fields));
     } else if (kind === 'end') {
       results.push(current);
     }
   });
-  return results;
+  return taxonomies;
 }

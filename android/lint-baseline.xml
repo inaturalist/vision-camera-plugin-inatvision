@@ -13,17 +13,6 @@
     </issue>
 
     <issue
-        id="UnsafeOptInUsageError"
-        message="This declaration is opt-in and its usage should be marked with `@androidx.camera.core.ExperimentalGetImage` or `@OptIn(markerClass = androidx.camera.core.ExperimentalGetImage.class)`"
-        errorLine1="      Bitmap bmp = BitmapUtils.getBitmap(image);"
-        errorLine2="                               ~~~~~~~~~">
-        <location
-            file="src/main/java/com/visioncameraplugininatvision/VisionCameraPluginInatVisionPlugin.java"
-            line="156"
-            column="32"/>
-    </issue>
-
-    <issue
         id="ObsoleteSdkInt"
         message="Unnecessary; `SDK_INT` is always >= 21"
         errorLine1="  @RequiresApi(VERSION_CODES.LOLLIPOP)"

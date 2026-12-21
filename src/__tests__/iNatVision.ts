@@ -1,10 +1,11 @@
-import { NitroModules } from 'react-native-nitro-modules';
 import type { Frame } from 'react-native-vision-camera';
 
-import { inatVision, resetStoredResults } from '../index';
-import type { Options } from '../index';
+import { factory } from '../factory';
+import { createInatVisionModel } from '../index';
+import type { InatVisionModel, Options } from '../index';
+import { createMockedModel, modelOptions } from './helpers/mockModel';
 
-// The mocked plugin never reads the frame
+// The mocked native model never reads the frame
 const mockFrame = {
   width: 100,
   height: 100,
@@ -13,16 +14,19 @@ const mockFrame = {
 } as unknown as Frame;
 
 const baseOptions: Options = {
-  version: '2.30',
-  modelPath: '/model',
-  taxonomyPath: '/taxonomy',
   confidenceThreshold: 0,
 };
 
-const pluginCall = (): jest.Mock =>
-  jest.mocked(NitroModules.createHybridObject).mock.results[0]?.value.call;
+let model: InatVisionModel;
+let predictFrame: jest.Mock;
+let dispose: jest.Mock;
+
+beforeEach(async () => {
+  ({ model, predictFrame, dispose } = await createMockedModel());
+});
 
 const mockNativeResult = (score: number) => ({
+  timeElapsed: 0,
   topLeafCombinedScore: score / 2,
   predictions: [
     {
@@ -30,7 +34,6 @@ const mockNativeResult = (score: number) => ({
       rank_level: 10,
       score,
       vision_score: score,
-      geo_score: null,
       taxon_id: 1,
       ancestor_ids: [],
     },
@@ -38,80 +41,177 @@ const mockNativeResult = (score: number) => ({
 });
 
 function runTwoFrames(numStoredResults: number) {
-  pluginCall()
+  predictFrame
     .mockReturnValueOnce(mockNativeResult(0.9))
     .mockReturnValueOnce(mockNativeResult(0.1));
 
-  inatVision(mockFrame, { ...baseOptions, numStoredResults });
-  return inatVision(mockFrame, { ...baseOptions, numStoredResults });
+  model.predict(mockFrame, { ...baseOptions, numStoredResults });
+  return model.predict(mockFrame, { ...baseOptions, numStoredResults });
 }
 
-describe('inatVision', () => {
-  beforeEach(() => {
-    resetStoredResults();
-  });
-
-  it('should not throw an error when version is supported', () => {
-    pluginCall().mockReturnValue(mockNativeResult(0.5));
-
-    expect(() => inatVision(mockFrame, baseOptions)).not.toThrowError(
-      'This model version is not supported.',
+describe('createInatVisionModel', () => {
+  it('creates a model for a supported version', async () => {
+    await expect(createMockedModel({ version: 'small_2' })).resolves.toEqual(
+      expect.objectContaining({ model: expect.anything() }),
     );
   });
 
-  it('should throw an error when version is not supported', () => {
-    expect(() =>
+  it('rejects when the version is not supported', async () => {
+    await expect(
       // @ts-expect-error an unsupported version is a type error
-      inatVision(mockFrame, { ...baseOptions, version: '0.9' }),
-    ).toThrowError('This model version is not supported.');
+      createInatVisionModel({ ...modelOptions, version: '0.9' }),
+    ).rejects.toThrow('This model version is not supported.');
   });
 
   it.each(['1.0', '2.3', '2.4', '2.13', '2.20'])(
-    'should throw an error for the old model version %s',
-    (version) => {
-      expect(() =>
+    'rejects for the old model version %s',
+    async (version) => {
+      await expect(
         // @ts-expect-error an unsupported version is a type error
-        inatVision(mockFrame, { ...baseOptions, version }),
-      ).toThrowError('This model version is not supported.');
+        createInatVisionModel({ ...modelOptions, version }),
+      ).rejects.toThrow('This model version is not supported.');
     },
   );
+
+  it('passes the paths, but not the version, to the native side', async () => {
+    await createMockedModel({ geomodelPath: '/geomodel' });
+
+    expect(factory.createModel).toHaveBeenLastCalledWith({
+      modelPath: '/model',
+      taxonomyPath: '/taxonomy',
+      geomodelPath: '/geomodel',
+    });
+  });
+
+  it('keeps the options it was created with', () => {
+    expect(model.options).toEqual(modelOptions);
+  });
+
+  it('disposes the native model', () => {
+    model.dispose();
+
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('disposes the native model only once', () => {
+    model.dispose();
+    model.dispose();
+
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('predict', () => {
+  it('passes only what the native side reads', () => {
+    predictFrame.mockReturnValue(mockNativeResult(0.5));
+
+    model.predict(mockFrame, {
+      confidenceThreshold: 10,
+      numStoredResults: 2,
+      cropRatio: 0.8,
+      taxonomyRollupCutoff: 0.1,
+      filterByTaxonId: '47126',
+      negativeFilter: true,
+    });
+
+    expect(predictFrame).toHaveBeenCalledWith(mockFrame, {
+      location: undefined,
+      cropRatio: 0.8,
+      taxonomyRollupCutoff: 0.1,
+      filterByTaxonId: 47126,
+      negativeFilter: true,
+    });
+  });
+
+  it('takes no options', () => {
+    predictFrame.mockReturnValue(mockNativeResult(0.5));
+
+    expect(model.predict(mockFrame).predictions).toHaveLength(1);
+  });
+
+  it('throws for useGeomodel on a model without a geomodel', () => {
+    expect(() =>
+      model.predict(mockFrame, {
+        useGeomodel: true,
+        location: { latitude: 1, longitude: 2, elevation: 3 },
+      }),
+    ).toThrow(
+      'useGeomodel needs a model that was created with a geomodelPath.',
+    );
+  });
+
+  it('passes the location with useGeomodel', async () => {
+    const withGeomodel = await createMockedModel({ geomodelPath: '/geomodel' });
+    withGeomodel.predictFrame.mockReturnValue(mockNativeResult(0.5));
+    const location = { latitude: 1, longitude: 2, elevation: 3 };
+
+    withGeomodel.model.predict(mockFrame, { useGeomodel: true, location });
+    withGeomodel.model.predict(mockFrame, { useGeomodel: false, location });
+
+    expect(withGeomodel.predictFrame.mock.calls[0][1].location).toEqual(
+      location,
+    );
+    expect(withGeomodel.predictFrame.mock.calls[1][1].location).toBeUndefined();
+  });
+
+  it('throws for useGeomodel with a location without elevation', async () => {
+    const withGeomodel = await createMockedModel({ geomodelPath: '/geomodel' });
+
+    expect(() =>
+      withGeomodel.model.predict(mockFrame, {
+        useGeomodel: true,
+        location: { latitude: 1, longitude: 2 },
+      }),
+    ).toThrow('location must have elevation set to predict on a frame.');
+  });
+
+  it('keeps stored results per model', async () => {
+    const other = await createMockedModel();
+    predictFrame.mockReturnValue(mockNativeResult(0.9));
+    other.predictFrame.mockReturnValue(mockNativeResult(0.1));
+
+    model.predict(mockFrame, baseOptions);
+    const result = other.model.predict(mockFrame, baseOptions);
+
+    expect(result.predictions[0]?.score).toBe(10);
+  });
 });
 
 describe('handleResult', () => {
   beforeEach(() => {
-    resetStoredResults();
-    pluginCall().mockReturnValue({
+    predictFrame.mockReturnValue({
+      timeElapsed: 0,
       predictions: [
         {
           name: 'Family',
           rank_level: 30,
           score: 0.2,
           vision_score: 0.2,
-          geo_score: null,
           taxon_id: 100,
+          ancestor_ids: [],
         },
         {
           name: 'Species',
           rank_level: 10,
           score: 0.8,
           vision_score: 0.8,
-          geo_score: null,
           taxon_id: 200,
+          ancestor_ids: [100],
         },
         {
           name: 'Subspecies',
           rank_level: 5,
           score: 0.9,
           vision_score: 0.9,
-          geo_score: null,
           taxon_id: 300,
+          ancestor_ids: [100, 200],
         },
       ],
     });
   });
 
-  it('maps rank levels, derives ancestor ids, and filters to KPCOFGS ranks', () => {
-    const result = inatVision(mockFrame, {
+  it('maps rank levels and filters to KPCOFGS ranks', () => {
+    const result = model.predict(mockFrame, {
       ...baseOptions,
       numStoredResults: 1,
       confidenceThreshold: 0,
@@ -119,13 +219,13 @@ describe('handleResult', () => {
 
     expect(result.predictions.map((p) => p.rank_level)).toEqual([30, 10]);
     expect(result.predictions[1]?.rank).toBe('species');
-    expect(result.predictions[1]?.ancestor_ids).toEqual([100]);
+    expect(result.predictions[1]?.geo_score).toBeNull();
     expect(result.predictions[0]?.score).toBe(20);
     expect(result.predictions[1]?.score).toBe(80);
   });
 
   it('filters predictions below confidenceThreshold after scaling', () => {
-    const result = inatVision(mockFrame, {
+    const result = model.predict(mockFrame, {
       ...baseOptions,
       numStoredResults: 1,
       confidenceThreshold: 50,
@@ -135,11 +235,12 @@ describe('handleResult', () => {
   });
 
   it('scales topLeafCombinedScore to 0–100', () => {
-    pluginCall().mockReturnValue({
+    predictFrame.mockReturnValue({
+      timeElapsed: 0,
       predictions: [],
       topLeafCombinedScore: 0.5,
     });
-    const result = inatVision(mockFrame, {
+    const result = model.predict(mockFrame, {
       ...baseOptions,
       numStoredResults: 1,
     });
@@ -148,7 +249,7 @@ describe('handleResult', () => {
   });
 
   it('leaves topLeafCombinedScore undefined when native returns none', () => {
-    const result = inatVision(mockFrame, {
+    const result = model.predict(mockFrame, {
       ...baseOptions,
       numStoredResults: 1,
     });
@@ -158,19 +259,15 @@ describe('handleResult', () => {
 });
 
 describe('numStoredResults', () => {
-  beforeEach(() => {
-    resetStoredResults();
-  });
-
   // A negative number made the frame processor loop forever, NaN and
   // Infinity made it store every frame
   it.each([-1, Number.NaN, Infinity, 2.5])(
     'throws when numStoredResults is %d',
     (numStoredResults) => {
-      pluginCall().mockReturnValue(mockNativeResult(0.5));
+      predictFrame.mockReturnValue(mockNativeResult(0.5));
 
       expect(() =>
-        inatVision(mockFrame, { ...baseOptions, numStoredResults }),
+        model.predict(mockFrame, { ...baseOptions, numStoredResults }),
       ).toThrow('numStoredResults must be a non-negative integer.');
     },
   );
@@ -195,15 +292,15 @@ describe('numStoredResults', () => {
   });
 
   it('does not scale the stored frame again when it is returned twice', () => {
-    pluginCall()
+    predictFrame
       .mockReturnValueOnce(mockNativeResult(0.9))
       .mockReturnValueOnce(mockNativeResult(0.1))
       .mockReturnValueOnce(mockNativeResult(0.1));
     const options = { ...baseOptions, numStoredResults: 5 };
 
-    inatVision(mockFrame, options);
-    inatVision(mockFrame, options);
-    const result = inatVision(mockFrame, options);
+    model.predict(mockFrame, options);
+    model.predict(mockFrame, options);
+    const result = model.predict(mockFrame, options);
 
     expect(result.predictions[0]?.score).toBe(90);
     expect(result.topLeafCombinedScore).toBe(45);

@@ -1,6 +1,39 @@
+# Unreleased: create a model, then predict with it
+
+The model files are loaded once into a model object, as in the VisionCamera libraries (`createBarcodeScanner`, `useResizer`). `inatVision(frame, options)` and `resetStoredResults()` are gone.
+
+```diff
++const { model } = useInatVisionModel({ version, modelPath, taxonomyPath, geomodelPath });
++
+ const frameOutput = useFrameOutput({
+   onFrame(frame) {
+     'worklet';
+-    const result = inatVision(frame, {
+-      version,
+-      modelPath,
+-      taxonomyPath,
+-      geomodelPath,
+-      useGeomodel,
+-      location,
+-      confidenceThreshold,
+-    });
++    if (!model) return;
++    const result = model.predict(frame, { useGeomodel, location, confidenceThreshold });
+     frame.dispose();
+   },
+ });
+```
+
+- `useInatVisionModel` returns `{ state: 'loading' | 'ready' | 'error', model, error }`, loads a new model when an option changes and disposes the model when the component unmounts. Outside of a component use `await createInatVisionModel(options)` and call `model.dispose()` yourself.
+- The files have to exist when the model is created. A missing file fails there, not on the first frame.
+- `geomodelPath` is optional. Without it, `useGeomodel: true` throws. With it, `useGeomodel` can still be switched per frame.
+- With `useGeomodel: true` the `location` needs an `elevation`: pass the result of `getCellLocation`.
+- `resetStoredResults()` is `model.resetStoredResults()`. Every model stores its own frame results.
+- The option types changed with it: `Options` has no `version`, `modelPath`, `taxonomyPath` and `geomodelPath`, `ModelOptions` has them.
+
 # Unreleased: stricter TypeScript types
 
-Nothing changes at runtime. TypeScript code may need these changes:
+Nothing of this changes at runtime. TypeScript code may need these changes:
 
 `version` only accepts the supported model versions. A variable of type `string` no longer compiles, type it as `ModelVersion`:
 
@@ -16,7 +49,7 @@ const geomodelOptions: GeomodelOptions =
   useGeomodel && location
     ? { useGeomodel: true, geomodelPath, location }
     : {};
-const result = inatVision(frame, { version, modelPath, taxonomyPath, ...geomodelOptions });
+const result = await getPredictionsForImage({ uri, version, modelPath, taxonomyPath, ...geomodelOptions });
 ```
 
 `getPredictionsForLocation` resolves with `ResultForLocation` instead of `Result`. It has no `timestamp`, and its predictions are `NativePrediction`s: they have no `combined_score` and their `geo_score` is a fraction of 1.

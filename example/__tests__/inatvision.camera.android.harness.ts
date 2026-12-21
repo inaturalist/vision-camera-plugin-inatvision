@@ -1,4 +1,5 @@
 import {
+  afterAll,
   afterEach,
   assert,
   beforeAll,
@@ -38,9 +39,15 @@ const FRAMES_DIR = `${ExternalDirectoryPath}/harness-camera-frames`;
 
 describe('inatVision frame processor', () => {
   let backDevice: CameraDevice;
+  let model: InatVision.InatVisionModel;
 
   beforeAll(async () => {
     await ensureModelFiles();
+    model = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+    });
     await VisionCamera.requestCameraPermission();
     expect(VisionCamera.cameraPermissionStatus).toBe('authorized');
     const factory = await VisionCamera.createDeviceFactory();
@@ -50,7 +57,11 @@ describe('inatVision frame processor', () => {
   });
 
   afterEach(() => {
-    InatVision.resetStoredResults();
+    model.resetStoredResults();
+  });
+
+  afterAll(() => {
+    model.dispose();
   });
 
   it('returns top KPCOFGS predictions for camera frames', async () => {
@@ -91,10 +102,7 @@ describe('inatVision frame processor', () => {
       try {
         if (processedFrames.getBlocking() >= RESULTS_TO_COLLECT) return;
         processedFrames.setBlocking((count) => count + 1);
-        const result = InatVision.inatVision(frame, {
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
+        const result = model.predict(frame, {
           confidenceThreshold: 0,
           numStoredResults: 1,
           cropRatio: 0.9,
@@ -187,10 +195,7 @@ describe('inatVision frame processor', () => {
       try {
         if (processedFrames.getBlocking() >= RESULTS_TO_COLLECT) return;
         processedFrames.setBlocking((count) => count + 1);
-        const result = InatVision.inatVision(frame, {
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
+        const result = model.predict(frame, {
           confidenceThreshold: 0,
           numStoredResults: 1,
           cropRatio: 0.9,

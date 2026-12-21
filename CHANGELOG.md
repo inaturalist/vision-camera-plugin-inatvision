@@ -20,13 +20,18 @@ in case of vulnerabilities.
 
 ## [Unreleased] - YYYY-MM-DD
 ### Added
-- `topLeafCombinedScore` on results of `inatVision` and `getPredictionsForImage`
+- `createInatVisionModel` and the `useInatVisionModel` hook load the model files once and return an `InatVisionModel`. Its `dispose()` releases them
+- `topLeafCombinedScore` on results of frame predictions and `getPredictionsForImage`
 - Exported the types `Options`, `OptionsForImage`, `OptionsForLocation`, `RANK` and `RANK_LEVEL`
 - `NativePrediction` type for predictions with unscaled scores. `scalePrediction`, `limitLeafPredictionsThatIncludeHumans`, `commonAncestorFromPredictions` and `commonAncestorFromAggregatedScores` accept it
 ### Changed
 - Updated example app and dev dependencies to React Native 0.86.3
 - Android: the library is compiled for Java 17 instead of 1.8
 - The `exports` entry that points at `src/` uses the condition `vision-camera-plugin-inatvision-source` instead of `source`
+- Breaking: frames are predicted with `model.predict(frame, options)` instead of `inatVision(frame, options)`. `version`, `modelPath`, `taxonomyPath` and `geomodelPath` are options of the model, no longer of every frame. See MIGRATION.md
+- Breaking: stored frame results belong to a model. `model.resetStoredResults()` replaces `resetStoredResults()`
+- Breaking: on a frame, `useGeomodel: true` throws for a `location` without `elevation` and for a model created without a `geomodelPath`. iOS used an elevation of 0 before, Android crashed
+- Android: `cropRatio` and `negativeFilter` apply to the frame they are passed with. Leaving them out used the value of the previous frame before
 - Breaking (types only): `version` is typed as `ModelVersion` (`'2.30' | 'small_2'`) instead of `string`
 - Breaking (types only): `useGeomodel: true` requires `location` and `geomodelPath` in the option types (`GeomodelOptions`). Both were already required at runtime
 - Breaking (types only): `getPredictionsForLocation` resolves with the new `ResultForLocation` type instead of `Result`. It never had a `timestamp`, and its predictions are `NativePrediction`s without `combined_score` whose `geo_score` is a fraction of 1. The values returned are unchanged

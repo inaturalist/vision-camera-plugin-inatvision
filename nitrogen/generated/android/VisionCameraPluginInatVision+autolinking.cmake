@@ -33,9 +33,11 @@ target_sources(
   # Autolinking Setup
   ../nitrogen/generated/android/VisionCameraPluginInatVisionOnLoad.cpp
   # Shared Nitrogen C++ sources
-  ../nitrogen/generated/shared/c++/HybridVisionCameraPluginInatVisionSpec.cpp
+  ../nitrogen/generated/shared/c++/HybridInatVisionFactorySpec.cpp
+  ../nitrogen/generated/shared/c++/HybridNativeModelSpec.cpp
   # Android-specific Nitrogen C++ sources
-  ../nitrogen/generated/android/c++/JHybridVisionCameraPluginInatVisionSpec.cpp
+  ../nitrogen/generated/android/c++/JHybridInatVisionFactorySpec.cpp
+  ../nitrogen/generated/android/c++/JHybridNativeModelSpec.cpp
 )
 
 # From node_modules/react-native/ReactAndroid/cmake-utils/folly-flags.cmake

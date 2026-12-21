@@ -4,8 +4,9 @@
 
 jest.mock('react-native-nitro-modules', () => ({
   NitroModules: {
+    // The factory. Tests set what createModel resolves with.
     createHybridObject: jest.fn(() => ({
-      call: jest.fn(),
+      createModel: jest.fn(),
     })),
   },
 }));

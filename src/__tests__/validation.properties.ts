@@ -1,9 +1,10 @@
 import * as fc from 'fast-check';
 
 import { getPredictionsForLocation } from '../index';
-import type { Options, OptionsForImage } from '../index';
+import type { ModelOptions, Options, OptionsForImage } from '../index';
 import {
   locationIsValid,
+  modelOptionsAreValid,
   optionsAreValidForFrame,
   optionsAreValidForImage,
 } from '../validation';
@@ -95,9 +96,7 @@ describe('option validation', () => {
         (version) => {
           const message = 'This model version is not supported.';
           expect(() =>
-            optionsAreValidForFrame(
-              asFrameOptions({ ...baseOptions, version }),
-            ),
+            modelOptionsAreValid({ ...baseOptions, version } as ModelOptions),
           ).toThrow(message);
           expect(() =>
             optionsAreValidForImage(
@@ -273,12 +272,7 @@ describe('option validation', () => {
 
           expect(() => locationIsValid(invalid)).toThrow(message);
           expect(() =>
-            optionsAreValidForFrame({
-              ...baseOptions,
-              useGeomodel: true,
-              geomodelPath: '/g',
-              location: invalid,
-            }),
+            optionsAreValidForFrame({ useGeomodel: true, location: invalid }),
           ).toThrow(message);
           expect(() =>
             getPredictionsForLocation({

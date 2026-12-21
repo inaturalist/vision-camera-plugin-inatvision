@@ -10,16 +10,37 @@
 // Forward declarations of C++ defined types
 // Forward declaration of `HybridFrameSpec` to properly resolve imports.
 namespace margelo::nitro::camera { class HybridFrameSpec; }
-// Forward declaration of `HybridVisionCameraPluginInatVisionSpec` to properly resolve imports.
-namespace margelo::nitro::visioncameraplugininatvision { class HybridVisionCameraPluginInatVisionSpec; }
+// Forward declaration of `HybridInatVisionFactorySpec` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { class HybridInatVisionFactorySpec; }
+// Forward declaration of `HybridNativeModelSpec` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { class HybridNativeModelSpec; }
+// Forward declaration of `NativeFrameOptions` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct NativeFrameOptions; }
+// Forward declaration of `NativeLocation` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct NativeLocation; }
+// Forward declaration of `NativeModelOptions` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct NativeModelOptions; }
+// Forward declaration of `NativeResult` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct NativeResult; }
+// Forward declaration of `NativeTaxonPrediction` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct NativeTaxonPrediction; }
 
 // Include C++ defined types
-#include "HybridVisionCameraPluginInatVisionSpec.hpp"
-#include <NitroModules/AnyMap.hpp>
+#include "HybridInatVisionFactorySpec.hpp"
+#include "HybridNativeModelSpec.hpp"
+#include "NativeFrameOptions.hpp"
+#include "NativeLocation.hpp"
+#include "NativeModelOptions.hpp"
+#include "NativeResult.hpp"
+#include "NativeTaxonPrediction.hpp"
+#include <NitroModules/Promise.hpp>
 #include <NitroModules/Result.hpp>
 #include <VisionCamera/HybridFrameSpec.hpp>
 #include <exception>
 #include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 // C++ helpers for Swift
 #include "VisionCameraPluginInatVision-Swift-Cxx-Bridge.hpp"
@@ -33,8 +54,10 @@ namespace margelo::nitro::visioncameraplugininatvision { class HybridVisionCamer
 // Forward declarations of Swift defined types
 // Forward declaration of `HybridFrameSpec_cxx` to properly resolve imports.
 namespace VisionCamera { class HybridFrameSpec_cxx; }
-// Forward declaration of `HybridVisionCameraPluginInatVisionSpec_cxx` to properly resolve imports.
-namespace VisionCameraPluginInatVision { class HybridVisionCameraPluginInatVisionSpec_cxx; }
+// Forward declaration of `HybridInatVisionFactorySpec_cxx` to properly resolve imports.
+namespace VisionCameraPluginInatVision { class HybridInatVisionFactorySpec_cxx; }
+// Forward declaration of `HybridNativeModelSpec_cxx` to properly resolve imports.
+namespace VisionCameraPluginInatVision { class HybridNativeModelSpec_cxx; }
 
 // Include Swift defined types
 #if __has_include("VisionCameraPluginInatVision-Swift.h")

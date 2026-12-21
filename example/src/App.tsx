@@ -99,13 +99,33 @@ export default function App(): React.JSX.Element {
     };
   }, []);
 
+  // The model files have to be in place before the model is created, so this
+  // does not use useInatVisionModel
+  const [model, setModel] = useState<InatVision.InatVisionModel>();
   useEffect(() => {
-    ensureModelFiles()
-      .then(() => console.log('CV Model, and geomodel, and taxonomy found.'))
+    const created = ensureModelFiles().then(() =>
+      InatVision.createInatVisionModel({
+        version: modelVersion,
+        modelPath,
+        taxonomyPath,
+        geomodelPath,
+      }),
+    );
+    created
+      .then((createdModel) => {
+        console.log('CV Model, and geomodel, and taxonomy loaded.');
+        setModel(createdModel);
+      })
       .catch((error) => {
-        console.log('Model files not found', error);
-        Alert.alert('Model file not found');
+        console.log('Model files not loaded', error);
+        Alert.alert('Model files not loaded');
       });
+    return () => {
+      created.then(
+        (createdModel) => createdModel.dispose(),
+        () => undefined,
+      );
+    };
   }, []);
 
   const geoModelCellLocation = InatVision.getCellLocation(
@@ -122,17 +142,16 @@ export default function App(): React.JSX.Element {
         console.log(`Received ${frame.width}x${frame.height} Frame!`);
         console.log(frame.pixelFormat);
         const timeBefore = new Date().getTime();
-        const cvResult: InatVision.Result = InatVision.inatVision(frame, {
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
+        if (!model) {
+          return;
+        }
+        const cvResult: InatVision.Result = model.predict(frame, {
           confidenceThreshold,
           filterByTaxonId,
           negativeFilter,
           numStoredResults: 4,
           cropRatio: 0.9,
           useGeomodel,
-          geomodelPath,
           location: {
             latitude: geoModelCellLocation.latitude,
             longitude: geoModelCellLocation.longitude,
@@ -295,7 +314,7 @@ export default function App(): React.JSX.Element {
           </View>
           <Button
             title="Reset module state"
-            onPress={() => InatVision.resetStoredResults()}
+            onPress={() => model?.resetStoredResults()}
           />
           <Button
             title="Show geomodel"

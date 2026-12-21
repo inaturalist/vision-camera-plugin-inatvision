@@ -10,22 +10,41 @@
 // Forward declarations of C++ defined types
 // Forward declaration of `HybridFrameSpec` to properly resolve imports.
 namespace margelo::nitro::camera { class HybridFrameSpec; }
-// Forward declaration of `HybridVisionCameraPluginInatVisionSpec` to properly resolve imports.
-namespace margelo::nitro::visioncameraplugininatvision { class HybridVisionCameraPluginInatVisionSpec; }
+// Forward declaration of `HybridInatVisionFactorySpec` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { class HybridInatVisionFactorySpec; }
+// Forward declaration of `HybridNativeModelSpec` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { class HybridNativeModelSpec; }
+// Forward declaration of `NativeLocation` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct NativeLocation; }
+// Forward declaration of `NativeResult` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct NativeResult; }
+// Forward declaration of `NativeTaxonPrediction` to properly resolve imports.
+namespace margelo::nitro::visioncameraplugininatvision { struct NativeTaxonPrediction; }
 
 // Forward declarations of Swift defined types
 // Forward declaration of `HybridFrameSpec_cxx` to properly resolve imports.
 namespace VisionCamera { class HybridFrameSpec_cxx; }
-// Forward declaration of `HybridVisionCameraPluginInatVisionSpec_cxx` to properly resolve imports.
-namespace VisionCameraPluginInatVision { class HybridVisionCameraPluginInatVisionSpec_cxx; }
+// Forward declaration of `HybridInatVisionFactorySpec_cxx` to properly resolve imports.
+namespace VisionCameraPluginInatVision { class HybridInatVisionFactorySpec_cxx; }
+// Forward declaration of `HybridNativeModelSpec_cxx` to properly resolve imports.
+namespace VisionCameraPluginInatVision { class HybridNativeModelSpec_cxx; }
 
 // Include C++ defined types
-#include "HybridVisionCameraPluginInatVisionSpec.hpp"
-#include <NitroModules/AnyMap.hpp>
+#include "HybridInatVisionFactorySpec.hpp"
+#include "HybridNativeModelSpec.hpp"
+#include "NativeLocation.hpp"
+#include "NativeResult.hpp"
+#include "NativeTaxonPrediction.hpp"
+#include <NitroModules/Promise.hpp>
+#include <NitroModules/PromiseHolder.hpp>
 #include <NitroModules/Result.hpp>
 #include <VisionCamera/HybridFrameSpec.hpp>
 #include <exception>
+#include <functional>
 #include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 /**
  * Contains specialized versions of C++ templated types so they can be accessed from Swift,
@@ -33,6 +52,147 @@ namespace VisionCameraPluginInatVision { class HybridVisionCameraPluginInatVisio
  */
 namespace margelo::nitro::visioncameraplugininatvision::bridge::swift {
 
+  // pragma MARK: std::shared_ptr<HybridNativeModelSpec>
+  /**
+   * Specialized version of `std::shared_ptr<HybridNativeModelSpec>`.
+   */
+  using std__shared_ptr_HybridNativeModelSpec_ = std::shared_ptr<HybridNativeModelSpec>;
+  std::shared_ptr<HybridNativeModelSpec> create_std__shared_ptr_HybridNativeModelSpec_(void* NON_NULL swiftUnsafePointer) noexcept;
+  void* NON_NULL get_std__shared_ptr_HybridNativeModelSpec_(std__shared_ptr_HybridNativeModelSpec_ cppType);
+  
+  // pragma MARK: std::weak_ptr<HybridNativeModelSpec>
+  using std__weak_ptr_HybridNativeModelSpec_ = std::weak_ptr<HybridNativeModelSpec>;
+  inline std__weak_ptr_HybridNativeModelSpec_ weakify_std__shared_ptr_HybridNativeModelSpec_(const std::shared_ptr<HybridNativeModelSpec>& strong) noexcept { return strong; }
+  
+  // pragma MARK: std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>>`.
+   */
+  using std__shared_ptr_Promise_std__shared_ptr_HybridNativeModelSpec___ = std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>>;
+  inline std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>> create_std__shared_ptr_Promise_std__shared_ptr_HybridNativeModelSpec___() noexcept {
+    return Promise<std::shared_ptr<HybridNativeModelSpec>>::create();
+  }
+  inline PromiseHolder<std::shared_ptr<HybridNativeModelSpec>> wrap_std__shared_ptr_Promise_std__shared_ptr_HybridNativeModelSpec___(std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>> promise) noexcept {
+    return PromiseHolder<std::shared_ptr<HybridNativeModelSpec>>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(const std::shared_ptr<HybridNativeModelSpec>& /* result */)>
+  /**
+   * Specialized version of `std::function<void(const std::shared_ptr<HybridNativeModelSpec>&)>`.
+   */
+  using Func_void_std__shared_ptr_HybridNativeModelSpec_ = std::function<void(const std::shared_ptr<HybridNativeModelSpec>& /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(const std::shared_ptr<HybridNativeModelSpec>& / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_std__shared_ptr_HybridNativeModelSpec__Wrapper final {
+  public:
+    explicit Func_void_std__shared_ptr_HybridNativeModelSpec__Wrapper(std::function<void(const std::shared_ptr<HybridNativeModelSpec>& /* result */)>&& func): _function(std::make_unique<std::function<void(const std::shared_ptr<HybridNativeModelSpec>& /* result */)>>(std::move(func))) {}
+    inline void call(std::shared_ptr<HybridNativeModelSpec> result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(const std::shared_ptr<HybridNativeModelSpec>& /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_std__shared_ptr_HybridNativeModelSpec_ create_Func_void_std__shared_ptr_HybridNativeModelSpec_(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_std__shared_ptr_HybridNativeModelSpec__Wrapper wrap_Func_void_std__shared_ptr_HybridNativeModelSpec_(Func_void_std__shared_ptr_HybridNativeModelSpec_ value) noexcept {
+    return Func_void_std__shared_ptr_HybridNativeModelSpec__Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::function<void(const std::exception_ptr& /* error */)>
+  /**
+   * Specialized version of `std::function<void(const std::exception_ptr&)>`.
+   */
+  using Func_void_std__exception_ptr = std::function<void(const std::exception_ptr& /* error */)>;
+  /**
+   * Wrapper class for a `std::function<void(const std::exception_ptr& / * error * /)>`, this can be used from Swift.
+   */
+  class Func_void_std__exception_ptr_Wrapper final {
+  public:
+    explicit Func_void_std__exception_ptr_Wrapper(std::function<void(const std::exception_ptr& /* error */)>&& func): _function(std::make_unique<std::function<void(const std::exception_ptr& /* error */)>>(std::move(func))) {}
+    inline void call(std::exception_ptr error) const noexcept {
+      _function->operator()(error);
+    }
+  private:
+    std::unique_ptr<std::function<void(const std::exception_ptr& /* error */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_std__exception_ptr create_Func_void_std__exception_ptr(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_std__exception_ptr_Wrapper wrap_Func_void_std__exception_ptr(Func_void_std__exception_ptr value) noexcept {
+    return Func_void_std__exception_ptr_Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::optional<std::string>
+  /**
+   * Specialized version of `std::optional<std::string>`.
+   */
+  using std__optional_std__string_ = std::optional<std::string>;
+  inline std::optional<std::string> create_std__optional_std__string_(const std::string& value) noexcept {
+    return std::optional<std::string>(value);
+  }
+  inline bool has_value_std__optional_std__string_(const std::optional<std::string>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline std::string get_std__optional_std__string_(const std::optional<std::string>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridInatVisionFactorySpec>
+  /**
+   * Specialized version of `std::shared_ptr<HybridInatVisionFactorySpec>`.
+   */
+  using std__shared_ptr_HybridInatVisionFactorySpec_ = std::shared_ptr<HybridInatVisionFactorySpec>;
+  std::shared_ptr<HybridInatVisionFactorySpec> create_std__shared_ptr_HybridInatVisionFactorySpec_(void* NON_NULL swiftUnsafePointer) noexcept;
+  void* NON_NULL get_std__shared_ptr_HybridInatVisionFactorySpec_(std__shared_ptr_HybridInatVisionFactorySpec_ cppType);
+  
+  // pragma MARK: std::weak_ptr<HybridInatVisionFactorySpec>
+  using std__weak_ptr_HybridInatVisionFactorySpec_ = std::weak_ptr<HybridInatVisionFactorySpec>;
+  inline std__weak_ptr_HybridInatVisionFactorySpec_ weakify_std__shared_ptr_HybridInatVisionFactorySpec_(const std::shared_ptr<HybridInatVisionFactorySpec>& strong) noexcept { return strong; }
+  
+  // pragma MARK: Result<std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>>>
+  using Result_std__shared_ptr_Promise_std__shared_ptr_HybridNativeModelSpec____ = Result<std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>>>;
+  inline Result_std__shared_ptr_Promise_std__shared_ptr_HybridNativeModelSpec____ create_Result_std__shared_ptr_Promise_std__shared_ptr_HybridNativeModelSpec____(const std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_std__shared_ptr_HybridNativeModelSpec____ create_Result_std__shared_ptr_Promise_std__shared_ptr_HybridNativeModelSpec____(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<std::shared_ptr<HybridNativeModelSpec>>>>::withError(error);
+  }
+  
+  // pragma MARK: std::optional<double>
+  /**
+   * Specialized version of `std::optional<double>`.
+   */
+  using std__optional_double_ = std::optional<double>;
+  inline std::optional<double> create_std__optional_double_(const double& value) noexcept {
+    return std::optional<double>(value);
+  }
+  inline bool has_value_std__optional_double_(const std::optional<double>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline double get_std__optional_double_(const std::optional<double>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::vector<double>
+  /**
+   * Specialized version of `std::vector<double>`.
+   */
+  using std__vector_double_ = std::vector<double>;
+  inline std::vector<double> create_std__vector_double_(size_t size) noexcept {
+    std::vector<double> vector;
+    vector.reserve(size);
+    return vector;
+  }
+  
+  // pragma MARK: std::vector<NativeTaxonPrediction>
+  /**
+   * Specialized version of `std::vector<NativeTaxonPrediction>`.
+   */
+  using std__vector_NativeTaxonPrediction_ = std::vector<NativeTaxonPrediction>;
+  inline std::vector<NativeTaxonPrediction> create_std__vector_NativeTaxonPrediction_(size_t size) noexcept {
+    std::vector<NativeTaxonPrediction> vector;
+    vector.reserve(size);
+    return vector;
+  }
+  
   // pragma MARK: std::shared_ptr<margelo::nitro::camera::HybridFrameSpec>
   /**
    * Specialized version of `std::shared_ptr<margelo::nitro::camera::HybridFrameSpec>`.
@@ -45,25 +205,43 @@ namespace margelo::nitro::visioncameraplugininatvision::bridge::swift {
   using std__weak_ptr_margelo__nitro__camera__HybridFrameSpec_ = std::weak_ptr<margelo::nitro::camera::HybridFrameSpec>;
   inline std__weak_ptr_margelo__nitro__camera__HybridFrameSpec_ weakify_std__shared_ptr_margelo__nitro__camera__HybridFrameSpec_(const std::shared_ptr<margelo::nitro::camera::HybridFrameSpec>& strong) noexcept { return strong; }
   
-  // pragma MARK: std::shared_ptr<HybridVisionCameraPluginInatVisionSpec>
+  // pragma MARK: std::optional<NativeLocation>
   /**
-   * Specialized version of `std::shared_ptr<HybridVisionCameraPluginInatVisionSpec>`.
+   * Specialized version of `std::optional<NativeLocation>`.
    */
-  using std__shared_ptr_HybridVisionCameraPluginInatVisionSpec_ = std::shared_ptr<HybridVisionCameraPluginInatVisionSpec>;
-  std::shared_ptr<HybridVisionCameraPluginInatVisionSpec> create_std__shared_ptr_HybridVisionCameraPluginInatVisionSpec_(void* NON_NULL swiftUnsafePointer) noexcept;
-  void* NON_NULL get_std__shared_ptr_HybridVisionCameraPluginInatVisionSpec_(std__shared_ptr_HybridVisionCameraPluginInatVisionSpec_ cppType);
-  
-  // pragma MARK: std::weak_ptr<HybridVisionCameraPluginInatVisionSpec>
-  using std__weak_ptr_HybridVisionCameraPluginInatVisionSpec_ = std::weak_ptr<HybridVisionCameraPluginInatVisionSpec>;
-  inline std__weak_ptr_HybridVisionCameraPluginInatVisionSpec_ weakify_std__shared_ptr_HybridVisionCameraPluginInatVisionSpec_(const std::shared_ptr<HybridVisionCameraPluginInatVisionSpec>& strong) noexcept { return strong; }
-  
-  // pragma MARK: Result<std::shared_ptr<AnyMap>>
-  using Result_std__shared_ptr_AnyMap__ = Result<std::shared_ptr<AnyMap>>;
-  inline Result_std__shared_ptr_AnyMap__ create_Result_std__shared_ptr_AnyMap__(const std::shared_ptr<AnyMap>& value) noexcept {
-    return Result<std::shared_ptr<AnyMap>>::withValue(value);
+  using std__optional_NativeLocation_ = std::optional<NativeLocation>;
+  inline std::optional<NativeLocation> create_std__optional_NativeLocation_(const NativeLocation& value) noexcept {
+    return std::optional<NativeLocation>(value);
   }
-  inline Result_std__shared_ptr_AnyMap__ create_Result_std__shared_ptr_AnyMap__(const std::exception_ptr& error) noexcept {
-    return Result<std::shared_ptr<AnyMap>>::withError(error);
+  inline bool has_value_std__optional_NativeLocation_(const std::optional<NativeLocation>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline NativeLocation get_std__optional_NativeLocation_(const std::optional<NativeLocation>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::optional<bool>
+  /**
+   * Specialized version of `std::optional<bool>`.
+   */
+  using std__optional_bool_ = std::optional<bool>;
+  inline std::optional<bool> create_std__optional_bool_(const bool& value) noexcept {
+    return std::optional<bool>(value);
+  }
+  inline bool has_value_std__optional_bool_(const std::optional<bool>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline bool get_std__optional_bool_(const std::optional<bool>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: Result<NativeResult>
+  using Result_NativeResult_ = Result<NativeResult>;
+  inline Result_NativeResult_ create_Result_NativeResult_(const NativeResult& value) noexcept {
+    return Result<NativeResult>::withValue(value);
+  }
+  inline Result_NativeResult_ create_Result_NativeResult_(const std::exception_ptr& error) noexcept {
+    return Result<NativeResult>::withError(error);
   }
 
 } // namespace margelo::nitro::visioncameraplugininatvision::bridge::swift

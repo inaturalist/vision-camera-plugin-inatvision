@@ -186,4 +186,21 @@ public class BitmapUtils {
       rowStart += plane.getRowStride();
     }
   }
+
+  /**
+   * Crops the center square of {@code bitmap}, with {@code cropRatio} of its shorter side,
+   * and scales it to {@code size} x {@code size}. Does not recycle {@code bitmap}.
+   */
+  public static Bitmap cropCenterAndScale(Bitmap bitmap, double cropRatio, int size) {
+    int minDim = (int) Math.round(Math.min(bitmap.getWidth(), bitmap.getHeight()) * cropRatio);
+    int cropX = (bitmap.getWidth() - minDim) / 2;
+    int cropY = (bitmap.getHeight() - minDim) / 2;
+    Bitmap cropped = Bitmap.createBitmap(bitmap, cropX, cropY, minDim, minDim);
+    Bitmap scaled = Bitmap.createScaledBitmap(cropped, size, size, true);
+    // Both calls return their input when there is nothing to do
+    if (cropped != bitmap && cropped != scaled) {
+      cropped.recycle();
+    }
+    return scaled;
+  }
 }

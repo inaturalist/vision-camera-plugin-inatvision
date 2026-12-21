@@ -12,9 +12,9 @@ import NitroModules
 public final class VisionCameraPluginInatVisionAutolinking {
   public typealias bridge = margelo.nitro.visioncameraplugininatvision.bridge.swift
 
-  public static func createVisionCameraPluginInatVision() -> bridge.std__shared_ptr_HybridVisionCameraPluginInatVisionSpec_ {
-    let hybridObject = HybridVisionCameraPluginInatVision()
-    return { () -> bridge.std__shared_ptr_HybridVisionCameraPluginInatVisionSpec_ in
+  public static func createInatVisionFactory() -> bridge.std__shared_ptr_HybridInatVisionFactorySpec_ {
+    let hybridObject = HybridInatVisionFactory()
+    return { () -> bridge.std__shared_ptr_HybridInatVisionFactorySpec_ in
       let __cxxWrapped = hybridObject.getCxxWrapper()
       return __cxxWrapped.getCxxPart()
     }()

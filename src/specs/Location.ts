@@ -16,7 +16,7 @@ export interface Location {
    * Optional for `getPredictionsForImage` and `getPredictionsForLocation`
    * (elevation is looked up automatically). Required on the frame processor
    * path when `useGeomodel` is true — call `getCellLocation` on the JS thread
-   * before passing `location` into `inatVision`.
+   * before passing `location` into `model.predict`.
    */
   elevation?: number;
 }

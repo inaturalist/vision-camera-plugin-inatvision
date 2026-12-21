@@ -19,6 +19,5 @@ fun Prediction.toNativeTaxonPrediction(): NativeTaxonPrediction? {
     geo_threshold = map["geo_threshold"] as Double?,
     leaf_id = (map["leaf_id"] as Int?)?.toDouble(),
     ancestor_ids = (map["ancestor_ids"] as List<*>).map { (it as Int).toDouble() }.toDoubleArray(),
-    rank = map["rank"] as String?,
   )
 }

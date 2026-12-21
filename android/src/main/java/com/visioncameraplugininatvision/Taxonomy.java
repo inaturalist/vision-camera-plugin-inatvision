@@ -19,43 +19,6 @@ public class Taxonomy {
     private static final String TAG = "Taxonomy";
 
 
-    private static final Map<Float, String> RANK_LEVEL_TO_NAME;
-    static {
-        Map<Float, String> map = new HashMap<>() ;
-
-        map.put(100f, "stateofmatter");
-        map.put(70f, "kingdom");
-        map.put(67f, "subkingdom");
-        map.put(60f, "phylum");
-        map.put(57f, "subphylum");
-        map.put(53f, "superclass");
-        map.put(50f, "class");
-        map.put(47f, "subclass");
-        map.put(45f, "infraclass");
-        map.put(43f, "superorder");
-        map.put(40f, "order");
-        map.put(37f, "suborder");
-        map.put(35f, "infraorder");
-        map.put(34.5f, "parvorder");
-        map.put(34f, "zoosection");
-        map.put(33.5f, "zoosubsection");
-        map.put(33f, "superfamily");
-        map.put(32f, "epifamily");
-        map.put(30f, "family");
-        map.put(27f, "subfamily");
-        map.put(26f, "supertribe");
-        map.put(25f, "tribe");
-        map.put(24f, "subtribe");
-        map.put(20f, "genus");
-        map.put(15f, "subgenus");
-        map.put(13f, "section");
-        map.put(12f, "subsection");
-        map.put(10f, "species");
-        map.put(5f, "subspecies");
-
-        RANK_LEVEL_TO_NAME = Collections.unmodifiableMap(map);
-    }
-
     List<Node> mNodes;
     Map<String, Node> mNodeByKey;
     List<Node> mLeaves; // this is a convenience array for testing
@@ -453,7 +416,6 @@ public class Taxonomy {
               result.put("geo_threshold", prediction.node.geoThreshold);
             }
             result.put("rank_level", (double) prediction.node.rank);
-            result.put("rank", RANK_LEVEL_TO_NAME.get(prediction.node.rank));
             if ((prediction.node.leafId != null) && (prediction.node.leafId.length() > 0)) {
               result.put("leaf_id", Integer.valueOf(prediction.node.leafId));
             }

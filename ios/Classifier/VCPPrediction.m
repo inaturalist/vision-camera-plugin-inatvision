@@ -11,7 +11,7 @@
 
 @implementation VCPPrediction
 
-- (instancetype)initWithNode:(VCPNode*)node score:(double)score visionScore:(double)visionScore geoScore:(double)geoScore {
+- (instancetype)initWithNode:(VCPNode*)node score:(double)score visionScore:(double)visionScore geoScore:(nullable NSNumber*)geoScore {
   if (self = [super init]) {
     self.node = node;
     self.score = score;
@@ -35,7 +35,8 @@
   NSMutableDictionary* mutableNodeDict = [[self.node asDict] mutableCopy];
   mutableNodeDict[@"score"] = @(self.score);
   mutableNodeDict[@"vision_score"] = @(self.visionScore);
-  mutableNodeDict[@"geo_score"] = (self.geoScore ? @(self.geoScore) : [NSNull null]);
+  // A geo score of 0 is a score: only without a geomodel there is none
+  mutableNodeDict[@"geo_score"] = (self.geoScore != nil ? self.geoScore : [NSNull null]);
   mutableNodeDict[@"ancestor_ids"] = self.ancestorIds;
   return [NSDictionary dictionaryWithDictionary:mutableNodeDict];
 }

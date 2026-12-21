@@ -173,13 +173,6 @@ const sorted = (results) =>
       : result,
   );
 
-const rankNames = {
-  100: 'stateofmatter',
-  70: 'kingdom',
-  20: 'genus',
-  10: 'species',
-};
-
 describe('native taxonomy', () => {
   let dir;
   let taxonomyPath;
@@ -200,16 +193,8 @@ describe('native taxonomy', () => {
   it('returns the expected predictions on Android', () => {
     const run = buildAndroidTaxonomy(path.join(dir, 'android'));
 
-    // Android also names the rank
-    const withRank = (result) => ({
-      ...result,
-      predictions: result.predictions.map((prediction) => ({
-        ...prediction,
-        rank: rankNames[prediction.rank_level],
-      })),
-    });
     expect(sorted(run([[taxonomyPath, casesPath]])[0])).toEqual(
-      sorted(expected).map(withRank),
+      sorted(expected),
     );
   });
 

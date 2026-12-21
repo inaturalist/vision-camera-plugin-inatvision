@@ -50,11 +50,10 @@ namespace margelo::nitro::visioncameraplugininatvision {
     std::optional<double> geo_threshold     SWIFT_PRIVATE;
     std::optional<double> leaf_id     SWIFT_PRIVATE;
     std::vector<double> ancestor_ids     SWIFT_PRIVATE;
-    std::optional<std::string> rank     SWIFT_PRIVATE;
 
   public:
     NativeTaxonPrediction() = default;
-    explicit NativeTaxonPrediction(double taxon_id, std::string name, double rank_level, double score, double vision_score, std::optional<double> geo_score, std::optional<double> geo_threshold, std::optional<double> leaf_id, std::vector<double> ancestor_ids, std::optional<std::string> rank): taxon_id(taxon_id), name(name), rank_level(rank_level), score(score), vision_score(vision_score), geo_score(geo_score), geo_threshold(geo_threshold), leaf_id(leaf_id), ancestor_ids(ancestor_ids), rank(rank) {}
+    explicit NativeTaxonPrediction(double taxon_id, std::string name, double rank_level, double score, double vision_score, std::optional<double> geo_score, std::optional<double> geo_threshold, std::optional<double> leaf_id, std::vector<double> ancestor_ids): taxon_id(taxon_id), name(name), rank_level(rank_level), score(score), vision_score(vision_score), geo_score(geo_score), geo_threshold(geo_threshold), leaf_id(leaf_id), ancestor_ids(ancestor_ids) {}
 
   public:
     friend bool operator==(const NativeTaxonPrediction& lhs, const NativeTaxonPrediction& rhs) = default;
@@ -78,8 +77,7 @@ namespace margelo::nitro {
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "geo_score"))),
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "geo_threshold"))),
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "leaf_id"))),
-        JSIConverter<std::vector<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "ancestor_ids"))),
-        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "rank")))
+        JSIConverter<std::vector<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "ancestor_ids")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::visioncameraplugininatvision::NativeTaxonPrediction& arg) {
@@ -93,7 +91,6 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "geo_threshold"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.geo_threshold));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "leaf_id"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.leaf_id));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "ancestor_ids"), JSIConverter<std::vector<double>>::toJSI(runtime, arg.ancestor_ids));
-      obj.setProperty(runtime, PropNameIDCache::get(runtime, "rank"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.rank));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -113,7 +110,6 @@ namespace margelo::nitro {
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "geo_threshold")))) return false;
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "leaf_id")))) return false;
       if (!JSIConverter<std::vector<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "ancestor_ids")))) return false;
-      if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "rank")))) return false;
       return true;
     }
   };

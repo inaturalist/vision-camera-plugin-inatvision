@@ -47,6 +47,7 @@ describe('predictLocation', () => {
     expect(result.predictions.length).toBeGreaterThan(0);
     for (const prediction of result.predictions) {
       expect(Number.isFinite(prediction.geo_score)).toBe(true);
+      expect(prediction.rank).toBe('species');
     }
   });
 

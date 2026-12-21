@@ -8,9 +8,17 @@ export interface NativeTaxonPrediction {
   rank_level: number;
   score: number;
   vision_score: number;
+  /**
+   * Only left out when no geomodel was used.
+   */
   geo_score?: number;
+  /**
+   * Only for a taxonomy file with geo thresholds.
+   */
   geo_threshold?: number;
+  /**
+   * Only for leaf taxa.
+   */
   leaf_id?: number;
   ancestor_ids: number[];
-  rank?: string;
 }

@@ -78,7 +78,8 @@ function expectedPredictions(frame: NativeFrame, options: Options) {
   return frame.predictions
     .map((prediction) => ({
       ...prediction,
-      rank: prediction.rank ?? mapLevelToRank[prediction.rank_level],
+      // Always the name of the rank level, whatever the native side sent
+      rank: mapLevelToRank[prediction.rank_level],
     }))
     .filter((prediction) => prediction.rank_level % 10 === 0)
     .map((prediction) => scalePrediction(prediction))

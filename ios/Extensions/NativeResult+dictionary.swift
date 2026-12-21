@@ -31,8 +31,7 @@ extension NativeTaxonPrediction {
       geo_score: number("geo_score"),
       geo_threshold: number("geo_threshold"),
       leaf_id: number("leaf_id"),
-      ancestor_ids: ancestorIds.map { $0.doubleValue },
-      rank: dictionary["rank"] as? String
+      ancestor_ids: ancestorIds.map { $0.doubleValue }
     )
   }
 }

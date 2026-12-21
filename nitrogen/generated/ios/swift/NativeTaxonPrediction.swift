@@ -18,7 +18,7 @@ public extension NativeTaxonPrediction {
   /**
    * Create a new instance of `NativeTaxonPrediction`.
    */
-  init(taxon_id: Double, name: String, rank_level: Double, score: Double, vision_score: Double, geo_score: Double?, geo_threshold: Double?, leaf_id: Double?, ancestor_ids: [Double], rank: String?) {
+  init(taxon_id: Double, name: String, rank_level: Double, score: Double, vision_score: Double, geo_score: Double?, geo_threshold: Double?, leaf_id: Double?, ancestor_ids: [Double]) {
     self.init(taxon_id, std.string(name), rank_level, score, vision_score, { () -> bridge.std__optional_double_ in
       if let __unwrappedValue = geo_score {
         return bridge.create_std__optional_double_(__unwrappedValue)
@@ -43,12 +43,6 @@ public extension NativeTaxonPrediction {
         __vector.push_back(__item)
       }
       return __vector
-    }(), { () -> bridge.std__optional_std__string_ in
-      if let __unwrappedValue = rank {
-        return bridge.create_std__optional_std__string_(std.string(__unwrappedValue))
-      } else {
-        return .init()
-      }
     }())
   }
 
@@ -116,17 +110,5 @@ public extension NativeTaxonPrediction {
   @inline(__always)
   var ancestor_ids: [Double] {
     return self.__ancestor_ids.map({ __item in __item })
-  }
-  
-  @inline(__always)
-  var rank: String? {
-    return { () -> String? in
-      if bridge.has_value_std__optional_std__string_(self.__rank) {
-        let __unwrapped = bridge.get_std__optional_std__string_(self.__rank)
-        return String(__unwrapped)
-      } else {
-        return nil
-      }
-    }()
   }
 }

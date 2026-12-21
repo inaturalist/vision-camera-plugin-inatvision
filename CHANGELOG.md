@@ -31,9 +31,8 @@ in case of vulnerabilities.
 - Breaking: frames are predicted with `model.predict(frame, options)` instead of `inatVision(frame, options)`. `version`, `modelPath`, `taxonomyPath` and `geomodelPath` are options of the model, no longer of every frame. See MIGRATION.md
 - Breaking: `addLogListener(callback)` returns a subscription, and `subscription.remove()` replaces `removeLogListener()`. Adding a second listener no longer removes the first
 - Breaking: images are predicted with `model.predictImage(options)` instead of `getPredictionsForImage(options)`, without `version`, `modelPath`, `taxonomyPath` and `geomodelPath` in the options. Invalid options reject the promise instead of throwing. On Android the model files are no longer loaded for every image. See MIGRATION.md
-- Predictions of `predictImage` have a `rank` on iOS too
 - Breaking: locations are predicted with `model.predictLocation({ location })` instead of `getPredictionsForLocation(options)`. The model has to be created with a `geomodelPath`. An invalid location rejects the promise instead of throwing, and `options` of the result holds only the `location`. The model files are no longer loaded on every call. See MIGRATION.md
-- Predictions of `predictLocation` have a `rank` on iOS too
+- Predictions have the same shape on Android and iOS. `rank` is the name of the `rank_level` on every prediction: iOS left it out for images and locations. `geo_score` is `null` only when no geomodel was used: iOS returned a geo score of exactly 0 as `null`
 - Breaking: stored frame results belong to a model. `model.resetStoredResults()` replaces `resetStoredResults()`
 - Breaking: on a frame, `useGeomodel: true` throws for a `location` without `elevation` and for a model created without a `geomodelPath`. iOS used an elevation of 0 before, Android crashed
 - Android: `cropRatio` and `negativeFilter` apply to the frame they are passed with. Leaving them out used the value of the previous frame before

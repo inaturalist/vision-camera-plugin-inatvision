@@ -180,16 +180,10 @@ function withCutoff(testCase, fraction) {
 // Where the platforms are known to differ. Each of these hides one difference
 // from the comparison. Remove it when the platforms agree.
 const knownDifferences = {
-  // iOS returns a geo score of exactly 0 as null. Android returns 0.
-  geoScore: (androidPrediction) =>
-    androidPrediction.geo_score === 0
-      ? { ...androidPrediction, geo_score: null }
-      : androidPrediction,
   // With a cutoff of 0, taxa with a score of 0 are kept. In the common
   // ancestor mode iOS then also returns those below a taxon without a score,
   // Android does not.
   withoutScore: (prediction) => prediction.score !== 0,
-  // Android also returns the name of the rank, which is not compared.
 };
 
 // Inputs on which the platforms are known to differ and which the generators
@@ -210,7 +204,15 @@ const close = (a, b) =>
     Math.abs(a - b) <= tolerance * Math.max(Math.abs(a), Math.abs(b), 1e-3));
 
 const floatKeys = ['score', 'vision_score', 'geo_score', 'geo_threshold'];
-const exactKeys = ['taxon_id', 'rank_level', 'leaf_id', 'name', 'ancestor_ids'];
+// Neither platform sends a rank: the name of the rank level is filled in by JS
+const exactKeys = [
+  'taxon_id',
+  'rank_level',
+  'rank',
+  'leaf_id',
+  'name',
+  'ancestor_ids',
+];
 
 const show = (value) =>
   typeof value === 'number' ? String(value) : JSON.stringify(value);
@@ -235,7 +237,7 @@ const byTaxonId = (a, b) => a.taxon_id - b.taxon_id;
  * undefined.
  */
 function difference(testCase, android, ios) {
-  let androidPredictions = android.predictions.map(knownDifferences.geoScore);
+  let androidPredictions = android.predictions;
   let iosPredictions = ios.predictions;
   if (testCase.mode === 'ancestor') {
     // The common ancestor predictions come in no particular order

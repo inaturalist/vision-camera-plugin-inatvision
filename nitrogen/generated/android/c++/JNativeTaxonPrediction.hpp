@@ -51,8 +51,6 @@ namespace margelo::nitro::visioncameraplugininatvision {
       jni::local_ref<jni::JDouble> leaf_id = this->getFieldValue(fieldLeaf_id);
       static const auto fieldAncestor_ids = clazz->getField<jni::JArrayDouble>("ancestor_ids");
       jni::local_ref<jni::JArrayDouble> ancestor_ids = this->getFieldValue(fieldAncestor_ids);
-      static const auto fieldRank = clazz->getField<jni::JString>("rank");
-      jni::local_ref<jni::JString> rank = this->getFieldValue(fieldRank);
       return NativeTaxonPrediction(
         taxon_id,
         name->toStdString(),
@@ -67,8 +65,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
           std::vector<double> __vector(__size);
           ancestor_ids->getRegion(0, __size, __vector.data());
           return __vector;
-        }(),
-        rank != nullptr ? std::make_optional(rank->toStdString()) : std::nullopt
+        }()
       );
     }
 
@@ -78,7 +75,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
      */
     [[maybe_unused]]
     static jni::local_ref<JNativeTaxonPrediction::javaobject> fromCpp(const NativeTaxonPrediction& value) {
-      using JSignature = JNativeTaxonPrediction(double, jni::alias_ref<jni::JString>, double, double, double, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JArrayDouble>, jni::alias_ref<jni::JString>);
+      using JSignature = JNativeTaxonPrediction(double, jni::alias_ref<jni::JString>, double, double, double, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JArrayDouble>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -96,8 +93,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
           jni::local_ref<jni::JArrayDouble> __array = jni::JArrayDouble::newArray(__size);
           __array->setRegion(0, __size, value.ancestor_ids.data());
           return __array;
-        }(),
-        value.rank.has_value() ? jni::make_jstring(value.rank.value()) : nullptr
+        }()
       );
     }
   };

@@ -22,6 +22,11 @@
 @property float excludedLeafVisionScoresSum;
 @end
 
+// The number as a 32 bit float, as the scores are computed. Nil stays nil.
+static NSNumber* VCPFloatNumber(NSNumber* number) {
+  return number != nil ? @(number.floatValue) : nil;
+}
+
 @implementation VCPTaxonomy
 
 - (nullable instancetype)initWithTaxonomyFile:(NSString*)taxaFile {
@@ -123,7 +128,7 @@
 
   for (VCPNode* leaf in self.leaves) {
     NSNumber* geoScore = [classification objectAtIndexedSubscript:leaf.leafId.integerValue];
-    VCPPrediction* prediction = [[VCPPrediction alloc] initWithNode:leaf score:0 visionScore:0 geoScore:geoScore.floatValue];
+    VCPPrediction* prediction = [[VCPPrediction alloc] initWithNode:leaf score:0 visionScore:0 geoScore:VCPFloatNumber(geoScore)];
     // If geoScore is higher than geoThreshold it means the taxon is "expected nearby"
     if (leaf.geoThreshold) {
       if (geoScore.floatValue >= leaf.geoThreshold.floatValue) {
@@ -180,7 +185,7 @@
     VCPPrediction* prediction = [[VCPPrediction alloc] initWithNode:node
                                                               score:combinedScore.floatValue
                                                         visionScore:visionScore.floatValue
-                                                           geoScore:geoScore.floatValue];
+                                                           geoScore:VCPFloatNumber(geoScore)];
     [scoresArray addObject:prediction];
   }
   return [NSArray arrayWithArray:scoresArray];
@@ -323,7 +328,7 @@
   VCPPrediction* lifePrediction = [[VCPPrediction alloc] initWithNode:currentNode
                                                                 score:lifeCombinedScore.floatValue
                                                           visionScore:lifeVisionScore.floatValue
-                                                             geoScore:lifeGeoScore.floatValue];
+                                                             geoScore:VCPFloatNumber(lifeGeoScore)];
   [bestBranch addObject:lifePrediction];
 
   NSArray* currentNodeChildren = currentNode.children;
@@ -348,7 +353,7 @@
       VCPPrediction* bestChildPrediction = [[VCPPrediction alloc] initWithNode:bestChild
                                                                          score:bestChildScore
                                                                    visionScore:bestChildVisionScore.floatValue
-                                                                      geoScore:bestChildGeoScore.floatValue];
+                                                                      geoScore:VCPFloatNumber(bestChildGeoScore)];
       [bestBranch addObject:bestChildPrediction];
     }
 

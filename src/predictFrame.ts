@@ -19,7 +19,8 @@ export interface StoredResult extends Omit<Result, 'predictions'> {
 }
 
 /**
- * A prediction of the native side with its rank filled in.
+ * A prediction of the native side with the name of its rank. The native side
+ * sends only the rank level.
  */
 export function toNativePrediction(
   prediction: NativeTaxonPrediction,
@@ -30,9 +31,7 @@ export function toNativePrediction(
     ...prediction,
     rank_level: rankLevel,
     geo_score: prediction.geo_score ?? null,
-    rank:
-      (prediction.rank as NativePrediction['rank']) ??
-      mapLevelToRank[rankLevel],
+    rank: mapLevelToRank[rankLevel],
   };
 }
 

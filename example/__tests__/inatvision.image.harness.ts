@@ -141,11 +141,31 @@ describe('predictImage', () => {
         if (useGeomodel) {
           expect(Number.isFinite(prediction.geo_score)).toBe(true);
         } else {
-          expect(prediction.geo_score ?? null).toBeNull();
+          expect(prediction.geo_score).toBeNull();
         }
       }
     });
   }
+
+  // The same shape on Android and iOS
+  it('names the rank and lists the ancestors of every prediction', async () => {
+    const result = await model.predictImage({
+      uri: fixtureUri,
+      mode: InatVision.MODE.BEST_BRANCH,
+      confidenceThreshold: 0,
+    });
+
+    const species = result.predictions.find(
+      (prediction) => prediction.rank_level === 10,
+    );
+    expect(species?.rank).toBe('species');
+    for (const prediction of result.predictions) {
+      expect(typeof prediction.rank).toBe('string');
+      expect(Array.isArray(prediction.ancestor_ids)).toBe(true);
+    }
+    // Life is the first ancestor of every other taxon
+    expect(species?.ancestor_ids[0]).toBe(48460);
+  });
 
   // The top leaf combined score is read before the taxonomy step, so the
   // result mode must not change it. The geomodel does.

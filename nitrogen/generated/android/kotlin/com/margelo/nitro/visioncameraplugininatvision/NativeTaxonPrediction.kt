@@ -44,10 +44,7 @@ data class NativeTaxonPrediction(
   val leaf_id: Double?,
   @DoNotStrip
   @Keep
-  val ancestor_ids: DoubleArray,
-  @DoNotStrip
-  @Keep
-  val rank: String?
+  val ancestor_ids: DoubleArray
 ) {
   /* primary constructor */
 
@@ -63,7 +60,6 @@ data class NativeTaxonPrediction(
       && Objects.deepEquals(this.geo_threshold, other.geo_threshold)
       && Objects.deepEquals(this.leaf_id, other.leaf_id)
       && Objects.deepEquals(this.ancestor_ids, other.ancestor_ids)
-      && Objects.deepEquals(this.rank, other.rank)
   }
 
   override fun hashCode(): Int {
@@ -76,8 +72,7 @@ data class NativeTaxonPrediction(
       geo_score,
       geo_threshold,
       leaf_id,
-      ancestor_ids,
-      rank
+      ancestor_ids
     ).contentDeepHashCode()
   }
 
@@ -89,8 +84,8 @@ data class NativeTaxonPrediction(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(taxon_id: Double, name: String, rank_level: Double, score: Double, vision_score: Double, geo_score: Double?, geo_threshold: Double?, leaf_id: Double?, ancestor_ids: DoubleArray, rank: String?): NativeTaxonPrediction {
-      return NativeTaxonPrediction(taxon_id, name, rank_level, score, vision_score, geo_score, geo_threshold, leaf_id, ancestor_ids, rank)
+    private fun fromCpp(taxon_id: Double, name: String, rank_level: Double, score: Double, vision_score: Double, geo_score: Double?, geo_threshold: Double?, leaf_id: Double?, ancestor_ids: DoubleArray): NativeTaxonPrediction {
+      return NativeTaxonPrediction(taxon_id, name, rank_level, score, vision_score, geo_score, geo_threshold, leaf_id, ancestor_ids)
     }
   }
 }

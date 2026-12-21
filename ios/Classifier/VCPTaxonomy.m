@@ -81,6 +81,8 @@
     for (VCPNode* node in self.nodes) {
       allNodesByTaxonId[node.taxonId] = node;
     }
+    // Life gets scores too, so it has to be found by its id, as on Android
+    allNodesByTaxonId[self.life.taxonId] = self.life;
     self.nodesByTaxonId = [NSDictionary dictionaryWithDictionary:allNodesByTaxonId];
 
     // build parentage

@@ -28,6 +28,7 @@ in case of vulnerabilities.
 - Breaking (types only): `useGeomodel: true` requires `location` and `geomodelPath` in the option types (`GeomodelOptions`). Both were already required at runtime
 - Breaking (types only): `getPredictionsForLocation` resolves with the new `ResultForLocation` type instead of `Result`. It never had a `timestamp`, and its predictions are `NativePrediction`s without `combined_score` whose `geo_score` is a fraction of 1. The values returned are unchanged
 ### Fixed
+- iOS: with `useCommonAncestor`, the native predictions contained an empty object instead of Life. Life is now a candidate as on Android, so with `commonAncestorRankType` `MAJOR` or `UNRESTRICTED` it can be returned as the common ancestor
 - `inatVision` throws for a `numStoredResults` that is not a non-negative integer. A negative number made the frame processor loop forever, and `NaN` or `Infinity` made it store every frame
 - `confidenceThreshold`, `cropRatio` and `taxonomyRollupCutoff` throw for `NaN` and for values that are not numbers, such as `'0.5'`. These passed validation and reached the native side
 - A `location` with a latitude outside -90 to 90 or a longitude outside -180 to 180 throws. Such coordinates were silently wrapped around the globe, and infinite ones failed with an H3 error

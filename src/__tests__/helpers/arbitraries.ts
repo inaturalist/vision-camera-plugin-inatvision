@@ -13,10 +13,25 @@ export const rankLevels = Object.keys(mapLevelToRank).map(
 ) as RANK_LEVEL[];
 
 /**
- * A score as the native side returns it, a fraction of 1.
+ * A number spread evenly between min and max. fc.double picks evenly among
+ * the representable doubles instead, most of which are tiny.
+ */
+export function uniform(min: number, max: number): fc.Arbitrary<number> {
+  const steps = 2 ** 20;
+  return fc
+    .integer({ min: 0, max: steps })
+    .map((step) => min + ((max - min) * step) / steps);
+}
+
+/**
+ * A score as the native side returns it, a fraction of 1. Mostly spread evenly,
+ * sometimes an unusual double such as 0 or 5e-324.
  */
 export function score(): fc.Arbitrary<number> {
-  return fc.double({ min: 0, max: 1, noNaN: true });
+  return fc.oneof(
+    { weight: 4, arbitrary: uniform(0, 1) },
+    fc.double({ min: 0, max: 1, noNaN: true }),
+  );
 }
 
 export function taxonId(): fc.Arbitrary<number> {

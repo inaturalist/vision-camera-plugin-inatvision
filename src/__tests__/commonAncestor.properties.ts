@@ -6,7 +6,7 @@ import {
   commonAncestorFromPredictions,
 } from '../index';
 import type { NativePrediction } from '../index';
-import { nativePrediction, score } from './helpers/arbitraries';
+import { nativePrediction, score, uniform } from './helpers/arbitraries';
 
 // fc.assert returns a promise: return it from the test, or failures are lost.
 
@@ -40,10 +40,7 @@ describe('commonAncestorFromAggregatedScores', () => {
   const predictions = () =>
     fc.array(
       nativePrediction({
-        score: fc.oneof(
-          score(),
-          fc.double({ min: SCORE_THRESHOLD, max: 1, noNaN: true }),
-        ),
+        score: fc.oneof(score(), uniform(SCORE_THRESHOLD, 1)),
       }),
       { maxLength: 12 },
     );
@@ -103,7 +100,7 @@ describe('commonAncestorFromAggregatedScores', () => {
 
 describe('commonAncestorFromPredictions', () => {
   const FAMILY_ID = 1;
-  const leafScore = () => fc.double({ min: 0.001, max: 1, noNaN: true });
+  const leafScore = () => uniform(0.001, 1);
 
   // One family with one to three genera, each with one to four leaves
   const taxonomy = () =>

@@ -5,6 +5,7 @@ import {
   HUMAN_TAXON_ID,
   nativePrediction,
   taxonId,
+  uniform,
 } from './helpers/arbitraries';
 
 // fc.assert returns a promise: return it from the test, or failures are lost.
@@ -29,7 +30,7 @@ const humanFirst = () =>
     .tuple(
       human(),
       otherTaxon(),
-      fc.double({ min: 1 / 3, max: 3, noNaN: true }),
+      uniform(1 / 3, 3),
       fc.array(otherTaxon(), { maxLength: 5 }),
     )
     .map(([first, second, ratio, rest]) => [

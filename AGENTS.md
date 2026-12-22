@@ -33,7 +33,7 @@ Currently synced to: **react-native-fs `b9b80c9`** (v2.40.0, React Native 0.86).
 ### Deliberate differences from react-native-fs
 
 - Nitro module (nitrogen, `nitro.json`, podspec) instead of a TurboModule.
-- VisionCamera, Nitro, worklets and the on-device test harness (deps and `.github/workflows/harness.yml`) follow the [VisionCamera](https://github.com/mrousavy/react-native-vision-camera) tag of the installed version instead (`apps/simple-camera`).
+- VisionCamera, Nitro, worklets and the on-device test harness (deps and `.github/workflows/harness.yml`) follow the [VisionCamera](https://github.com/mrousavy/react-native-vision-camera) tag of the installed version instead (`apps/simple-camera`). One exception: the iOS job restores `example/ios/Pods` only on an exact cache key match, because a `Pods` folder from another React Native version keeps the old versions in `Pods/Local Podspecs` and `pod install` fails.
 - The native format checks (`scripts/kotlin-format.sh`, `scripts/swift-format.sh`, `scripts/clang-format.sh`, `config/`, `.github/workflows/lint-kotlin.yml`, `lint-swift.yml`, `lint-cpp.yml`) follow the same VisionCamera tag, with pinned ktlint and clang-format versions, without path filters, and with `RCT_EXPORT_METHOD` left unformatted. Run `yarn lint-kotlin`, `yarn lint-swift` and `yarn lint-cpp` before committing native changes.
 - A commit that only changes formatting goes into its own pull request, and its hash on main is then added to `.git-blame-ignore-revs`, so `git blame` skips it.
 - CI runs on GitHub Actions with pinned runners instead of CircleCI. No Windows target, no pre-commit hooks.

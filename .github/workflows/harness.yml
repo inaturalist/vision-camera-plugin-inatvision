@@ -205,15 +205,21 @@ jobs:
       - name: Download example model files
         run: yarn add-example-model --platform ios
 
-      - name: Restore CocoaPods cache
+      - name: Restore CocoaPods download cache
         uses: actions/cache@v5
         with:
-          path: |
-            ~/Library/Caches/CocoaPods
-            example/ios/Pods
-          key: ${{ runner.os }}-pods-${{ hashFiles('example/ios/Podfile.lock', 'example/package.json', 'yarn.lock') }}
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-pods-download-${{ hashFiles('example/ios/Podfile.lock', 'example/package.json', 'yarn.lock') }}
           restore-keys: |
-            ${{ runner.os }}-pods-
+            ${{ runner.os }}-pods-download-
+
+      # No restore-keys: a Pods folder from another React Native version keeps
+      # the old versions in Pods/Local Podspecs, and pod install then fails.
+      - name: Restore Pods cache
+        uses: actions/cache@v5
+        with:
+          path: example/ios/Pods
+          key: ${{ runner.os }}-pods-folder-${{ hashFiles('example/ios/Podfile.lock', 'example/package.json', 'yarn.lock') }}
 
       - name: Install Pods
         working-directory: example/ios

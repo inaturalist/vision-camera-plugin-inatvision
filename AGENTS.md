@@ -4,7 +4,7 @@
 
 The project scaffolding (root tooling configs and devDependencies, Yarn and Node versions, the example app's React Native template files) follows [`@dr.pogodin/react-native-fs`](https://github.com/birdofpreyru/react-native-fs). For each React Native version, react-native-fs resets its scaffolding with `create-react-native-library` (commits titled "Scaffolding reset"), usually followed by "iOS updates" / "Misc updates" commits up to the next release tag.
 
-Currently synced to: **react-native-fs `bca99db`** (v2.38.2, React Native 0.85).
+Currently synced to: **react-native-fs `b9b80c9`** (v2.40.0, React Native 0.86).
 
 ### When upgrading React Native
 
@@ -13,8 +13,8 @@ Currently synced to: **react-native-fs `bca99db`** (v2.38.2, React Native 0.85).
 
    ```sh
    git clone https://github.com/birdofpreyru/react-native-fs.git && cd react-native-fs
-   git log --oneline bca99db..<target>
-   git diff bca99db..<target> -- . ':!src' ':!ios' ':!android/src' ':!windows' \
+   git log --oneline b9b80c9..<target>
+   git diff b9b80c9..<target> -- . ':!src' ':!ios' ':!android/src' ':!windows' \
      ':!example/src' ':!yarn.lock' ':!*/*/Podfile.lock' ':!.yarn/releases' ':!.README' ':!CHANGELOG.md'
    ```
 

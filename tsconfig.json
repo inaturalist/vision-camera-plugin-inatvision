@@ -4,6 +4,10 @@
   "exclude": ["**/node_modules", "**/Pods"],
   "compilerOptions": {
     "rootDir": ".",
+    "customConditions": [
+      "vision-camera-plugin-inatvision-source",
+      "react-native"
+    ],
     "paths": {
       "vision-camera-plugin-inatvision": ["./src/index"]
     },

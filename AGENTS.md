@@ -4,7 +4,7 @@
 
 The project scaffolding (root tooling configs and devDependencies, Yarn and Node versions, the example app's React Native template files) follows [`@dr.pogodin/react-native-fs`](https://github.com/birdofpreyru/react-native-fs). For each React Native version, react-native-fs resets its scaffolding with `create-react-native-library` (commits titled "Scaffolding reset"), usually followed by "iOS updates" / "Misc updates" commits up to the next release tag.
 
-Currently synced to: **react-native-fs `bca99db`** (v2.38.2, React Native 0.85).
+Currently synced to: **react-native-fs `b9b80c9`** (v2.40.0, React Native 0.86).
 
 ### When upgrading React Native
 
@@ -13,8 +13,8 @@ Currently synced to: **react-native-fs `bca99db`** (v2.38.2, React Native 0.85).
 
    ```sh
    git clone https://github.com/birdofpreyru/react-native-fs.git && cd react-native-fs
-   git log --oneline bca99db..<target>
-   git diff bca99db..<target> -- . ':!src' ':!ios' ':!android/src' ':!windows' \
+   git log --oneline b9b80c9..<target>
+   git diff b9b80c9..<target> -- . ':!src' ':!ios' ':!android/src' ':!windows' \
      ':!example/src' ':!yarn.lock' ':!*/*/Podfile.lock' ':!.yarn/releases' ':!.README' ':!CHANGELOG.md'
    ```
 
@@ -33,7 +33,7 @@ Currently synced to: **react-native-fs `bca99db`** (v2.38.2, React Native 0.85).
 ### Deliberate differences from react-native-fs
 
 - Nitro module (nitrogen, `nitro.json`, podspec) instead of a TurboModule.
-- VisionCamera, Nitro, worklets and the on-device test harness (deps and `.github/workflows/harness.yml`) follow the [VisionCamera](https://github.com/mrousavy/react-native-vision-camera) tag of the installed version instead (`apps/simple-camera`).
+- VisionCamera, Nitro, worklets and the on-device test harness (deps and `.github/workflows/harness.yml`) follow the [VisionCamera](https://github.com/mrousavy/react-native-vision-camera) tag of the installed version instead (`apps/simple-camera`). One exception: the iOS job restores `example/ios/Pods` only on an exact cache key match, because a `Pods` folder from another React Native version keeps the old versions in `Pods/Local Podspecs` and `pod install` fails.
 - The native format checks (`scripts/kotlin-format.sh`, `scripts/swift-format.sh`, `scripts/clang-format.sh`, `config/`, `.github/workflows/lint-kotlin.yml`, `lint-swift.yml`, `lint-cpp.yml`) follow the same VisionCamera tag, with pinned ktlint and clang-format versions, without path filters, and with `RCT_EXPORT_METHOD` left unformatted. Run `yarn lint-kotlin`, `yarn lint-swift` and `yarn lint-cpp` before committing native changes.
 - A commit that only changes formatting goes into its own pull request, and its hash on main is then added to `.git-blame-ignore-revs`, so `git blame` skips it.
 - CI runs on GitHub Actions with pinned runners instead of CircleCI. No Windows target, no pre-commit hooks.

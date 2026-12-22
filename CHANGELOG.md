@@ -24,6 +24,9 @@ in case of vulnerabilities.
 - Exported the types `Options`, `OptionsForImage`, `OptionsForLocation`, `RANK` and `RANK_LEVEL`
 - `NativePrediction` type for predictions with unscaled scores. `scalePrediction`, `limitLeafPredictionsThatIncludeHumans`, `commonAncestorFromPredictions` and `commonAncestorFromAggregatedScores` accept it
 ### Changed
+- Updated example app and dev dependencies to React Native 0.86.3
+- Android: the library is compiled for Java 17 instead of 1.8
+- The `exports` entry that points at `src/` uses the condition `vision-camera-plugin-inatvision-source` instead of `source`
 - Breaking (types only): `version` is typed as `ModelVersion` (`'2.30' | 'small_2'`) instead of `string`
 - Breaking (types only): `useGeomodel: true` requires `location` and `geomodelPath` in the option types (`GeomodelOptions`). Both were already required at runtime
 - Breaking (types only): `getPredictionsForLocation` resolves with the new `ResultForLocation` type instead of `Result`. It never had a `timestamp`, and its predictions are `NativePrediction`s without `combined_score` whose `geo_score` is a fraction of 1. The values returned are unchanged

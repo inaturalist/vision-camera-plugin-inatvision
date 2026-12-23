@@ -3,9 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Button,
-  Image,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Switch,
@@ -21,7 +19,6 @@ import {
 } from 'react-native-vision-camera';
 import { useLocation } from 'react-native-vision-camera-location';
 import { launchImageLibrary } from 'react-native-image-picker';
-import { useCameraRoll } from '@react-native-camera-roll/camera-roll';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as InatVision from 'vision-camera-plugin-inatvision';
 import {
@@ -65,8 +62,6 @@ export default function App(): React.JSX.Element {
   const [confidenceThreshold, setConfidenceThreshold] = useState<number>(70);
 
   const device = useCameraDevice('back');
-
-  const [photos, getPhotos] = useCameraRoll();
 
   const toggleNegativeFilter = () => {
     setNegativeFilter(!negativeFilter);
@@ -403,25 +398,7 @@ export default function App(): React.JSX.Element {
   const renderGalleryView = () => (
     <>
       <Button onPress={selectImage} title="Select image" />
-      <Button onPress={async () => await getPhotos()} title="Get photos" />
       <Button onPress={() => setViewStatus(VIEW_STATUS.NONE)} title="Close" />
-      <View style={styles.row}>
-        {photos &&
-          photos.edges &&
-          photos.edges.length > 0 &&
-          photos.edges.map((photo, index) => (
-            <Pressable
-              key={index}
-              style={styles.photo}
-              onPress={() => predict(photo.node.image.uri)}
-            >
-              <Image
-                source={{ uri: photo.node.image.uri }}
-                style={styles.photo}
-              />
-            </Pressable>
-          ))}
-      </View>
     </>
   );
 
@@ -553,10 +530,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-  },
-  photo: {
-    width: 74,
-    height: 74,
-    margin: 2,
   },
 });

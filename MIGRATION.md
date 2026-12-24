@@ -17,12 +17,18 @@ The model files are loaded once into a model object, as in the VisionCamera libr
 -      location,
 -      confidenceThreshold,
 -    });
-+    if (!model) return;
-+    const result = model.predict(frame, { useGeomodel, location, confidenceThreshold });
-     frame.dispose();
+-    frame.dispose();
++    try {
++      if (!model) return;
++      const result = model.predict(frame, { useGeomodel, location, confidenceThreshold });
++    } finally {
++      frame.dispose();
++    }
    },
  });
 ```
+
+Dispose every frame, also while the model is loading and when `predict` throws. The camera stalls when frames are not released.
 
 - `useInatVisionModel` returns `{ state: 'loading' | 'ready' | 'error', model, error }`, loads a new model when an option changes and disposes the model when the component unmounts. Outside of a component use `await createInatVisionModel(options)` and call `model.dispose()` yourself.
 - The files have to exist when the model is created. A missing file fails there, not on the first frame.
@@ -82,6 +88,8 @@ Predicting a location resolves with `ResultForLocation` instead of `Result`. It 
 
 # Migrating to 8.0: iOS uses taxonomy.csv
 
+> This section shows the API of 8.0. `inatVision`, `getPredictionsForImage` and `getPredictionsForLocation` are gone since: [create a model, then predict with it](#unreleased-create-a-model-then-predict-with-it).
+
 Breaking change: iOS now reads the same `taxonomy.csv` file as Android. The `taxonomy.json` file is no longer supported.
 
 On iOS, bundle `taxonomy.csv` instead of `taxonomy.json` and point `taxonomyPath` to it, for the frame processor, `getPredictionsForImage` and `getPredictionsForLocation`:
@@ -94,6 +102,8 @@ On iOS, bundle `taxonomy.csv` instead of `taxonomy.json` and point `taxonomyPath
 Use the taxonomy CSV produced by `scripts/createTaxonomy.js` (`taxonomy_with_thresholds.csv`) on both platforms. Geomodel thresholds are read from its `geo_threshold` column. The `taxonomy.csv` shipped in the model repo is the script's input, and its `spatial_threshold` column is not read.
 
 # Migrating from 6.x to 7.0
+
+> This section shows the API of 7.0. `inatVision`, `getPredictionsForImage`, `getPredictionsForLocation`, `resetStoredResults` and `removeLogListener` are gone since: [create a model, then predict with it](#unreleased-create-a-model-then-predict-with-it).
 
 ## Peer dependency changes
 

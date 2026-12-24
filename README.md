@@ -51,11 +51,14 @@ function Camera() {
   const frameOutput = useFrameOutput({
     onFrame(frame) {
       'worklet';
-      if (model) {
+      try {
+        if (!model) return;
         const result = model.predict(frame, { confidenceThreshold: 70 });
         console.log(result.predictions);
+      } finally {
+        // Also while the model is loading and when predict throws
+        frame.dispose();
       }
-      frame.dispose();
     },
   });
   // ...

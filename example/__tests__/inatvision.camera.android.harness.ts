@@ -225,4 +225,88 @@ describe('inatVision frame processor', () => {
       `top predictions per frame (saved to ${FRAMES_DIR}):\n${frameSummaries.join('\n')}\n`,
     ).toBeGreaterThanOrEqual(3);
   });
+
+  it('applies cropRatio and negativeFilter only to the call they are passed with', async () => {
+    const session = await VisionCamera.createCameraSession(false);
+    const frameOutput = VisionCamera.createFrameOutput({
+      targetResolution: CommonResolutions.HD_16_9,
+      pixelFormat: 'yuv',
+      enablePreviewSizedOutputBuffers: false,
+      enablePhysicalBufferRotation: true,
+      enableCameraMatrixDelivery: false,
+      allowDeferredStart: false,
+      dropFramesWhileBusy: true,
+    });
+    await session.configure([
+      {
+        input: backDevice,
+        outputs: [{ output: frameOutput, mirrorMode: 'auto' }],
+        constraints: [],
+      },
+    ]);
+
+    const collected = deferred<InatVision.Result[]>();
+    // The worklet cannot capture the promise in `collected`
+    const onResults = (results: InatVision.Result[]) =>
+      collected.resolve(results);
+    const onError = (message: string) => collected.reject(new Error(message));
+    const errorSub = session.addOnErrorListener(collected.reject);
+
+    const isProcessed = createSynchronizable(false);
+    const runtime = workletsProvider.createRuntimeForThread(frameOutput.thread);
+    runtime.setOnFrameCallback(frameOutput, (frame) => {
+      'worklet';
+      try {
+        if (isProcessed.getBlocking()) return;
+        isProcessed.setBlocking(true);
+        // All on the same frame, so only the options make a difference
+        const options = { confidenceThreshold: 0, numStoredResults: 1 };
+        const filterByTaxonId = '3'; // Aves, which the fixture taxon is in
+        const results = [
+          model.predict(frame, { ...options, cropRatio: 1 }),
+          model.predict(frame, { ...options, cropRatio: 0.2 }),
+          model.predict(frame, options),
+          model.predict(frame, {
+            ...options,
+            filterByTaxonId,
+            negativeFilter: true,
+          }),
+          model.predict(frame, { ...options, filterByTaxonId }),
+        ];
+        scheduleOnRN(onResults, results);
+      } catch (e) {
+        scheduleOnRN(onError, String(e));
+      } finally {
+        frame.dispose();
+      }
+    });
+
+    await session.start();
+    let results: InatVision.Result[];
+    try {
+      results = await withTimeout(
+        collected.promise,
+        60_000,
+        'collect frame results',
+      );
+    } finally {
+      runtime.setOnFrameCallback(frameOutput, undefined);
+      errorSub.remove();
+      await session.stop();
+    }
+
+    // Without a cropRatio the frame is not cropped
+    const [uncropped, cropped, afterCropped] = results.map(
+      (result) => result.topLeafCombinedScore ?? NaN,
+    );
+    const scores = `uncropped ${uncropped}, cropped ${cropped}, after cropped ${afterCropped}`;
+    expect(Math.abs(cropped! - uncropped!), scores).toBeGreaterThan(1);
+    expect(afterCropped, scores).toBeCloseTo(uncropped!, 3);
+
+    // Without a negativeFilter only the taxa in filterByTaxonId are left
+    const hasBirds = results.map(({ predictions }) =>
+      predictions.some(({ taxon_id }) => taxon_id === 3),
+    );
+    expect(hasBirds.slice(3)).toEqual([false, true]);
+  });
 });

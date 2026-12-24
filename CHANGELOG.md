@@ -44,6 +44,7 @@ in case of vulnerabilities.
 - iOS: a taxonomy file that is missing, unreadable or without taxa rejects the creation of the model. It stopped the app in debug builds and was ignored in release builds
 - iOS: an image the vision model cannot read rejects instead of resolving without predictions, and a frame it cannot read throws
 - iOS: a frame throws and an image rejects when the vision and geomodel scores cannot be combined, for example because the two model files do not belong together. It stopped the app in debug builds
+- iOS: a geomodel that fails throws for a frame and rejects for an image or a location, for example because the file is another kind of model. Frames and images were predicted without the geomodel, and locations resolved with predictions without a `geo_score`
 - A `cropRatio` of 0 throws, or rejects for an image. It and ratios of less than a pixel failed with a bitmap error on Android
 - `filterByTaxonId` throws for a string that is not a taxon id. Android filtered by taxon 0
 - Using a model after `dispose()` throws `This model has been disposed.`, or rejects with it for an image or a location

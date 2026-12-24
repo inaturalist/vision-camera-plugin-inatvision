@@ -78,7 +78,7 @@ final class HybridNativeModel: HybridNativeModelSpec {
         throw RuntimeError.error(
           withMessage: "Geomodel scoring requested but the model was created without a geomodelPath")
       }
-      let response = model.predictLocation(
+      let response = try model.predictLocation(
         withLatitude: location.latitude,
         longitude: location.longitude,
         elevation: location.elevation

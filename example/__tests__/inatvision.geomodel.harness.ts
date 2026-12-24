@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import {
   afterAll,
   beforeAll,
@@ -15,6 +16,7 @@ import {
   testLocationAmerica,
   testLocationEurope,
 } from '../src/modelFiles';
+import { stageFixture } from './fixture';
 
 const topTaxonIds = (result: InatVision.ResultForLocation, count: number) =>
   [...result.predictions]
@@ -95,3 +97,51 @@ describe('predictLocation', () => {
     withoutGeomodel.dispose();
   });
 });
+
+// Android has other errors for this
+if (Platform.OS === 'ios') {
+  describe('a geomodel that fails', () => {
+    const message = 'Could not predict with the geomodel';
+    let model: InatVision.InatVisionModel;
+
+    beforeAll(async () => {
+      await ensureModelFiles();
+      model = await InatVision.createInatVisionModel({
+        version: modelVersion,
+        modelPath,
+        taxonomyPath,
+        // Loads, but takes an image instead of a location
+        geomodelPath: modelPath,
+      });
+    });
+
+    afterAll(() => {
+      model.dispose();
+    });
+
+    it('rejects for a location', async () => {
+      await expect(
+        model.predictLocation({ location: testLocationEurope }),
+      ).rejects.toThrow(message);
+    });
+
+    it('rejects for an image with useGeomodel', async () => {
+      const uri = await stageFixture();
+
+      await expect(
+        model.predictImage({
+          uri,
+          useGeomodel: true,
+          location: testLocationEurope,
+        }),
+      ).rejects.toThrow(message);
+    });
+
+    it('does not matter for an image without useGeomodel', async () => {
+      const uri = await stageFixture();
+      const { predictions } = await model.predictImage({ uri });
+
+      expect(predictions.length).toBeGreaterThan(0);
+    });
+  });
+}

@@ -67,7 +67,7 @@
   return @[ @(a), @(b), @(c), @(d), @(normElev) ];
 }
 
-- (MLMultiArray*)predictionsForLat:(float)latitude lng:(float)longitude elevation:(float)elevation {
+- (MLMultiArray* _Nullable)predictionsForLat:(float)latitude lng:(float)longitude elevation:(float)elevation {
   if (!self.cachedGeoResult || fabs(latitude - self.cachedLatitude) > self.locationChangeThreshold ||
       fabs(longitude - self.cachedLongitude) > self.locationChangeThreshold || fabs(elevation - self.cachedElevation) > self.locationChangeThreshold) {
     self.cachedGeoResult = [self geomodelPredictionsForLat:latitude lng:longitude elevation:elevation];
@@ -79,7 +79,7 @@
   return self.cachedGeoResult;
 }
 
-- (MLMultiArray*)geomodelPredictionsForLat:(float)latitude lng:(float)longitude elevation:(float)elevation {
+- (MLMultiArray* _Nullable)geomodelPredictionsForLat:(float)latitude lng:(float)longitude elevation:(float)elevation {
   NSArray* geomodelInputs = [self normAndEncodeLat:latitude lng:longitude elevation:elevation];
 
   NSError* err = nil;

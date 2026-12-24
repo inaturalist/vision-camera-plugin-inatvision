@@ -95,6 +95,16 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
   return self.geomodel != nil;
 }
 
+/// The scores of the geomodel, or nil with an error when it fails, e.g. because
+/// the file is another kind of model.
+- (nullable MLMultiArray*)geomodelScoresForLat:(float)latitude lng:(float)longitude elevation:(float)elevation error:(NSError**)error {
+  MLMultiArray* scores = [self.geomodel predictionsForLat:latitude lng:longitude elevation:elevation];
+  if (scores == nil && error) {
+    *error = VCPModelError(@"Could not predict with the geomodel");
+  }
+  return scores;
+}
+
 - (nullable NSDictionary*)predictPixelBuffer:(CVPixelBufferRef)pixelBuffer
                                     latitude:(nullable NSNumber*)latitude
                                    longitude:(nullable NSNumber*)longitude
@@ -106,7 +116,10 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
 
   MLMultiArray* geomodelPreds = nil;
   if (self.geomodel != nil && latitude != nil && longitude != nil && elevation != nil) {
-    geomodelPreds = [self.geomodel predictionsForLat:latitude.floatValue lng:longitude.floatValue elevation:elevation.floatValue];
+    geomodelPreds = [self geomodelScoresForLat:latitude.floatValue lng:longitude.floatValue elevation:elevation.floatValue error:error];
+    if (geomodelPreds == nil) {
+      return nil;
+    }
   }
 
   MLMultiArray* visionScores = [self.visionModel visionPredictionsForPixelBuffer:pixelBuffer orientation:UIImageOrientationUp];
@@ -159,7 +172,10 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
 
   MLMultiArray* geomodelPreds = nil;
   if (self.geomodel != nil && latitude != nil && longitude != nil && elevation != nil) {
-    geomodelPreds = [self.geomodel predictionsForLat:latitude.floatValue lng:longitude.floatValue elevation:elevation.floatValue];
+    geomodelPreds = [self geomodelScoresForLat:latitude.floatValue lng:longitude.floatValue elevation:elevation.floatValue error:error];
+    if (geomodelPreds == nil) {
+      return nil;
+    }
   }
 
   MLMultiArray* visionScores = nil;
@@ -265,10 +281,13 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
   };
 }
 
-- (NSDictionary*)predictLocationWithLatitude:(double)latitude longitude:(double)longitude elevation:(double)elevation {
+- (nullable NSDictionary*)predictLocationWithLatitude:(double)latitude longitude:(double)longitude elevation:(double)elevation error:(NSError**)error {
   NSDate* startDate = [NSDate date];
 
-  MLMultiArray* geomodelPreds = [self.geomodel predictionsForLat:(float)latitude lng:(float)longitude elevation:(float)elevation];
+  MLMultiArray* geomodelPreds = [self geomodelScoresForLat:(float)latitude lng:(float)longitude elevation:(float)elevation error:error];
+  if (geomodelPreds == nil) {
+    return nil;
+  }
   NSArray* leafScores = [self.taxonomy expectedNearbyFromClassification:geomodelPreds];
 
   NSMutableArray* predictions = [NSMutableArray array];

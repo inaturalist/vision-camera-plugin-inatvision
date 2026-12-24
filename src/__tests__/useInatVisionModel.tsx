@@ -7,6 +7,12 @@ import type { InatVisionModelState, ModelOptions } from '../index';
 import type { NativeModel } from '../specs/NativeModel.nitro';
 import { modelOptions } from './helpers/mockModel';
 
+// The tests run in Node, but the project does not have its types
+declare const process: Record<
+  'on' | 'off',
+  (event: 'unhandledRejection', listener: () => void) => void
+>;
+
 /**
  * Makes the next model load until `resolve` or `reject` is called.
  */
@@ -136,6 +142,19 @@ describe('useInatVisionModel', () => {
     expect(second.dispose).not.toHaveBeenCalled();
   });
 
+  it('ignores a model that fails to load after an option changed', async () => {
+    const first = mockNextLoad();
+    await render(modelOptions);
+    const second = mockNextLoad();
+    await render({ ...modelOptions, modelPath: '/other' });
+
+    await second.resolve();
+    await first.reject(new Error('Failed'));
+
+    expect(currentState()?.state).toBe('ready');
+    expect(currentState()?.model?.options.modelPath).toBe('/other');
+  });
+
   it('loads again after an error when an option changes', async () => {
     const first = mockNextLoad();
     await render(modelOptions);
@@ -169,5 +188,26 @@ describe('useInatVisionModel', () => {
     await load.resolve();
     expect(load.dispose).toHaveBeenCalledTimes(1);
     expect(currentState()).toEqual(loading);
+  });
+
+  it('ignores a model that fails to load after unmount', async () => {
+    const onUnhandledRejection = jest.fn();
+    process.on('unhandledRejection', onUnhandledRejection);
+    try {
+      const load = mockNextLoad();
+      await render(modelOptions);
+      await unmount();
+      const renders = onState.mock.calls.length;
+
+      await load.reject(new Error('Failed'));
+      // Node reports unhandled rejections after the pending promise callbacks
+      await new Promise<void>((resolve) => setImmediate(() => resolve()));
+
+      expect(onUnhandledRejection).not.toHaveBeenCalled();
+      expect(onState).toHaveBeenCalledTimes(renders);
+      expect(currentState()).toEqual(loading);
+    } finally {
+      process.off('unhandledRejection', onUnhandledRejection);
+    }
   });
 });

@@ -105,6 +105,22 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
   return scores;
 }
 
+/// Whether a model belongs to the taxonomy: it has one score for every leaf
+/// taxon. With the same messages as on Android.
+- (BOOL)checkScores:(MLMultiArray*)scores ofModel:(NSString*)model error:(NSError**)error {
+  NSUInteger scoreCount = (NSUInteger)scores.count;
+  NSString* message = nil;
+  if (scoreCount < self.taxonomy.leafCount) {
+    message = [NSString stringWithFormat:@"The %@ does not have a score for every taxon of the taxonomy", model];
+  } else if (scoreCount > self.taxonomy.leafCount) {
+    message = [NSString stringWithFormat:@"The taxonomy does not have a taxon for every score of the %@", model];
+  }
+  if (message != nil && error) {
+    *error = VCPModelError(message);
+  }
+  return message == nil;
+}
+
 - (nullable NSDictionary*)predictPixelBuffer:(CVPixelBufferRef)pixelBuffer
                                     latitude:(nullable NSNumber*)latitude
                                    longitude:(nullable NSNumber*)longitude
@@ -130,10 +146,7 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
     }
     return nil;
   }
-  if (![self.taxonomy hasScoreForEveryLeaf:visionScores]) {
-    if (error) {
-      *error = VCPModelError(@"The vision model does not have a score for every taxon of the taxonomy");
-    }
+  if (![self checkScores:visionScores ofModel:@"vision model" error:error]) {
     return nil;
   }
 
@@ -257,10 +270,7 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
     }
     return nil;
   }
-  if (![self.taxonomy hasScoreForEveryLeaf:visionScores]) {
-    if (error) {
-      *error = VCPModelError(@"The vision model does not have a score for every taxon of the taxonomy");
-    }
+  if (![self checkScores:visionScores ofModel:@"vision model" error:error]) {
     return nil;
   }
 
@@ -300,10 +310,7 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
   if (geomodelPreds == nil) {
     return nil;
   }
-  if (![self.taxonomy hasScoreForEveryLeaf:geomodelPreds]) {
-    if (error) {
-      *error = VCPModelError(@"The geomodel does not have a score for every taxon of the taxonomy");
-    }
+  if (![self checkScores:geomodelPreds ofModel:@"geomodel" error:error]) {
     return nil;
   }
   NSArray* leafScores = [self.taxonomy expectedNearbyFromClassification:geomodelPreds];

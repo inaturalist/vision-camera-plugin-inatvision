@@ -183,14 +183,18 @@ public class Taxonomy {
         return mLeaves.size();
     }
 
-    /** Whether the scores have one for every leaf taxon. Reading one that is missing throws. */
-    public boolean hasScoreForEveryLeaf(float[] scores) {
-        for (Node leaf : mLeaves) {
-            if (Integer.parseInt(leaf.leafId) >= scores.length) {
-                return false;
-            }
+    /**
+     * Checks that a model belongs to the taxonomy: it has one score for every leaf taxon.
+     *
+     * @throws RuntimeException with the same message as on iOS if it does not
+     */
+    public void requireScoresOf(String model, float[] scores) {
+        if (scores.length < getModelSize()) {
+            throw new RuntimeException("The " + model + " does not have a score for every taxon of the taxonomy");
         }
-        return true;
+        if (scores.length > getModelSize()) {
+            throw new RuntimeException("The taxonomy does not have a taxon for every score of the " + model);
+        }
     }
 
     public List<Prediction> predict(float[] combinedScores, float[] visionScores, float[] geoScores, Double taxonomyRollupCutoff, Boolean commonAncestorMode) {

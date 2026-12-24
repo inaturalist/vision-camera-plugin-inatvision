@@ -49,6 +49,7 @@ in case of vulnerabilities.
   - `Could not predict with the geomodel` when the geomodel fails, for example because the file is another kind of model. iOS predicted frames and images without it, and locations without a `geo_score`. It could stop the app on Android
   - `Could not combine the vision and geomodel scores: <reason>` when, for example, the two models have a different number of taxa. It stopped the app on iOS in debug builds
   - `The vision model does not have a score for every taxon of the taxonomy`, or `The geomodel …`, when the taxonomy is newer than the model. It stopped the app on iOS
+  - `The taxonomy does not have a taxon for every score of the vision model`, or `… of the geomodel`, when the taxonomy is older than the model. iOS predicted with wrong scores
 - Android: a frame or an image the vision model fails on throws or rejects as on iOS, instead of returning no predictions
 - A `cropRatio` of 0 throws, or rejects for an image. It and ratios of less than a pixel failed with a bitmap error on Android
 - `filterByTaxonId` throws for a string that is not a taxon id. Android filtered by taxon 0

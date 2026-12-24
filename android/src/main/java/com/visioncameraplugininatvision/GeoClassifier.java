@@ -91,9 +91,7 @@ public class GeoClassifier {
 
     public List<Prediction> expectedNearby(double latitude, double longitude, double elevation) {
         float[][] scores = predictionsForLocation(latitude, longitude, elevation);
-        if (!mTaxonomy.hasScoreForEveryLeaf(scores[0])) {
-            throw new RuntimeException("The geomodel does not have a score for every taxon of the taxonomy");
-        }
+        mTaxonomy.requireScoresOf("geomodel", scores[0]);
         return mTaxonomy.expectedNearbyFromClassification(scores);
     }
 

@@ -148,54 +148,107 @@ describe('a geomodel that fails', () => {
   });
 });
 
-describe('a taxonomy with a taxon the models do not know', () => {
-  const largerTaxonomyPath = `${CachesDirectoryPath}/harness-larger-taxonomy.csv`;
-  let model: InatVision.InatVisionModel;
-
-  beforeAll(async () => {
-    await ensureModelFiles();
-    const csv = (await readFile(taxonomyPath, 'utf8')).trimEnd();
-    const lines = csv.split(/\r?\n/);
-    const columns = lines[0]!.split(',');
-    const leafColumn = columns.indexOf('leaf_class_id');
-    const leaves = lines
-      .slice(1)
-      .map((line) => line.split(','))
-      .filter((row) => row[leafColumn] !== '');
-    const extraLeaf = [...leaves[0]!];
-    extraLeaf[columns.indexOf('taxon_id')] = '999999999';
-    extraLeaf[leafColumn] = String(leaves.length);
-    await writeFile(
-      largerTaxonomyPath,
-      `${[...lines, extraLeaf.join(',')].join('\n')}\n`,
-      'utf8',
+/**
+ * Writes the taxonomy with other leaves: rows of the CSV file, by column name.
+ */
+async function writeTaxonomy(
+  path: string,
+  changeLeaves: (leaves: Record<string, string>[]) => Record<string, string>[],
+): Promise<void> {
+  const csv = (await readFile(taxonomyPath, 'utf8')).trimEnd();
+  const [header, ...lines] = csv.split(/\r?\n/);
+  const columns = header!.split(',');
+  const rows = lines.map((line) => {
+    const fields = line.split(',');
+    return Object.fromEntries(
+      columns.map((column, index) => [column, fields[index]!]),
     );
-    model = await InatVision.createInatVisionModel({
-      version: modelVersion,
-      modelPath,
-      taxonomyPath: largerTaxonomyPath,
-      geomodelPath,
+  });
+  const taxa = [
+    ...rows.filter((row) => row.leaf_class_id === ''),
+    ...changeLeaves(rows.filter((row) => row.leaf_class_id !== '')),
+  ];
+  await writeFile(
+    path,
+    `${[header, ...taxa.map((row) => columns.map((column) => row[column]).join(','))].join('\n')}\n`,
+    'utf8',
+  );
+}
+
+const mismatches: {
+  name: string;
+  changeLeaves: Parameters<typeof writeTaxonomy>[1];
+  message: (model: string) => string;
+}[] = [
+  {
+    name: 'a taxonomy with a taxon the models do not know',
+    changeLeaves: (leaves) => [
+      ...leaves,
+      {
+        ...leaves[0]!,
+        taxon_id: '999999999',
+        leaf_class_id: String(leaves.length),
+      },
+    ],
+    message: (model) =>
+      `The ${model} does not have a score for every taxon of the taxonomy`,
+  },
+  {
+    name: 'a taxonomy without a taxon the models know',
+    changeLeaves: (leaves) => {
+      // One with a sibling, so its parent still has children
+      const removed = leaves.find((leaf) =>
+        leaves.some(
+          (other) =>
+            other !== leaf && other.parent_taxon_id === leaf.parent_taxon_id,
+        ),
+      )!;
+      // The last leaf takes its place, so the leaf ids have no gap
+      return leaves
+        .filter((leaf) => leaf !== removed)
+        .map((leaf) =>
+          leaf.leaf_class_id === String(leaves.length - 1)
+            ? { ...leaf, leaf_class_id: removed.leaf_class_id! }
+            : leaf,
+        );
+    },
+    message: (model) =>
+      `The taxonomy does not have a taxon for every score of the ${model}`,
+  },
+];
+for (const { name, changeLeaves, message } of mismatches) {
+  describe(name, () => {
+    const otherTaxonomyPath = `${CachesDirectoryPath}/harness-other-taxonomy.csv`;
+    let model: InatVision.InatVisionModel;
+
+    beforeAll(async () => {
+      await ensureModelFiles();
+      await writeTaxonomy(otherTaxonomyPath, changeLeaves);
+      model = await InatVision.createInatVisionModel({
+        version: modelVersion,
+        modelPath,
+        taxonomyPath: otherTaxonomyPath,
+        geomodelPath,
+      });
+    });
+
+    afterAll(async () => {
+      model.dispose();
+      await unlink(otherTaxonomyPath);
+    });
+
+    it('rejects for a location', async () => {
+      await expect(
+        model.predictLocation({ location: testLocationEurope }),
+      ).rejects.toThrow(message('geomodel'));
+    });
+
+    it('rejects for an image', async () => {
+      const uri = await stageFixture();
+
+      await expect(model.predictImage({ uri })).rejects.toThrow(
+        message('vision model'),
+      );
     });
   });
-
-  afterAll(async () => {
-    model.dispose();
-    await unlink(largerTaxonomyPath);
-  });
-
-  it('rejects for a location', async () => {
-    await expect(
-      model.predictLocation({ location: testLocationEurope }),
-    ).rejects.toThrow(
-      'The geomodel does not have a score for every taxon of the taxonomy',
-    );
-  });
-
-  it('rejects for an image', async () => {
-    const uri = await stageFixture();
-
-    await expect(model.predictImage({ uri })).rejects.toThrow(
-      'The vision model does not have a score for every taxon of the taxonomy',
-    );
-  });
-});
+}

@@ -124,9 +124,7 @@ public class ImageClassifier {
             return null;
         }
         // In the same order and with the same messages as on iOS
-        if (!mTaxonomy.hasScoreForEveryLeaf(visionScores)) {
-            throw new RuntimeException("The vision model does not have a score for every taxon of the taxonomy");
-        }
+        mTaxonomy.requireScoresOf("vision model", visionScores);
 
         float[] geoScores = null;
         float[] combinedScores = visionScores;

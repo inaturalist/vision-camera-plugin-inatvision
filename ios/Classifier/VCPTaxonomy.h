@@ -15,11 +15,11 @@
 
 @property float taxonomyRollupCutoff;
 
+/// The number of leaf taxa: a model for this taxonomy has one score for each.
+@property(readonly) NSUInteger leafCount;
+
 /// Nil if the file cannot be read, is malformed or has no leaf taxa.
 - (nullable instancetype)initWithTaxonomyFile:(NSString*)taxaFile;
-/// Whether the scores have one for every leaf taxon. Reading one that is missing
-/// throws.
-- (BOOL)hasScoreForEveryLeaf:(MLMultiArray*)classification;
 - (NSArray*)expectedNearbyFromClassification:(MLMultiArray*)classification;
 // Returns the top combined score the cutoff is derived from
 - (float)deriveTopScoreRatioCutoff:(MLMultiArray*)classification;

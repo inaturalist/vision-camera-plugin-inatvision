@@ -3,6 +3,7 @@ package com.margelo.nitro.visioncameraplugininatvision
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.core.Promise
+import com.visioncameraplugininatvision.HybridNativeModel
 import com.visioncameraplugininatvision.LogEventTree
 import timber.log.Timber
 

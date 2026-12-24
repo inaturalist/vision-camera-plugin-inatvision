@@ -1,14 +1,16 @@
-package com.margelo.nitro.visioncameraplugininatvision
+package com.visioncameraplugininatvision
 
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.camera.core.ExperimentalGetImage
 import com.margelo.nitro.camera.HybridFrameSpec
 import com.margelo.nitro.core.Promise
-import com.visioncameraplugininatvision.BitmapUtils
-import com.visioncameraplugininatvision.GeoClassifier
-import com.visioncameraplugininatvision.ImageClassifier
-import com.visioncameraplugininatvision.TaxonomyException
+import com.margelo.nitro.visioncameraplugininatvision.HybridNativeModelSpec
+import com.margelo.nitro.visioncameraplugininatvision.NativeFrameOptions
+import com.margelo.nitro.visioncameraplugininatvision.NativeImageOptions
+import com.margelo.nitro.visioncameraplugininatvision.NativeLocation
+import com.margelo.nitro.visioncameraplugininatvision.NativeModelOptions
+import com.margelo.nitro.visioncameraplugininatvision.NativeResult
 import com.visioncameraplugininatvision.extensions.toImage
 import com.visioncameraplugininatvision.extensions.toNativeTaxonPrediction
 import timber.log.Timber

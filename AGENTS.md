@@ -61,5 +61,5 @@ The Nitro contract in `src/specs` is structured like the VisionCamera sub-librar
 - Results are structs of numbers and strings instead of hybrid objects, because they are stored between frames and passed between runtimes.
 - An image is given as a `uri` string instead of a `react-native-nitro-image` `Image`.
 - The iOS classifier is Objective-C (`ios/Classifier`) behind the Swift hybrid objects, with `VCPInatVisionModel.h` as the only header Swift sees. The Android classifier is Java behind the Kotlin hybrid objects.
-- The Android package class is in `com.visioncameraplugininatvision`, the namespace of the library, where autolinking looks for it. The hybrid objects are in `com.margelo.nitro.visioncameraplugininatvision`.
+- The Android package class is in `com.visioncameraplugininatvision`, the namespace of the library, where autolinking looks for it. All other hand-written Android code is there too, except `HybridInatVisionFactory`: Nitro autolinking looks for it in `com.margelo.nitro.visioncameraplugininatvision`, the package of the generated code.
 - JS guards against use after `dispose()` with a flag the frame worklet can read. Nitro only checks for a disposed hybrid object in debug builds.

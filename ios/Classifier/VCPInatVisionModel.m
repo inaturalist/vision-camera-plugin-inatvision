@@ -130,6 +130,12 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
     }
     return nil;
   }
+  if (![self.taxonomy hasScoreForEveryLeaf:visionScores]) {
+    if (error) {
+      *error = VCPModelError(@"The vision model does not have a score for every taxon of the taxonomy");
+    }
+    return nil;
+  }
 
   MLMultiArray* results = visionScores;
   if (geomodelPreds != nil) {
@@ -251,6 +257,12 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
     }
     return nil;
   }
+  if (![self.taxonomy hasScoreForEveryLeaf:visionScores]) {
+    if (error) {
+      *error = VCPModelError(@"The vision model does not have a score for every taxon of the taxonomy");
+    }
+    return nil;
+  }
 
   // Combine vision scores with geomodel scores
   MLMultiArray* results = visionScores;
@@ -286,6 +298,12 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
 
   MLMultiArray* geomodelPreds = [self geomodelScoresForLat:(float)latitude lng:(float)longitude elevation:(float)elevation error:error];
   if (geomodelPreds == nil) {
+    return nil;
+  }
+  if (![self.taxonomy hasScoreForEveryLeaf:geomodelPreds]) {
+    if (error) {
+      *error = VCPModelError(@"The geomodel does not have a score for every taxon of the taxonomy");
+    }
     return nil;
   }
   NSArray* leafScores = [self.taxonomy expectedNearbyFromClassification:geomodelPreds];

@@ -17,6 +17,9 @@
 
 /// Nil if the file cannot be read or has no leaf taxa.
 - (nullable instancetype)initWithTaxonomyFile:(NSString*)taxaFile;
+/// Whether the scores have one for every leaf taxon. Reading one that is missing
+/// throws.
+- (BOOL)hasScoreForEveryLeaf:(MLMultiArray*)classification;
 - (NSArray*)expectedNearbyFromClassification:(MLMultiArray*)classification;
 // Returns the top combined score the cutoff is derived from
 - (float)deriveTopScoreRatioCutoff:(MLMultiArray*)classification;

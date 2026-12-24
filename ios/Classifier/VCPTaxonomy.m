@@ -122,6 +122,15 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
   self.nodesByTaxonId = nil;
 }
 
+- (BOOL)hasScoreForEveryLeaf:(MLMultiArray*)classification {
+  for (VCPNode* leaf in self.leaves) {
+    if (leaf.leafId.integerValue >= classification.count) {
+      return NO;
+    }
+  }
+  return YES;
+}
+
 - (NSArray*)expectedNearbyFromClassification:(MLMultiArray*)classification {
   NSMutableArray* scores = [NSMutableArray array];
   NSMutableArray* filteredOutScores = [NSMutableArray array];

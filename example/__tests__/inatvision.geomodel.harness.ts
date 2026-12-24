@@ -1,5 +1,11 @@
 import { Platform } from 'react-native';
 import {
+  CachesDirectoryPath,
+  readFile,
+  unlink,
+  writeFile,
+} from '@dr.pogodin/react-native-fs';
+import {
   afterAll,
   beforeAll,
   describe,
@@ -142,6 +148,58 @@ if (Platform.OS === 'ios') {
       const { predictions } = await model.predictImage({ uri });
 
       expect(predictions.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('a taxonomy with a taxon the models do not know', () => {
+    const largerTaxonomyPath = `${CachesDirectoryPath}/harness-larger-taxonomy.csv`;
+    let model: InatVision.InatVisionModel;
+
+    beforeAll(async () => {
+      await ensureModelFiles();
+      const csv = (await readFile(taxonomyPath, 'utf8')).trimEnd();
+      const lines = csv.split(/\r?\n/);
+      const columns = lines[0]!.split(',');
+      const leafColumn = columns.indexOf('leaf_class_id');
+      const leaves = lines
+        .slice(1)
+        .map((line) => line.split(','))
+        .filter((row) => row[leafColumn] !== '');
+      const extraLeaf = [...leaves[0]!];
+      extraLeaf[columns.indexOf('taxon_id')] = '999999999';
+      extraLeaf[leafColumn] = String(leaves.length);
+      await writeFile(
+        largerTaxonomyPath,
+        `${[...lines, extraLeaf.join(',')].join('\n')}\n`,
+        'utf8',
+      );
+      model = await InatVision.createInatVisionModel({
+        version: modelVersion,
+        modelPath,
+        taxonomyPath: largerTaxonomyPath,
+        geomodelPath,
+      });
+    });
+
+    afterAll(async () => {
+      model.dispose();
+      await unlink(largerTaxonomyPath);
+    });
+
+    it('rejects for a location', async () => {
+      await expect(
+        model.predictLocation({ location: testLocationEurope }),
+      ).rejects.toThrow(
+        'The geomodel does not have a score for every taxon of the taxonomy',
+      );
+    });
+
+    it('rejects for an image', async () => {
+      const uri = await stageFixture();
+
+      await expect(model.predictImage({ uri })).rejects.toThrow(
+        'The vision model does not have a score for every taxon of the taxonomy',
+      );
     });
   });
 }

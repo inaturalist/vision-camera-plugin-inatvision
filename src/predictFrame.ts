@@ -68,6 +68,19 @@ export function nativeFrameOptions(options: Options): NativeFrameOptions {
 }
 
 /**
+ * Whether the taxa were filtered in the same way. If not, a result can have taxa
+ * that the other options leave out.
+ */
+function hasSameFilter(a: Options, b: Options): boolean {
+  'worklet';
+  return (
+    (a.filterByTaxonId ?? null) === (b.filterByTaxonId ?? null) &&
+    (a.negativeFilter ?? false) === (b.negativeFilter ?? false) &&
+    (a.taxonomyRollupCutoff ?? null) === (b.taxonomyRollupCutoff ?? null)
+  );
+}
+
+/**
  * Stores the native result of a frame and returns the best of the stored
  * results, with only the top ranks and with scaled scores.
  */
@@ -91,8 +104,10 @@ export function handleResult(
     ),
   };
 
-  // Store the result
-  const storedResults = stored.getBlocking().slice();
+  // Store the result, and forget those with another filter
+  const storedResults = stored
+    .getBlocking()
+    .filter((storedResult) => hasSameFilter(storedResult.options, options));
   storedResults.push(result);
   const maxNumStoredResults = options.numStoredResults ?? 5;
   while (storedResults.length > maxNumStoredResults) {

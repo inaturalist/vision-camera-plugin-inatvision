@@ -52,6 +52,7 @@ in case of vulnerabilities.
   - `The taxonomy does not have a taxon for every score of the vision model`, or `… of the geomodel`, when the taxonomy is older than the model. iOS predicted with wrong scores
 - Android: a frame or an image the vision model fails on throws or rejects as on iOS, instead of returning no predictions
 - A `cropRatio` of 0 throws, or rejects for an image. It and ratios of less than a pixel failed with a bitmap error on Android
+- A frame is no longer answered with the result of an earlier frame that had another `filterByTaxonId`, `negativeFilter` or `taxonomyRollupCutoff`. It could have taxa the filter excludes
 - `filterByTaxonId` throws for a string that is not a taxon id. Android filtered by taxon 0
 - Using a model after `dispose()` throws `This model has been disposed.`, or rejects with it for an image or a location
 - iOS: with `useCommonAncestor`, the native predictions contained an empty object instead of Life. Life is now a candidate as on Android, so with `commonAncestorRankType` `MAJOR` or `UNRESTRICTED` it can be returned as the common ancestor

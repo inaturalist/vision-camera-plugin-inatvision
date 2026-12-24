@@ -273,9 +273,10 @@ describe('inatVision frame processor', () => {
             negativeFilter: true,
           }),
           model.predict(frame, { ...options, filterByTaxonId }),
-          // These leave no taxon
-          model.predict(frame, { ...options, filterByTaxonId: '999999999' }),
-          model.predict(frame, { ...options, taxonomyRollupCutoff: 1 }),
+          // These leave no taxon. With the default numStoredResults, so the
+          // results before them could be returned instead.
+          model.predict(frame, { filterByTaxonId: '999999999' }),
+          model.predict(frame, { taxonomyRollupCutoff: 1 }),
         ];
         scheduleOnRN(onResults, results);
       } catch (e) {

@@ -51,6 +51,7 @@ export type Options = FrameGeomodelOptions & {
    * Specifies the integer number of results to store internally that the model serves the best out of.
    * E.g. if the model is called with this number set to 5, it will serve the best result out of the 5 stored previous results.
    * Setting this number to 0 or 1 will always return the current result (i.e. none or only one frame result will be stored at a time).
+   * A change of `filterByTaxonId`, `negativeFilter` or `taxonomyRollupCutoff` forgets the stored results.
    */
   numStoredResults?: number;
   /**

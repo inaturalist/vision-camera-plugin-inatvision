@@ -320,6 +320,53 @@ describe('numStoredResults', () => {
     expect(result.topLeafCombinedScore).toBe(45);
   });
 
+  it.each<[string, Options, Options]>([
+    ['filterByTaxonId is set', {}, { filterByTaxonId: '999' }],
+    [
+      'filterByTaxonId changes',
+      { filterByTaxonId: '3' },
+      { filterByTaxonId: '999' },
+    ],
+    ['filterByTaxonId is unset', { filterByTaxonId: '3' }, {}],
+    [
+      'negativeFilter changes',
+      { filterByTaxonId: '3' },
+      { filterByTaxonId: '3', negativeFilter: true },
+    ],
+    ['taxonomyRollupCutoff changes', {}, { taxonomyRollupCutoff: 1 }],
+  ])('forgets the stored frames when %s', (_, before, after) => {
+    const empty = { timeElapsed: 0, predictions: [] };
+    predictFrame
+      .mockReturnValueOnce(mockNativeResult(0.9))
+      .mockReturnValueOnce(empty)
+      .mockReturnValueOnce(empty);
+
+    model.predict(mockFrame, { ...baseOptions, ...before });
+
+    expect(
+      model.predict(mockFrame, { ...baseOptions, ...after }).predictions,
+    ).toEqual([]);
+    // Also not back when the options change back
+    expect(
+      model.predict(mockFrame, { ...baseOptions, ...before }).predictions,
+    ).toEqual([]);
+  });
+
+  it('keeps the stored frames when the filter options mean the same', () => {
+    predictFrame
+      .mockReturnValueOnce(mockNativeResult(0.9))
+      .mockReturnValueOnce(mockNativeResult(0.1));
+
+    model.predict(mockFrame, { confidenceThreshold: 0 });
+    const result = model.predict(mockFrame, {
+      confidenceThreshold: 10,
+      filterByTaxonId: null,
+      negativeFilter: false,
+    });
+
+    expect(result.predictions[0]?.score).toBe(90);
+  });
+
   it('does not scale the stored frame again when it is returned twice', () => {
     predictFrame
       .mockReturnValueOnce(mockNativeResult(0.9))

@@ -1,4 +1,4 @@
-package com.margelo.nitro.visioncameraplugininatvision.extensions
+package com.visioncameraplugininatvision.extensions
 
 import com.margelo.nitro.visioncameraplugininatvision.NativeTaxonPrediction
 import com.visioncameraplugininatvision.Prediction

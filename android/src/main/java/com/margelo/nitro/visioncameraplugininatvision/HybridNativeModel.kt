@@ -5,12 +5,12 @@ import androidx.annotation.OptIn
 import androidx.camera.core.ExperimentalGetImage
 import com.margelo.nitro.camera.HybridFrameSpec
 import com.margelo.nitro.core.Promise
-import com.margelo.nitro.visioncameraplugininatvision.extensions.toImage
-import com.margelo.nitro.visioncameraplugininatvision.extensions.toNativeTaxonPrediction
 import com.visioncameraplugininatvision.BitmapUtils
 import com.visioncameraplugininatvision.GeoClassifier
 import com.visioncameraplugininatvision.ImageClassifier
 import com.visioncameraplugininatvision.TaxonomyException
+import com.visioncameraplugininatvision.extensions.toImage
+import com.visioncameraplugininatvision.extensions.toNativeTaxonPrediction
 import timber.log.Timber
 import java.io.File
 

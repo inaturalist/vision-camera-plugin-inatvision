@@ -12,10 +12,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import timber.log.Timber;
 
@@ -36,7 +33,6 @@ public class ImageClassifier {
     private final Taxonomy mTaxonomy;
     private final String mModelFilename;
     private final String mTaxonomyFilename;
-    private int mModelSize;
 
     /* Preallocated buffers for storing image data in. */
     private final int[] intValues = new int[DIM_IMG_SIZE_X * DIM_IMG_SIZE_Y];
@@ -88,10 +84,7 @@ public class ImageClassifier {
         mModelFilename = modelPath;
         mTaxonomyFilename = taxonomyPath;
         // Read the taxonomy first, so a failure here leaves no interpreter to close
-        try (FileInputStream taxonomyStream = new FileInputStream(mTaxonomyFilename)) {
-            mTaxonomy = new Taxonomy(taxonomyStream);
-        }
-        mModelSize = mTaxonomy.getModelSize();
+        mTaxonomy = Taxonomy.fromFile(mTaxonomyFilename);
 
         mTFlite = new Interpreter(loadModelFile());
         imgData =
@@ -101,7 +94,12 @@ public class ImageClassifier {
         Timber.tag(TAG).d("Created a Tensorflow Lite Image Classifier.");
     }
 
-    /** Classifies a frame from the preview stream. */
+    /**
+     * Classifies a frame or an image. Null when the vision model fails.
+     *
+     * @throws RuntimeException if the vision model does not belong to the taxonomy, or its scores
+     *     cannot be combined with the geomodel scores
+     */
     public List<Prediction> classifyBitmap(Bitmap bitmap, Double taxonomyRollupCutoff, Boolean commonAncestorMode) {
         mTopLeafCombinedScore = null;
         if (mTFlite == null) {
@@ -112,38 +110,31 @@ public class ImageClassifier {
             Timber.tag(TAG).e("Null input bitmap");
             return null;
         }
-        convertBitmapToByteBuffer(bitmap);
 
-        Map<Integer, Object> expectedOutputs = new HashMap<>();
-        expectedOutputs.put(0, new float[1][mModelSize]);
-
-        Object[] input = { imgData };
-        List<Prediction> predictions = null;
+        // Get raw vision scores
+        float[] visionScores;
         try {
-            mTFlite.runForMultipleInputsOutputs(input, expectedOutputs);
-            // Get raw vision scores
-            float[] visionScores = ((float[][]) expectedOutputs.get(0))[0];
-            float[] combinedScores;
-            float[] geoScores;
-            if (mGeomodelScores != null) {
-              // Combine vision and geo scores
-              geoScores = mGeomodelScores[0];
-              combinedScores = combineVisionScores(visionScores, geoScores);
-            } else {
-              geoScores = null;
-              combinedScores = visionScores;
-            }
-            predictions = mTaxonomy.predict(combinedScores, visionScores, geoScores, taxonomyRollupCutoff, commonAncestorMode);
-            // The taxonomy already finds the top combined score to derive its cutoff
-            mTopLeafCombinedScore = mTaxonomy.getTopCombinedScore();
-        } catch (Exception exc) {
-            exc.printStackTrace();
-            return new ArrayList<Prediction>();
-        } catch (OutOfMemoryError exc) {
-            exc.printStackTrace();
-            return new ArrayList<Prediction>();
+            convertBitmapToByteBuffer(bitmap);
+            // Sized by the model, which may not belong to the taxonomy
+            float[][] output = new float[1][mTFlite.getOutputTensor(0).numElements()];
+            mTFlite.run(imgData, output);
+            visionScores = output[0];
+        } catch (Exception | OutOfMemoryError exc) {
+            Timber.tag(TAG).w("Vision model failed - " + exc);
+            return null;
         }
+        // In the same order and with the same messages as on iOS
+        mTaxonomy.requireScoresOf("vision model", visionScores);
 
+        float[] geoScores = null;
+        float[] combinedScores = visionScores;
+        if (mGeomodelScores != null) {
+            geoScores = mGeomodelScores[0];
+            combinedScores = combineVisionScores(visionScores, geoScores);
+        }
+        List<Prediction> predictions = mTaxonomy.predict(combinedScores, visionScores, geoScores, taxonomyRollupCutoff, commonAncestorMode);
+        // The taxonomy already finds the top combined score to derive its cutoff
+        mTopLeafCombinedScore = mTaxonomy.getTopCombinedScore();
         return predictions;
     }
 
@@ -184,8 +175,19 @@ public class ImageClassifier {
         imgData.asFloatBuffer().put(floatValues);
     }
 
-    /** Combines vision and geo model scores */
-    private float[] combineVisionScores(float[] visionScores, float[] geoScores) {
+    /**
+     * Combines vision and geo model scores
+     *
+     * @throws RuntimeException if they cannot be combined, e.g. because the models have a different
+     *     number of taxa
+     */
+    private static float[] combineVisionScores(float[] visionScores, float[] geoScores) {
+        // The same messages as on iOS
+        String message = "Could not combine the vision and geomodel scores: ";
+        if (visionScores.length != geoScores.length) {
+            throw new RuntimeException(message + "Arrays must have the same shape");
+        }
+
         float[] combinedScores = new float[visionScores.length];
         float sum = 0.0f;
 
@@ -198,10 +200,11 @@ public class ImageClassifier {
         }
 
         // Then normalize so they sum to 1.0
-        if (sum > 0) {
-            for (int i = 0; i < combinedScores.length; i++) {
-                combinedScores[i] = combinedScores[i] / sum;
-            }
+        if (sum == 0) {
+            throw new RuntimeException(message + "Sum of elements is zero, normalization not possible.");
+        }
+        for (int i = 0; i < combinedScores.length; i++) {
+            combinedScores[i] = combinedScores[i] / sum;
         }
 
         return combinedScores;

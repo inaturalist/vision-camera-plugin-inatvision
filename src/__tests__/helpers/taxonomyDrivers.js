@@ -6,17 +6,21 @@ import path from 'path';
 // drivers in src/__tests__/native.
 //
 // A cases file has four lines per case:
-//   case <id> <best|ancestor|nearby> <taxonomyRollupCutoff or ->
+//   case <id> <best|ancestor|nearby> <taxonomyRollupCutoff or -> <filter or ->
 //   <combined scores, one per leaf, or ->
 //   <vision scores or ->
 //   <geo scores or ->
+// The filter is a filterByTaxonId, after a ! with negativeFilter. Only Android
+// has these options, the iOS driver ignores it.
 // A driver takes pairs of a taxonomy file and a cases file. It prints
-// "taxonomy" per pair and then, per case, "case <id>", "top <top combined
+// "rejected" for a taxonomy that does not load, otherwise "taxonomy" and, per
+// case, "case <id>", "top <top combined
 // score>" (not for nearby), one "prediction" line of tab separated key=value
 // pairs per prediction and "end".
 //
 // The functions that run a driver take a list of [taxonomy file, cases file]
-// and return, per pair, one { top, predictions } per case.
+// and return, per pair, one { top, predictions } per case, or null for a
+// taxonomy that does not load.
 
 const root = process.cwd();
 const androidSources = path.join(
@@ -39,6 +43,7 @@ export function buildAndroidTaxonomy(dir) {
       path.join(androidSources, 'Node.java'),
       path.join(androidSources, 'Prediction.java'),
       path.join(androidSources, 'Taxonomy.java'),
+      path.join(androidSources, 'TaxonomyException.java'),
       path.join(nativeTests, 'stubs/timber/log/Timber.java'),
       path.join(nativeTests, 'TaxonomyDriver.java'),
     ],
@@ -120,7 +125,7 @@ export function writeTaxonomy(file, rows) {
 
 export function writeCases(file, cases) {
   const lines = cases.flatMap((testCase, index) => [
-    `case ${index} ${testCase.mode} ${testCase.cutoff ?? '-'}`,
+    `case ${index} ${testCase.mode} ${testCase.cutoff ?? '-'} ${testCase.filter ?? '-'}`,
     formatScores(testCase.combined),
     formatScores(testCase.vision),
     formatScores(testCase.geo),
@@ -172,6 +177,8 @@ export function parseOutput(output) {
     if (kind === 'taxonomy') {
       results = [];
       taxonomies.push(results);
+    } else if (kind === 'rejected') {
+      taxonomies.push(null);
     } else if (kind === 'case') {
       current = { predictions: [] };
     } else if (kind === 'top') {

@@ -44,3 +44,22 @@ Currently synced to: **react-native-fs `b9b80c9`** (v2.40.0, React Native 0.86).
 - The taxonomy code of both platforms (`Taxonomy.java`, `VCPTaxonomy.m`) is compiled and run outside the app by jest: `src/__tests__/taxonomy.js` checks each against hand-written values, `src/__tests__/taxonomyPlatforms.js` compares them on generated taxonomies and scores (macOS only, random seed, a failure prints `TAXONOMY_SEED`). The differences the comparison allows are listed in `knownDifferences` in that file. When changing the taxonomy code of one platform, change the other too, and do not add to that list without asking.
 - `tsconfig.json` extends `@react-native/typescript-config` instead of inlining the options.
 - No 32-bit x86 Android: `reactNativeArchitectures` in `example/android/gradle.properties` and the fallback in `android/build.gradle` omit `x86`, because LiteRT 2 has no x86 build.
+
+## Native API follows the VisionCamera sub-libraries
+
+The Nitro contract in `src/specs` is structured like the VisionCamera sub-libraries of the installed tag (`packages/react-native-vision-camera-barcode-scanner`, `-location`, `-resizer`):
+
+- Only a factory is autolinked in `nitro.json` (`InatVisionFactory`). It creates a hybrid object that owns the loaded model files until `dispose()` (`NativeModel`). There is no other native module.
+- One `*.nitro.ts` file per hybrid object, one file per struct. Options and results are structs, so a field that is named or typed differently on one platform does not compile. Run `yarn nitrogen` after changing a spec and commit `nitrogen/generated`.
+- JS has a `create…` function and a `use…` hook, and the methods are on the created object. A method that takes a frame is a worklet and synchronous, the others return promises.
+- Listeners are `addOn…Listener(callback)` on the native side and return a `ListenerSubscription`.
+- Errors are plain errors without codes, with the same message on both platforms. Validation in JS rejects from the promise methods instead of throwing. `example/__tests__/inatvision.model.harness.ts` compares the messages on both platforms.
+- Both platforms return the same prediction shape. The name of the rank is filled in by JS, and `geo_score` is `null` only without a geomodel.
+
+### Deliberate differences from VisionCamera
+
+- Results are structs of numbers and strings instead of hybrid objects, because they are stored between frames and passed between runtimes.
+- An image is given as a `uri` string instead of a `react-native-nitro-image` `Image`.
+- The iOS classifier is Objective-C (`ios/Classifier`) behind the Swift hybrid objects, with `VCPInatVisionModel.h` as the only header Swift sees. The Android classifier is Java behind the Kotlin hybrid objects.
+- The Android package class is in `com.visioncameraplugininatvision`, the namespace of the library, where autolinking looks for it. All other hand-written Android code is there too, except `HybridInatVisionFactory`: Nitro autolinking looks for it in `com.margelo.nitro.visioncameraplugininatvision`, the package of the generated code.
+- JS guards against use after `dispose()` with a flag the frame worklet can read. Nitro only checks for a disposed hybrid object in debug builds.

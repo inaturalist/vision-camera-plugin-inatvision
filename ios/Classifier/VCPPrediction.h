@@ -15,10 +15,11 @@
 @property VCPNode* node;
 @property double score;
 @property double visionScore;
-@property double geoScore;
+/// Nil when no geomodel was used.
+@property(nullable) NSNumber* geoScore;
 @property NSArray* ancestorIds;
 
-- (instancetype)initWithNode:(VCPNode*)node score:(double)score visionScore:(double)visionScore geoScore:(double)geoScore;
+- (instancetype)initWithNode:(VCPNode*)node score:(double)score visionScore:(double)visionScore geoScore:(nullable NSNumber*)geoScore;
 
 - (NSDictionary*)asDict;
 

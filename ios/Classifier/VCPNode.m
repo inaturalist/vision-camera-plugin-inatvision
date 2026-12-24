@@ -8,9 +8,38 @@
 
 #import "VCPNode.h"
 
+#import <xlocale.h>
+
 @interface VCPNode ()
 
 @end
+
+// The same values are malformed on Android.
+
+// Nil unless there are only digits, and not too large for the int Android uses
+static NSNumber* VCPParseId(NSString* value) {
+  if (value.length == 0 || value.length > 10) {
+    return nil;
+  }
+  for (NSUInteger i = 0; i < value.length; i++) {
+    unichar character = [value characterAtIndex:i];
+    if (character < '0' || character > '9') {
+      return nil;
+    }
+  }
+  long long number = value.longLongValue;
+  return number <= INT32_MAX ? @(number) : nil;
+}
+
+static NSNumber* VCPParseNumber(NSString* value) {
+  const char* start = value.UTF8String;
+  if (start == NULL) {
+    return nil;
+  }
+  char* end = NULL;
+  double number = strtod_l(start, &end, NULL);
+  return end != start && *end == '\0' && isfinite(number) ? @(number) : nil;
+}
 
 @implementation VCPNode
 
@@ -26,6 +55,9 @@
       NSString* last = [[parts subarrayWithRange:rest] componentsJoinedByString:@","];
       [parts replaceObjectsInRange:rest withObjectsFromArray:@[ last ]];
     }
+    if (parts.count < headers.count) {
+      return nil;
+    }
 
     NSString* (^field)(NSString*) = ^NSString*(NSString* header) {
       NSUInteger index = [headers indexOfObject:header];
@@ -38,24 +70,31 @@
 
     NSString* parentTaxonId = field(@"parent_taxon_id");
     if (parentTaxonId) {
-      self.parentTaxonId = @(parentTaxonId.longLongValue);
+      self.parentTaxonId = VCPParseId(parentTaxonId);
+      if (self.parentTaxonId == nil) {
+        return nil;
+      }
     }
 
-    NSString* taxonId = field(@"taxon_id");
-    if (taxonId) {
-      self.taxonId = @(taxonId.longLongValue);
+    self.taxonId = VCPParseId(field(@"taxon_id"));
+    if (self.taxonId == nil) {
+      return nil;
     }
 
-    NSString* rank = field(@"rank_level");
-    if (rank) {
-      // rank_level is not always an integer, e.g. 34.5 for parvorder
-      double rankValue = rank.doubleValue;
-      self.rank = (rankValue == floor(rankValue)) ? @((long long)rankValue) : @(rankValue);
+    NSNumber* rank = VCPParseNumber(field(@"rank_level"));
+    if (rank == nil) {
+      return nil;
     }
+    // rank_level is not always an integer, e.g. 34.5 for parvorder
+    double rankValue = rank.doubleValue;
+    self.rank = (rankValue == floor(rankValue)) ? @((long long)rankValue) : @(rankValue);
 
     NSString* leafId = field(@"leaf_class_id");
     if (leafId) {
-      self.leafId = @(leafId.longLongValue);
+      self.leafId = VCPParseId(leafId);
+      if (self.leafId == nil) {
+        return nil;
+      }
     }
 
     NSString* name = field(@"name");
@@ -67,7 +106,10 @@
     // spatial_threshold, when still present, is not a threshold.
     NSString* geoThreshold = field(@"geo_threshold");
     if (geoThreshold) {
-      self.geoThreshold = @(geoThreshold.doubleValue);
+      self.geoThreshold = VCPParseNumber(geoThreshold);
+      if (self.geoThreshold == nil) {
+        return nil;
+      }
     }
 
     self.children = [NSMutableArray array];

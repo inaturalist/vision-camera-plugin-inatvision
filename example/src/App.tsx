@@ -90,22 +90,42 @@ export default function App(): React.JSX.Element {
       return;
     }
 
-    InatVision.addLogListener((event: any) => {
+    const subscription = InatVision.addLogListener((event) => {
       console.log('event', event);
     });
 
     return () => {
-      InatVision.removeLogListener();
+      subscription.remove();
     };
   }, []);
 
+  // The model files have to be in place before the model is created, so this
+  // does not use useInatVisionModel
+  const [model, setModel] = useState<InatVision.InatVisionModel>();
   useEffect(() => {
-    ensureModelFiles()
-      .then(() => console.log('CV Model, and geomodel, and taxonomy found.'))
+    const created = ensureModelFiles().then(() =>
+      InatVision.createInatVisionModel({
+        version: modelVersion,
+        modelPath,
+        taxonomyPath,
+        geomodelPath,
+      }),
+    );
+    created
+      .then((createdModel) => {
+        console.log('CV Model, and geomodel, and taxonomy loaded.');
+        setModel(createdModel);
+      })
       .catch((error) => {
-        console.log('Model files not found', error);
-        Alert.alert('Model file not found');
+        console.log('Model files not loaded', error);
+        Alert.alert('Model files not loaded');
       });
+    return () => {
+      created.then(
+        (createdModel) => createdModel.dispose(),
+        () => undefined,
+      );
+    };
   }, []);
 
   const geoModelCellLocation = InatVision.getCellLocation(
@@ -122,17 +142,16 @@ export default function App(): React.JSX.Element {
         console.log(`Received ${frame.width}x${frame.height} Frame!`);
         console.log(frame.pixelFormat);
         const timeBefore = new Date().getTime();
-        const cvResult: InatVision.Result = InatVision.inatVision(frame, {
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
+        if (!model) {
+          return;
+        }
+        const cvResult: InatVision.Result = model.predict(frame, {
           confidenceThreshold,
           filterByTaxonId,
           negativeFilter,
           numStoredResults: 4,
           cropRatio: 0.9,
           useGeomodel,
-          geomodelPath,
           location: {
             latitude: geoModelCellLocation.latitude,
             longitude: geoModelCellLocation.longitude,
@@ -184,23 +203,23 @@ export default function App(): React.JSX.Element {
 
   function predict(uri: string) {
     const timeBefore = new Date().getTime();
-    InatVision.getPredictionsForImage({
-      uri,
-      version: modelVersion,
-      modelPath,
-      taxonomyPath,
-      mode: useCommonAncestor
-        ? InatVision.MODE.COMMON_ANCESTOR
-        : InatVision.MODE.BEST_BRANCH,
-      confidenceThreshold,
-      cropRatio: 0.88,
-      useGeomodel,
-      geomodelPath,
-      location: {
-        latitude: testLocationEuropeNoElevation.latitude,
-        longitude: testLocationEuropeNoElevation.longitude,
-      },
-    })
+    if (!model) {
+      return;
+    }
+    model
+      .predictImage({
+        uri,
+        mode: useCommonAncestor
+          ? InatVision.MODE.COMMON_ANCESTOR
+          : InatVision.MODE.BEST_BRANCH,
+        confidenceThreshold,
+        cropRatio: 0.88,
+        useGeomodel,
+        location: {
+          latitude: testLocationEuropeNoElevation.latitude,
+          longitude: testLocationEuropeNoElevation.longitude,
+        },
+      })
       .then((result) => {
         const timeAfter = new Date().getTime();
         console.log('time taken ms: ', timeAfter - timeBefore);
@@ -211,17 +230,17 @@ export default function App(): React.JSX.Element {
         setViewStatus(VIEW_STATUS.RESULT);
       })
       .catch((err) => {
-        console.log('getPredictionsForImage Error', err);
+        console.log('predictImage Error', err);
       });
   }
 
   function predictLocation(location2: InatVision.Location) {
     const timeBefore = new Date().getTime();
-    InatVision.getPredictionsForLocation({
-      taxonomyPath,
-      geomodelPath,
-      location: location2,
-    })
+    if (!model) {
+      return;
+    }
+    model
+      .predictLocation({ location: location2 })
       .then((result) => {
         const timeAfter = new Date().getTime();
         console.log('time taken ms: ', timeAfter - timeBefore);
@@ -238,7 +257,7 @@ export default function App(): React.JSX.Element {
         setViewStatus(VIEW_STATUS.RESULT);
       })
       .catch((err) => {
-        console.log('getPredictionsForLocation Error', err);
+        console.log('predictLocation Error', err);
       });
   }
 
@@ -295,7 +314,7 @@ export default function App(): React.JSX.Element {
           </View>
           <Button
             title="Reset module state"
-            onPress={() => InatVision.resetStoredResults()}
+            onPress={() => model?.resetStoredResults()}
           />
           <Button
             title="Show geomodel"

@@ -4,7 +4,11 @@ import type {
   COMMON_ANCESTOR_RANK_TYPE,
   Location,
   GeomodelOptions,
+  InatVisionModel,
+  InatVisionModelState,
+  ListenerSubscription,
   MODE,
+  ModelOptions,
   ModelVersion,
   NativePrediction,
   Options,
@@ -29,21 +33,12 @@ type Equal<A, B> =
     : false;
 type Expect<T extends true> = T;
 
-type FrameOptions = Parameters<typeof InatVision.inatVision>[1];
-type ImageOptions = Parameters<typeof InatVision.getPredictionsForImage>[0];
-type LocationOptions = Parameters<
-  typeof InatVision.getPredictionsForLocation
->[0];
+type FrameOptions = NonNullable<Parameters<InatVisionModel['predict']>[1]>;
+type ImageOptions = Parameters<InatVisionModel['predictImage']>[0];
+type LocationOptions = Parameters<InatVisionModel['predictLocation']>[0];
 
 type BaseOptionKeys =
-  | 'version'
-  | 'modelPath'
-  | 'taxonomyPath'
-  | 'confidenceThreshold'
-  | 'cropRatio'
-  | 'useGeomodel'
-  | 'location'
-  | 'geomodelPath';
+  'confidenceThreshold' | 'cropRatio' | 'useGeomodel' | 'location';
 
 export type PublicApiTypeChecks = [
   // Types
@@ -114,11 +109,31 @@ export type PublicApiTypeChecks = [
   Expect<
     Equal<
       keyof FrameOptions,
-      | BaseOptionKeys
+      | 'confidenceThreshold'
+      | 'cropRatio'
+      | 'useGeomodel'
+      | 'location'
       | 'numStoredResults'
       | 'taxonomyRollupCutoff'
       | 'filterByTaxonId'
       | 'negativeFilter'
+    >
+  >,
+  Expect<
+    Equal<
+      Required<ModelOptions>,
+      {
+        version: ModelVersion;
+        modelPath: string;
+        taxonomyPath: string;
+        geomodelPath: string;
+      }
+    >
+  >,
+  Expect<
+    Equal<
+      Pick<ModelOptions, 'version' | 'modelPath' | 'taxonomyPath'>,
+      { version: ModelVersion; modelPath: string; taxonomyPath: string }
     >
   >,
   Expect<
@@ -128,26 +143,26 @@ export type PublicApiTypeChecks = [
     >
   >,
   Expect<Equal<ModelVersion, '2.30' | 'small_2'>>,
-  Expect<Equal<FrameOptions['version'], ModelVersion>>,
-  Expect<Equal<ImageOptions['version'], ModelVersion>>,
-  // useGeomodel: true requires location and geomodelPath
+  // useGeomodel: true requires location
   Expect<
     Equal<
       Extract<GeomodelOptions, { useGeomodel: true }>,
-      { useGeomodel: true; location: Location; geomodelPath: string }
+      { useGeomodel: true; location: Location }
     >
   >,
   Expect<
     Equal<
       Exclude<GeomodelOptions, { useGeomodel: true }>,
-      { useGeomodel?: false; location?: Location; geomodelPath?: string }
+      { useGeomodel?: false; location?: Location }
     >
   >,
-  Expect<Equal<FrameOptions extends GeomodelOptions ? true : false, true>>,
+  // On a frame, useGeomodel: true requires a location
+  Expect<
+    Equal<Extract<FrameOptions, { useGeomodel: true }>['location'], Location>
+  >,
   Expect<Equal<ImageOptions extends GeomodelOptions ? true : false, true>>,
   Expect<Equal<FrameOptions['useGeomodel'], boolean | undefined>>,
   Expect<Equal<FrameOptions['location'], Location | undefined>>,
-  Expect<Equal<FrameOptions['geomodelPath'], string | undefined>>,
   Expect<Equal<ImageOptions['mode'], MODE | undefined>>,
   Expect<
     Equal<
@@ -155,37 +170,62 @@ export type PublicApiTypeChecks = [
       COMMON_ANCESTOR_RANK_TYPE | undefined
     >
   >,
-  Expect<
-    Equal<
-      LocationOptions,
-      { taxonomyPath: string; geomodelPath: string; location: Location }
-    >
-  >,
+  Expect<Equal<LocationOptions, { location: Location }>>,
   // Functions
   Expect<
     Equal<
       typeof InatVision.addLogListener,
-      (callback: (event: CameraLogEvent) => void) => void
+      (callback: (event: CameraLogEvent) => void) => ListenerSubscription
     >
   >,
-  Expect<Equal<typeof InatVision.removeLogListener, () => void>>,
-  Expect<Equal<typeof InatVision.resetStoredResults, () => void>>,
+  Expect<Equal<ListenerSubscription, { remove: () => void }>>,
+  Expect<
+    Equal<
+      typeof InatVision.createInatVisionModel,
+      (options: ModelOptions) => Promise<InatVisionModel>
+    >
+  >,
+  Expect<
+    Equal<
+      typeof InatVision.useInatVisionModel,
+      (options: ModelOptions) => InatVisionModelState
+    >
+  >,
+  Expect<
+    Equal<
+      InatVisionModelState,
+      | { state: 'loading'; model: undefined; error: undefined }
+      | { state: 'ready'; model: InatVisionModel; error: undefined }
+      | { state: 'error'; model: undefined; error: Error }
+    >
+  >,
+  Expect<
+    Equal<
+      keyof InatVisionModel,
+      | 'options'
+      | 'predict'
+      | 'predictImage'
+      | 'predictLocation'
+      | 'resetStoredResults'
+      | 'dispose'
+    >
+  >,
+  Expect<Equal<InatVisionModel['options'], ModelOptions>>,
+  Expect<Equal<InatVisionModel['resetStoredResults'], () => void>>,
+  Expect<Equal<InatVisionModel['dispose'], () => void>>,
   Expect<
     Equal<
       typeof InatVision.getCellLocation,
       (location: Location) => LocationLookup
     >
   >,
-  Expect<Equal<ReturnType<typeof InatVision.inatVision>, Result>>,
+  Expect<Equal<ReturnType<InatVisionModel['predict']>, Result>>,
   Expect<
-    Equal<
-      ReturnType<typeof InatVision.getPredictionsForImage>,
-      Promise<ResultForImage>
-    >
+    Equal<ReturnType<InatVisionModel['predictImage']>, Promise<ResultForImage>>
   >,
   Expect<
     Equal<
-      ReturnType<typeof InatVision.getPredictionsForLocation>,
+      ReturnType<InatVisionModel['predictLocation']>,
       Promise<ResultForLocation>
     >
   >,
@@ -248,14 +288,11 @@ describe('public API', () => {
       'addLogListener',
       'commonAncestorFromAggregatedScores',
       'commonAncestorFromPredictions',
+      'createInatVisionModel',
       'getCellLocation',
-      'getPredictionsForImage',
-      'getPredictionsForLocation',
-      'inatVision',
       'limitLeafPredictionsThatIncludeHumans',
-      'removeLogListener',
-      'resetStoredResults',
       'scalePrediction',
+      'useInatVisionModel',
     ]);
   });
 

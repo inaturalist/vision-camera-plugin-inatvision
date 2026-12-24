@@ -1,4 +1,5 @@
 import {
+  afterAll,
   afterEach,
   assert,
   beforeAll,
@@ -22,6 +23,7 @@ import {
   modelPath,
   modelVersion,
   taxonomyPath,
+  testLocationEurope,
 } from '../src/modelFiles';
 import { EXPECTED_TAXON_ID } from './fixture';
 import { deferred, withTimeout } from './test-utils';
@@ -38,9 +40,15 @@ const FRAMES_DIR = `${ExternalDirectoryPath}/harness-camera-frames`;
 
 describe('inatVision frame processor', () => {
   let backDevice: CameraDevice;
+  let model: InatVision.InatVisionModel;
 
   beforeAll(async () => {
     await ensureModelFiles();
+    model = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+    });
     await VisionCamera.requestCameraPermission();
     expect(VisionCamera.cameraPermissionStatus).toBe('authorized');
     const factory = await VisionCamera.createDeviceFactory();
@@ -50,7 +58,11 @@ describe('inatVision frame processor', () => {
   });
 
   afterEach(() => {
-    InatVision.resetStoredResults();
+    model.resetStoredResults();
+  });
+
+  afterAll(() => {
+    model.dispose();
   });
 
   it('returns top KPCOFGS predictions for camera frames', async () => {
@@ -91,10 +103,7 @@ describe('inatVision frame processor', () => {
       try {
         if (processedFrames.getBlocking() >= RESULTS_TO_COLLECT) return;
         processedFrames.setBlocking((count) => count + 1);
-        const result = InatVision.inatVision(frame, {
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
+        const result = model.predict(frame, {
           confidenceThreshold: 0,
           numStoredResults: 1,
           cropRatio: 0.9,
@@ -187,10 +196,7 @@ describe('inatVision frame processor', () => {
       try {
         if (processedFrames.getBlocking() >= RESULTS_TO_COLLECT) return;
         processedFrames.setBlocking((count) => count + 1);
-        const result = InatVision.inatVision(frame, {
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
+        const result = model.predict(frame, {
           confidenceThreshold: 0,
           numStoredResults: 1,
           cropRatio: 0.9,
@@ -219,5 +225,170 @@ describe('inatVision frame processor', () => {
       matches.length,
       `top predictions per frame (saved to ${FRAMES_DIR}):\n${frameSummaries.join('\n')}\n`,
     ).toBeGreaterThanOrEqual(3);
+  });
+
+  it('applies cropRatio, filterByTaxonId and negativeFilter only to the call they are passed with', async () => {
+    const session = await VisionCamera.createCameraSession(false);
+    const frameOutput = VisionCamera.createFrameOutput({
+      targetResolution: CommonResolutions.HD_16_9,
+      pixelFormat: 'yuv',
+      enablePreviewSizedOutputBuffers: false,
+      enablePhysicalBufferRotation: true,
+      enableCameraMatrixDelivery: false,
+      allowDeferredStart: false,
+      dropFramesWhileBusy: true,
+    });
+    await session.configure([
+      {
+        input: backDevice,
+        outputs: [{ output: frameOutput, mirrorMode: 'auto' }],
+        constraints: [],
+      },
+    ]);
+
+    const collected = deferred<InatVision.Result[]>();
+    // The worklet cannot capture the promise in `collected`
+    const onResults = (results: InatVision.Result[]) =>
+      collected.resolve(results);
+    const onError = (message: string) => collected.reject(new Error(message));
+    const errorSub = session.addOnErrorListener(collected.reject);
+
+    const isProcessed = createSynchronizable(false);
+    const runtime = workletsProvider.createRuntimeForThread(frameOutput.thread);
+    runtime.setOnFrameCallback(frameOutput, (frame) => {
+      'worklet';
+      try {
+        if (isProcessed.getBlocking()) return;
+        isProcessed.setBlocking(true);
+        // All on the same frame, so only the options make a difference
+        const options = { confidenceThreshold: 0, numStoredResults: 1 };
+        const filterByTaxonId = '3'; // Aves, which the fixture taxon is in
+        const results = [
+          model.predict(frame, { ...options, cropRatio: 1 }),
+          model.predict(frame, { ...options, cropRatio: 0.2 }),
+          model.predict(frame, options),
+          model.predict(frame, {
+            ...options,
+            filterByTaxonId,
+            negativeFilter: true,
+          }),
+          model.predict(frame, { ...options, filterByTaxonId }),
+          // These leave no taxon. With the default numStoredResults, so the
+          // results before them could be returned instead.
+          model.predict(frame, { filterByTaxonId: '999999999' }),
+          model.predict(frame, { taxonomyRollupCutoff: 1 }),
+        ];
+        scheduleOnRN(onResults, results);
+      } catch (e) {
+        scheduleOnRN(onError, String(e));
+      } finally {
+        frame.dispose();
+      }
+    });
+
+    await session.start();
+    let results: InatVision.Result[];
+    try {
+      results = await withTimeout(
+        collected.promise,
+        60_000,
+        'collect frame results',
+      );
+    } finally {
+      runtime.setOnFrameCallback(frameOutput, undefined);
+      errorSub.remove();
+      await session.stop();
+    }
+
+    // Without a cropRatio the frame is not cropped
+    const [uncropped, cropped, afterCropped] = results.map(
+      (result) => result.topLeafCombinedScore ?? NaN,
+    );
+    const scores = `uncropped ${uncropped}, cropped ${cropped}, after cropped ${afterCropped}`;
+    expect(Math.abs(cropped! - uncropped!), scores).toBeGreaterThan(1);
+    expect(afterCropped, scores).toBeCloseTo(uncropped!, 3);
+
+    // Without a negativeFilter only the taxa in filterByTaxonId are left
+    const hasBirds = results.map(({ predictions }) =>
+      predictions.some(({ taxon_id }) => taxon_id === 3),
+    );
+    expect(hasBirds.slice(3, 5)).toEqual([false, true]);
+
+    for (const { predictions, topLeafCombinedScore } of results.slice(5)) {
+      expect(predictions).toEqual([]);
+      expect(topLeafCombinedScore).toBeGreaterThan(0);
+    }
+  });
+
+  it('throws on a frame when the geomodel fails, and predicts without it', async () => {
+    const brokenModel = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+      // Loads, but takes an image instead of a location
+      geomodelPath: modelPath,
+    });
+    const location = InatVision.getCellLocation(testLocationEurope);
+    const session = await VisionCamera.createCameraSession(false);
+    const frameOutput = VisionCamera.createFrameOutput({
+      targetResolution: CommonResolutions.HD_16_9,
+      pixelFormat: 'yuv',
+      enablePreviewSizedOutputBuffers: false,
+      enablePhysicalBufferRotation: true,
+      enableCameraMatrixDelivery: false,
+      allowDeferredStart: false,
+      dropFramesWhileBusy: true,
+    });
+    await session.configure([
+      {
+        input: backDevice,
+        outputs: [{ output: frameOutput, mirrorMode: 'auto' }],
+        constraints: [],
+      },
+    ]);
+
+    const collected = deferred<{ message: string; predictions: number }>();
+    const onResults = (message: string, predictions: number) =>
+      collected.resolve({ message, predictions });
+    const onError = (message: string) => collected.reject(new Error(message));
+    const errorSub = session.addOnErrorListener(collected.reject);
+
+    const isProcessed = createSynchronizable(false);
+    const runtime = workletsProvider.createRuntimeForThread(frameOutput.thread);
+    runtime.setOnFrameCallback(frameOutput, (frame) => {
+      'worklet';
+      try {
+        if (isProcessed.getBlocking()) return;
+        isProcessed.setBlocking(true);
+        let message = 'did not throw';
+        try {
+          brokenModel.predict(frame, { useGeomodel: true, location });
+        } catch (e) {
+          message = String(e);
+        }
+        const { predictions } = brokenModel.predict(frame);
+        scheduleOnRN(onResults, message, predictions.length);
+      } catch (e) {
+        scheduleOnRN(onError, String(e));
+      } finally {
+        frame.dispose();
+      }
+    });
+
+    await session.start();
+    try {
+      const { message, predictions } = await withTimeout(
+        collected.promise,
+        60_000,
+        'collect frame results',
+      );
+      expect(message).toContain('Could not predict with the geomodel');
+      expect(predictions).toBeGreaterThan(0);
+    } finally {
+      runtime.setOnFrameCallback(frameOutput, undefined);
+      errorSub.remove();
+      await session.stop();
+      brokenModel.dispose();
+    }
   });
 });

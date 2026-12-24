@@ -1,44 +1,34 @@
 import type { Location } from './Location';
 
 /**
- * Options of a prediction that uses the geomodel.
+ * Options of a prediction that uses the geomodel. Needs a model that was
+ * created with a `geomodelPath`.
  */
 export interface WithGeomodel {
   /**
-   *
    * Whether to use the geomodel.
    */
   useGeomodel: true;
   /**
-   *
-   * The location used for geomodel prediction. When using the frame processor
-   * with `useGeomodel`, pass a location that includes `elevation` (typically
-   * from `getCellLocation`). The image API snaps coordinates and fills in
-   * elevation automatically via `lookUpLocation`.
+   * The location used for geomodel prediction. It is snapped to its H3 cell
+   * and the elevation is looked up.
    */
   location: Location;
-  /**
-   *
-   * The path to the geomodel file.
-   */
-  geomodelPath: string;
 }
 
 /**
- * Options of a prediction that does not use the geomodel. `location` and
- * `geomodelPath` are ignored.
+ * Options of a prediction that does not use the geomodel. `location` is
+ * ignored.
  */
 export interface WithoutGeomodel {
   /**
-   *
    * Whether to use the geomodel.
    */
   useGeomodel?: false;
   location?: Location;
-  geomodelPath?: string;
 }
 
 /**
- * `useGeomodel: true` requires `location` and `geomodelPath`.
+ * `useGeomodel: true` requires `location`.
  */
 export type GeomodelOptions = WithGeomodel | WithoutGeomodel;

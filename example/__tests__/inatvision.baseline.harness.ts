@@ -1,5 +1,11 @@
 import { Platform } from 'react-native';
-import { beforeAll, describe, expect, it } from 'react-native-harness';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from 'react-native-harness';
 import * as InatVision from 'vision-camera-plugin-inatvision';
 import {
   ensureModelFiles,
@@ -25,7 +31,7 @@ import { stageFixture } from './fixture';
 
 // Allowed absolute difference of a score, to absorb floating point
 // differences between devices and OS versions on the same architecture.
-// Image scores are percentages (0-100), getPredictionsForLocation geo scores
+// Image scores are percentages (0-100), predictLocation geo scores
 // are 0-1.
 const TOLERANCE = 0.01;
 const LOCATION_TOLERANCE = 0.0001;
@@ -687,31 +693,39 @@ const expectSnapshots = (
 
 describe('baseline scores', () => {
   let fixtureUri: string;
+  let model: InatVision.InatVisionModel;
 
   beforeAll(async () => {
     await ensureModelFiles();
     fixtureUri = await stageFixture();
+    model = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+      geomodelPath,
+    });
+  });
+
+  afterAll(() => {
+    model.dispose();
   });
 
   for (const useGeomodel of [false, true]) {
     const key = useGeomodel ? 'withGeomodel' : 'withoutGeomodel';
 
-    it(`getPredictionsForImage ${useGeomodel ? 'with' : 'without'} geomodel matches the baseline`, async () => {
+    it(`predictImage ${useGeomodel ? 'with' : 'without'} geomodel matches the baseline`, async () => {
       const geomodelOptions: InatVision.GeomodelOptions = useGeomodel
-        ? { useGeomodel, geomodelPath, location: testLocationEurope }
+        ? { useGeomodel, location: testLocationEurope }
         : {};
       const options: InatVision.OptionsForImage = {
         uri: fixtureUri,
-        version: modelVersion,
-        modelPath,
-        taxonomyPath,
         ...geomodelOptions,
       };
-      const commonAncestor = await InatVision.getPredictionsForImage({
+      const commonAncestor = await model.predictImage({
         ...options,
         mode: InatVision.MODE.COMMON_ANCESTOR,
       });
-      const bestBranch = await InatVision.getPredictionsForImage({
+      const bestBranch = await model.predictImage({
         ...options,
         mode: InatVision.MODE.BEST_BRANCH,
       });
@@ -734,10 +748,8 @@ describe('baseline scores', () => {
     });
   }
 
-  it('getPredictionsForLocation matches the baseline', async () => {
-    const result = await InatVision.getPredictionsForLocation({
-      taxonomyPath,
-      geomodelPath,
+  it('predictLocation matches the baseline', async () => {
+    const result = await model.predictLocation({
       location: testLocationEurope,
     });
     const actual = [...result.predictions]

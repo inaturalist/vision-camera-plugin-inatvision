@@ -9,14 +9,14 @@
     "androidCxxLibName": "VisionCameraPluginInatVision"
   },
   "autolinking": {
-    "VisionCameraPluginInatVision": {
+    "InatVisionFactory": {
       "ios": {
         "language": "swift",
-        "implementationClassName": "HybridVisionCameraPluginInatVision"
+        "implementationClassName": "HybridInatVisionFactory"
       },
       "android": {
         "language": "kotlin",
-        "implementationClassName": "HybridVisionCameraPluginInatVision"
+        "implementationClassName": "HybridInatVisionFactory"
       }
     }
   },

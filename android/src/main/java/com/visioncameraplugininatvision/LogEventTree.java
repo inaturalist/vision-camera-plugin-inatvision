@@ -1,26 +1,21 @@
 package com.visioncameraplugininatvision;
 
-import android.content.Context;
-import android.util.Log;
-import android.view.View;
-
-import com.facebook.react.bridge.*;
-import com.facebook.react.bridge.ReactApplicationContext;
-import com.facebook.react.modules.core.DeviceEventManagerModule;
-
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
 import timber.log.Timber;
 
+/** Passes every log line, with its time and tag, to a listener. */
 public class LogEventTree extends Timber.DebugTree {
-    private ReactApplicationContext mContext;
-    private String mEventName;
+    public interface Listener {
+        void onLog(String log);
+    }
 
-    public LogEventTree(ReactApplicationContext context, String eventName) {
+    private final Listener mListener;
+
+    public LogEventTree(Listener listener) {
         super();
-        mContext = context;
-        mEventName = eventName;
+        mListener = listener;
     }
 
     @Override
@@ -39,12 +34,7 @@ public class LogEventTree extends Timber.DebugTree {
                     .append(message)
                     .toString();
 
-            WritableMap event = Arguments.createMap();
-            event.putString("log", formattedMessage);
-
-            mContext
-              .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter.class)
-              .emit(mEventName, event);
+            mListener.onLog(formattedMessage);
         } catch (OutOfMemoryError e) {
             // Can't print to log in this case since the OOM exception is within the log tree itself
             e.printStackTrace();

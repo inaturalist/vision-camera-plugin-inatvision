@@ -1,4 +1,10 @@
-import { beforeAll, describe, expect, it } from 'react-native-harness';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from 'react-native-harness';
 import * as InatVision from 'vision-camera-plugin-inatvision';
 import {
   ensureModelFiles,
@@ -21,27 +27,45 @@ const modeCases = [
   { mode: InatVision.MODE.COMMON_ANCESTOR, useGeomodel: true },
 ] satisfies { mode: InatVision.MODE; useGeomodel: boolean }[];
 
-describe('getPredictionsForImage', () => {
+describe('predictImage', () => {
   let fixtureUri: string;
+  let model: InatVision.InatVisionModel;
 
   beforeAll(async () => {
     await ensureModelFiles();
     fixtureUri = await stageFixture();
+    model = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+      geomodelPath,
+    });
+  });
+
+  afterAll(() => {
+    model.dispose();
+  });
+
+  // On Android this rounds to a crop of 0 pixels
+  it('predicts with a cropRatio smaller than a pixel', async () => {
+    const result = await model.predictImage({
+      uri: fixtureUri,
+      cropRatio: 0.0001,
+    });
+
+    expect(result.predictions.length).toBeGreaterThan(0);
   });
 
   for (const { mode, useGeomodel } of modeCases) {
     const label = `${mode} ${useGeomodel ? 'with' : 'without'} geomodel`;
     const geomodelOptions = useGeomodel
-      ? { useGeomodel, geomodelPath, location: testLocationEurope }
+      ? { useGeomodel, location: testLocationEurope }
       : {};
 
     if (mode === InatVision.MODE.BEST_BRANCH) {
       it(`${label}: returns top KPCOFGS predictions above the threshold`, async () => {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           confidenceThreshold,
           ...geomodelOptions,
@@ -55,11 +79,8 @@ describe('getPredictionsForImage', () => {
       });
 
       it(`${label}: ends the branch at the expected taxon`, async () => {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           confidenceThreshold,
           ...geomodelOptions,
@@ -72,11 +93,8 @@ describe('getPredictionsForImage', () => {
       });
     } else {
       it(`${label}: returns at most 10 leaf predictions`, async () => {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           ...geomodelOptions,
         });
@@ -89,11 +107,8 @@ describe('getPredictionsForImage', () => {
       });
 
       it(`${label}: only returns a common ancestor between genus and superfamily with a score of at least 78`, async (context) => {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           ...geomodelOptions,
         });
@@ -110,11 +125,8 @@ describe('getPredictionsForImage', () => {
       });
 
       it(`${label}: predicts the expected taxon as top leaf`, async () => {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           ...geomodelOptions,
         });
@@ -128,11 +140,8 @@ describe('getPredictionsForImage', () => {
     }
 
     it(`${label}: ${useGeomodel ? 'includes' : 'omits'} geo scores`, async () => {
-      const result = await InatVision.getPredictionsForImage({
+      const result = await model.predictImage({
         uri: fixtureUri,
-        version: modelVersion,
-        modelPath,
-        taxonomyPath,
         mode,
         ...geomodelOptions,
       });
@@ -142,11 +151,31 @@ describe('getPredictionsForImage', () => {
         if (useGeomodel) {
           expect(Number.isFinite(prediction.geo_score)).toBe(true);
         } else {
-          expect(prediction.geo_score ?? null).toBeNull();
+          expect(prediction.geo_score).toBeNull();
         }
       }
     });
   }
+
+  // The same shape on Android and iOS
+  it('names the rank and lists the ancestors of every prediction', async () => {
+    const result = await model.predictImage({
+      uri: fixtureUri,
+      mode: InatVision.MODE.BEST_BRANCH,
+      confidenceThreshold: 0,
+    });
+
+    const species = result.predictions.find(
+      (prediction) => prediction.rank_level === 10,
+    );
+    expect(species?.rank).toBe('species');
+    for (const prediction of result.predictions) {
+      expect(typeof prediction.rank).toBe('string');
+      expect(Array.isArray(prediction.ancestor_ids)).toBe(true);
+    }
+    // Life is the first ancestor of every other taxon
+    expect(species?.ancestor_ids[0]).toBe(48460);
+  });
 
   // The top leaf combined score is read before the taxonomy step, so the
   // result mode must not change it. The geomodel does.
@@ -154,17 +183,14 @@ describe('getPredictionsForImage', () => {
     it(`returns the same top leaf combined score for every mode ${useGeomodel ? 'with' : 'without'} geomodel`, async () => {
       const scores: (number | undefined)[] = [];
       const geomodelOptions: InatVision.GeomodelOptions = useGeomodel
-        ? { useGeomodel, geomodelPath, location: testLocationEurope }
+        ? { useGeomodel, location: testLocationEurope }
         : {};
       for (const mode of [
         InatVision.MODE.BEST_BRANCH,
         InatVision.MODE.COMMON_ANCESTOR,
       ]) {
-        const result = await InatVision.getPredictionsForImage({
+        const result = await model.predictImage({
           uri: fixtureUri,
-          version: modelVersion,
-          modelPath,
-          taxonomyPath,
           mode,
           ...geomodelOptions,
         });
@@ -190,11 +216,8 @@ describe('getPredictionsForImage', () => {
 
   for (const { label, toUri } of uriCases) {
     it(`accepts ${label} as uri`, async () => {
-      const result = await InatVision.getPredictionsForImage({
+      const result = await model.predictImage({
         uri: toUri(fixtureUri),
-        version: modelVersion,
-        modelPath,
-        taxonomyPath,
         mode: InatVision.MODE.COMMON_ANCESTOR,
       });
 
@@ -202,14 +225,37 @@ describe('getPredictionsForImage', () => {
     });
   }
 
+  // The same message on Android and iOS
   it('rejects when the image does not exist', async () => {
+    const uri = 'file:///does/not/exist.jpg';
+
+    await expect(model.predictImage({ uri })).rejects.toThrow(
+      `Could not read the image at ${uri}`,
+    );
+  });
+
+  it('rejects when the file is not an image', async () => {
+    await expect(model.predictImage({ uri: taxonomyPath })).rejects.toThrow(
+      `Could not read the image at ${taxonomyPath}`,
+    );
+  });
+
+  it('rejects useGeomodel for a model without a geomodel', async () => {
+    const withoutGeomodel = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+    });
+
     await expect(
-      InatVision.getPredictionsForImage({
-        uri: 'file:///does/not/exist.jpg',
-        version: modelVersion,
-        modelPath,
-        taxonomyPath,
+      withoutGeomodel.predictImage({
+        uri: fixtureUri,
+        useGeomodel: true,
+        location: testLocationEurope,
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow(
+      'useGeomodel needs a model that was created with a geomodelPath.',
+    );
+    withoutGeomodel.dispose();
   });
 });

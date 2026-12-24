@@ -1,4 +1,5 @@
 import type { Location } from './specs/Location';
+import type { ModelOptions } from './specs/ModelOptions';
 import type { ModelVersion } from './specs/ModelVersion';
 import type { Options } from './specs/Options';
 import type { OptionsForImage } from './specs/OptionsForImage';
@@ -49,16 +50,21 @@ function isUnsetOrWithin(value: unknown, min: number, max: number): boolean {
   return typeof value === 'number' && value >= min && value <= max;
 }
 
-function optionsAreValid(options: Options | OptionsForImage): boolean {
-  'worklet';
-  if (!supportedVersions.includes(options.version)) {
+function versionIsValid(version: ModelVersion): boolean {
+  if (!supportedVersions.includes(version)) {
     throw new Error('This model version is not supported.');
   }
+  return true;
+}
+
+function optionsAreValid(options: Options | OptionsForImage): boolean {
+  'worklet';
   if (!isUnsetOrWithin(options.confidenceThreshold, 0, 100)) {
     throw new Error('confidenceThreshold must be a number between 0 and 100.');
   }
-  if (!isUnsetOrWithin(options.cropRatio, 0, 1)) {
-    throw new Error('cropRatio must be a number between 0 and 1.');
+  // A crop to 0 leaves nothing to predict on
+  if (!isUnsetOrWithin(options.cropRatio, 0, 1) || options.cropRatio === 0) {
+    throw new Error('cropRatio must be a number greater than 0 and at most 1.');
   }
   if (options.useGeomodel) {
     if (!options.location) {
@@ -69,8 +75,11 @@ function optionsAreValid(options: Options | OptionsForImage): boolean {
   return true;
 }
 
+export function modelOptionsAreValid(options: ModelOptions): boolean {
+  return versionIsValid(options.version);
+}
+
 export function optionsAreValidForImage(options: OptionsForImage): boolean {
-  'worklet';
   return optionsAreValid(options);
 }
 
@@ -90,6 +99,16 @@ export function optionsAreValidForFrame(options: Options): boolean {
   }
   if (!isUnsetOrWithin(options.taxonomyRollupCutoff, 0, 1)) {
     throw new Error('taxonomyRollupCutoff must be a number between 0 and 1.');
+  }
+  if (
+    options.filterByTaxonId !== undefined &&
+    options.filterByTaxonId !== null
+  ) {
+    // Android would filter by taxon 0 for a string that is not a number
+    const taxonId = Number(options.filterByTaxonId);
+    if (!Number.isInteger(taxonId) || taxonId <= 0) {
+      throw new Error('filterByTaxonId must be the id of a taxon.');
+    }
   }
   return optionsAreValid(options);
 }

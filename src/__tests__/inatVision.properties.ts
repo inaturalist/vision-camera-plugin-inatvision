@@ -1,54 +1,52 @@
 import * as fc from 'fast-check';
-import { NitroModules } from 'react-native-nitro-modules';
 import type { Frame } from 'react-native-vision-camera';
 
-import { inatVision, resetStoredResults, scalePrediction } from '../index';
-import type { NativePrediction, Options, Result } from '../index';
+import { scalePrediction } from '../index';
+import type {
+  InatVisionModel,
+  NativePrediction,
+  Options,
+  Result,
+} from '../index';
 import { mapLevelToRank } from '../specs/Rank';
 import { nativePrediction, score, uniform } from './helpers/arbitraries';
+import { createMockedModel } from './helpers/mockModel';
 
 // fc.assert returns a promise: return it from the test, or failures are lost.
 
-// The mocked plugin never reads the frame
+// The mocked native model never reads the frame
 const mockFrame = {} as unknown as Frame;
 
-const pluginCall = (): jest.Mock =>
-  jest.mocked(NitroModules.createHybridObject).mock.results[0]?.value.call;
+let model: InatVisionModel;
+let predictFrame: jest.Mock;
 
-type NativeFramePrediction = Omit<NativePrediction, 'ancestor_ids'> & {
-  ancestor_ids?: number[];
-};
+beforeAll(async () => {
+  ({ model, predictFrame } = await createMockedModel());
+});
 
 interface NativeFrame {
-  predictions: NativeFramePrediction[];
+  predictions: NativePrediction[];
   topLeafCombinedScore?: number;
   // Holds the index of the frame, to tell which frame a result came from
   timeElapsed: number;
 }
 
-// Frames as native returns them. In half of the runs the predictions come
-// without ancestor_ids, which the frame processor then derives.
+// Frames as native returns them
 const nativeFrames = () =>
   fc
-    .tuple(
-      fc.array(
-        fc.record(
-          {
-            predictions: fc.array(nativePrediction(), { maxLength: 6 }),
-            topLeafCombinedScore: score(),
-          },
-          { requiredKeys: ['predictions'] },
-        ),
-        { minLength: 1, maxLength: 10 },
+    .array(
+      fc.record(
+        {
+          predictions: fc.array(nativePrediction(), { maxLength: 6 }),
+          topLeafCombinedScore: score(),
+        },
+        { requiredKeys: ['predictions'] },
       ),
-      fc.boolean(),
+      { minLength: 1, maxLength: 10 },
     )
-    .map(([frames, withAncestorIds]) =>
+    .map((frames) =>
       frames.map((frame, index): NativeFrame => ({
         ...frame,
-        predictions: frame.predictions.map(({ ancestor_ids, ...prediction }) =>
-          withAncestorIds ? { ...prediction, ancestor_ids } : prediction,
-        ),
         timeElapsed: index,
       })),
     );
@@ -63,10 +61,10 @@ const frameOptions = () =>
   );
 
 function runFrames(frames: NativeFrame[], options: Options): Result[] {
-  resetStoredResults();
+  model.resetStoredResults();
   return frames.map((frame) => {
-    pluginCall().mockReturnValueOnce(structuredCopy(frame));
-    return inatVision(mockFrame, options);
+    predictFrame.mockReturnValueOnce(structuredCopy(frame));
+    return model.predict(mockFrame, options);
   });
 }
 
@@ -80,12 +78,8 @@ function expectedPredictions(frame: NativeFrame, options: Options) {
   return frame.predictions
     .map((prediction) => ({
       ...prediction,
-      rank: prediction.rank ?? mapLevelToRank[prediction.rank_level],
-      ancestor_ids:
-        prediction.ancestor_ids ??
-        frame.predictions
-          .filter((p) => p.rank_level > prediction.rank_level)
-          .map((p) => p.taxon_id),
+      // Always the name of the rank level, whatever the native side sent
+      rank: mapLevelToRank[prediction.rank_level],
     }))
     .filter((prediction) => prediction.rank_level % 10 === 0)
     .map((prediction) => scalePrediction(prediction))
@@ -95,11 +89,7 @@ function expectedPredictions(frame: NativeFrame, options: Options) {
 }
 
 describe('inatVision over a sequence of frames', () => {
-  const baseOptions = {
-    version: '2.30',
-    modelPath: '/model',
-    taxonomyPath: '/taxonomy',
-  } as const;
+  const baseOptions: Options = {};
 
   it('returns one of the last numStoredResults frames', () =>
     fc.assert(
@@ -224,11 +214,11 @@ describe('inatVision over a sequence of frames', () => {
   it('does not change what the native side returned', () =>
     fc.assert(
       fc.property(nativeFrames(), frameOptions(), (frames, extra) => {
-        resetStoredResults();
+        model.resetStoredResults();
         frames.forEach((frame) => {
           const nativeResult = structuredCopy(frame);
-          pluginCall().mockReturnValueOnce(nativeResult);
-          inatVision(mockFrame, { ...baseOptions, ...extra });
+          predictFrame.mockReturnValueOnce(nativeResult);
+          model.predict(mockFrame, { ...baseOptions, ...extra });
           expect(nativeResult).toEqual(structuredCopy(frame));
         });
       }),

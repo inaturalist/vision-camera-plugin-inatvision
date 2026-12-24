@@ -20,19 +20,43 @@ in case of vulnerabilities.
 
 ## [Unreleased] - YYYY-MM-DD
 ### Added
-- `topLeafCombinedScore` on results of `inatVision` and `getPredictionsForImage`
+- `createInatVisionModel` and the `useInatVisionModel` hook load the model files once and return an `InatVisionModel`. Its `dispose()` releases them
+- `topLeafCombinedScore` on results of frame and image predictions
 - Exported the types `Options`, `OptionsForImage`, `OptionsForLocation`, `RANK` and `RANK_LEVEL`
 - `NativePrediction` type for predictions with unscaled scores. `scalePrediction`, `limitLeafPredictionsThatIncludeHumans`, `commonAncestorFromPredictions` and `commonAncestorFromAggregatedScores` accept it
 ### Changed
 - Updated example app and dev dependencies to React Native 0.86.3
 - Android: the library is compiled for Java 17 instead of 1.8
 - The `exports` entry that points at `src/` uses the condition `vision-camera-plugin-inatvision-source` instead of `source`
+- Breaking: frames are predicted with `model.predict(frame, options)` instead of `inatVision(frame, options)`. `version`, `modelPath`, `taxonomyPath` and `geomodelPath` are options of the model, no longer of every frame. See MIGRATION.md
+- Breaking: `addLogListener(callback)` returns a subscription, and `subscription.remove()` replaces `removeLogListener()`. Adding a second listener no longer removes the first
+- Breaking: images are predicted with `model.predictImage(options)` instead of `getPredictionsForImage(options)`, without `version`, `modelPath`, `taxonomyPath` and `geomodelPath` in the options. Invalid options reject the promise instead of throwing. On Android the model files are no longer loaded for every image. See MIGRATION.md
+- Breaking: locations are predicted with `model.predictLocation({ location })` instead of `getPredictionsForLocation(options)`. The model has to be created with a `geomodelPath`. An invalid location rejects the promise instead of throwing, and `options` of the result holds only the `location`. The model files are no longer loaded on every call. See MIGRATION.md
+- Predictions have the same shape on Android and iOS. `rank` is the name of the `rank_level` on every prediction: iOS left it out for images and locations. `geo_score` is `null` only when no geomodel was used: iOS returned a geo score of exactly 0 as `null`
+- Breaking: stored frame results belong to a model. `model.resetStoredResults()` replaces `resetStoredResults()`
+- Breaking: on a frame, `useGeomodel: true` throws for a `location` without a finite `elevation` and for a model created without a `geomodelPath`. iOS used an elevation of 0 before, Android crashed
+- Android: `cropRatio` and `negativeFilter` apply to the frame they are passed with. Leaving them out used the value of the previous frame before
 - Breaking (types only): `version` is typed as `ModelVersion` (`'2.30' | 'small_2'`) instead of `string`
-- Breaking (types only): `useGeomodel: true` requires `location` and `geomodelPath` in the option types (`GeomodelOptions`). Both were already required at runtime
-- Breaking (types only): `getPredictionsForLocation` resolves with the new `ResultForLocation` type instead of `Result`. It never had a `timestamp`, and its predictions are `NativePrediction`s without `combined_score` whose `geo_score` is a fraction of 1. The values returned are unchanged
+- Breaking (types only): `useGeomodel: true` requires `location` in the option types (`GeomodelOptions`). It was already required at runtime
+- Breaking (types only): predicting a location resolves with the new `ResultForLocation` type instead of `Result`. It never had a `timestamp`, and its predictions are `NativePrediction`s without `combined_score` whose `geo_score` is a fraction of 1. The values returned are unchanged
 ### Fixed
+- The same error messages on Android and iOS: `Failed to load the vision model at <path>`, `Failed to load the taxonomy at <path>`, `Failed to load the geomodel at <path>` and `Could not read the image at <uri>`. Android reported a failed model as `Android version is too old - needs to be at least 6.0`
+- iOS: a taxonomy file that is missing, unreadable or without taxa rejects the creation of the model. It stopped the app in debug builds and was ignored in release builds
+- A malformed taxonomy file rejects the creation of the model, for example with a taxon without a `taxon_id`, a parent that is not in the file, the id of Life (48460) or leaf ids that are not 0 to the number of leaves. Predicting with it stopped the app on iOS and returned no predictions on Android
+- iOS: a frame or an image returns no predictions when every taxon is below the `taxonomyRollupCutoff`, as on Android. It returned Life and other taxa with a score of 0
+- iOS: an image the vision model cannot read rejects instead of resolving without predictions, and a frame it cannot read throws
+- A frame throws, and an image or a location rejects, when the model files do not work together. Before, Android returned no predictions for frames and images:
+  - `Could not predict with the geomodel` when the geomodel fails, for example because the file is another kind of model. iOS predicted frames and images without it, and locations without a `geo_score`. It could stop the app on Android
+  - `Could not combine the vision and geomodel scores: <reason>` when, for example, the two models have a different number of taxa. It stopped the app on iOS in debug builds
+  - `The vision model does not have a score for every taxon of the taxonomy`, or `The geomodel …`, when the taxonomy is newer than the model. It stopped the app on iOS
+  - `The taxonomy does not have a taxon for every score of the vision model`, or `… of the geomodel`, when the taxonomy is older than the model. iOS predicted with wrong scores
+- Android: a frame or an image the vision model fails on throws or rejects as on iOS, instead of returning no predictions
+- A `cropRatio` of 0 throws, or rejects for an image. It and ratios of less than a pixel failed with a bitmap error on Android
+- A frame is no longer answered with the result of an earlier frame that had another `filterByTaxonId`, `negativeFilter` or `taxonomyRollupCutoff`. It could have taxa the filter excludes
+- `filterByTaxonId` throws for a string that is not a taxon id. Android filtered by taxon 0
+- Using a model after `dispose()` throws `This model has been disposed.`, or rejects with it for an image or a location
 - iOS: with `useCommonAncestor`, the native predictions contained an empty object instead of Life. Life is now a candidate as on Android, so with `commonAncestorRankType` `MAJOR` or `UNRESTRICTED` it can be returned as the common ancestor
-- `inatVision` throws for a `numStoredResults` that is not a non-negative integer. A negative number made the frame processor loop forever, and `NaN` or `Infinity` made it store every frame
+- `model.predict` throws for a `numStoredResults` that is not a non-negative integer. A negative number made the frame processor loop forever, and `NaN` or `Infinity` made it store every frame
 - `confidenceThreshold`, `cropRatio` and `taxonomyRollupCutoff` throw for `NaN` and for values that are not numbers, such as `'0.5'`. These passed validation and reached the native side
 - A `location` with a latitude outside -90 to 90 or a longitude outside -180 to 180 throws. Such coordinates were silently wrapped around the globe, and infinite ones failed with an H3 error
 ### Removed

@@ -56,6 +56,10 @@ const cases = [
   // Only Species a is at or above this cutoff
   { mode: 'best', ...scores, cutoff: 0.5 },
   { mode: 'nearby', geo: scores.geo },
+  // No species is at or above this cutoff
+  { mode: 'best', ...scores, cutoff: 0.75 },
+  { mode: 'ancestor', ...scores, cutoff: 0.75 },
+  { mode: 'best', ...scores, combined: [0, 0, 0] },
 ];
 
 const life = {
@@ -161,7 +165,62 @@ const expected = [
       scored(speciesC, 0, 0, 0.75),
     ],
   },
+  { top: 0.5, predictions: [] },
+  { top: 0.5, predictions: [] },
+  { top: 0, predictions: [] },
 ];
+
+// The filter options are Android only
+const filterCases = [
+  // No taxon of the taxonomy
+  { mode: 'best', ...scores, filter: '999' },
+  { mode: 'ancestor', ...scores, filter: '999' },
+  // Everything but Animalia
+  { mode: 'best', ...scores, filter: '!1' },
+  { mode: 'best', ...scores, filter: '3' },
+];
+const expectedFiltered = [
+  { top: 0.5, predictions: [] },
+  { top: 0.5, predictions: [] },
+  { top: 0.5, predictions: [] },
+  {
+    top: 0.5,
+    predictions: [
+      scored(life, 1, 1, 0.75),
+      scored(animalia, 1, 1, 0.75),
+      scored(genusTwo, 1, 1, 0.75),
+      scored(speciesC, 1, 1, 0.75),
+    ],
+  },
+];
+
+const withRow = (id, change) =>
+  taxonomy.map((row) => (row.id === id ? { ...row, ...change } : row));
+
+// Predicting with these crashed or gave wrong scores
+const malformed = {
+  'a leaf without a taxon id': withRow(12, { id: '' }),
+  'a genus without a taxon id': withRow(3, { id: '' }),
+  'a taxon id that is not a number': withRow(12, { id: 'x' }),
+  'a taxon id that is too large': withRow(12, { id: '9999999999' }),
+  'a taxon id that is there twice': withRow(12, { id: 11 }),
+  // Every taxon hangs below the Life the native side adds
+  'a leaf with the id of Life': withRow(12, { id: LIFE }),
+  'a genus with the id of Life': withRow(3, { id: LIFE }),
+  'no rank level': withRow(1, { rankLevel: '' }),
+  'a rank level that is not a number': withRow(1, { rankLevel: 'kingdom' }),
+  'a geo threshold that is not a number': withRow(10, { geoThreshold: 'x' }),
+  'a negative leaf id': withRow(12, { leafId: -1 }),
+  'a leaf id that is not a number': withRow(12, { leafId: 'x' }),
+  'a leaf id beyond the number of leaves': withRow(12, { leafId: 3 }),
+  'a leaf id that is there twice': withRow(12, { leafId: 1 }),
+  'a species without a leaf id': withRow(12, { leafId: undefined }),
+  'a leaf with children': withRow(3, { leafId: 3 }),
+  'a parent that is not in the file': withRow(12, { parent: 4 }),
+  'a parent that is not a number': withRow(12, { parent: 'x' }),
+  'taxa that are their own ancestors': withRow(1, { parent: 2 }),
+  'no leaves': [],
+};
 
 // A prediction without a taxon comes last
 const byTaxonId = (a, b) => (a.taxon_id ?? Infinity) - (b.taxon_id ?? Infinity);
@@ -173,17 +232,20 @@ const sorted = (results) =>
       : result,
   );
 
-const rankNames = {
-  100: 'stateofmatter',
-  70: 'kingdom',
-  20: 'genus',
-  10: 'species',
-};
+const platforms = [
+  { name: 'Android', build: buildAndroidTaxonomy, test: it },
+  {
+    name: 'iOS',
+    build: buildIosTaxonomy,
+    test: process.platform === 'darwin' ? it : it.skip,
+  },
+];
 
-describe('native taxonomy', () => {
+describe.each(platforms)('native taxonomy on $name', (platform) => {
   let dir;
   let taxonomyPath;
   let casesPath;
+  let run;
 
   beforeAll(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'taxonomy-'));
@@ -191,36 +253,41 @@ describe('native taxonomy', () => {
     casesPath = path.join(dir, 'cases.txt');
     writeTaxonomy(taxonomyPath, taxonomy);
     writeCases(casesPath, cases);
+    if (platform.test === it) {
+      run = platform.build(path.join(dir, 'build'));
+    }
   });
 
   afterAll(() => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('returns the expected predictions on Android', () => {
-    const run = buildAndroidTaxonomy(path.join(dir, 'android'));
-
-    // Android also names the rank
-    const withRank = (result) => ({
-      ...result,
-      predictions: result.predictions.map((prediction) => ({
-        ...prediction,
-        rank: rankNames[prediction.rank_level],
-      })),
-    });
+  platform.test('returns the expected predictions', () => {
     expect(sorted(run([[taxonomyPath, casesPath]])[0])).toEqual(
-      sorted(expected).map(withRank),
+      sorted(expected),
     );
   });
 
-  (process.platform === 'darwin' ? it : it.skip)(
-    'returns the expected predictions on iOS',
-    () => {
-      const run = buildIosTaxonomy(path.join(dir, 'ios'));
+  platform.test('does not load a malformed taxonomy', () => {
+    const names = Object.keys(malformed);
+    const files = names.map((name, index) => {
+      const file = path.join(dir, `malformed-${index}.csv`);
+      writeTaxonomy(file, malformed[name]);
+      return file;
+    });
 
-      expect(sorted(run([[taxonomyPath, casesPath]])[0])).toEqual(
-        sorted(expected),
-      );
-    },
-  );
+    const results = run(files.map((file) => [file, casesPath]));
+
+    expect(names.filter((_, index) => results[index] !== null)).toEqual([]);
+    expect(results).toHaveLength(names.length);
+  });
+
+  if (platform.name === 'Android') {
+    it('returns no predictions when the filter leaves no taxon', () => {
+      const file = path.join(dir, 'filter-cases.txt');
+      writeCases(file, filterCases);
+
+      expect(run([[taxonomyPath, file]])[0]).toEqual(expectedFiltered);
+    });
+  }
 });

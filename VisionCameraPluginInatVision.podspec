@@ -15,7 +15,7 @@ Pod::Spec.new do |s|
 
   s.source_files = "ios/**/*.{h,m,mm,swift,cpp}"
 
-  s.public_header_files = "ios/VisionCameraPluginInatVision/VisionCameraPluginInatVisionPlugin.h"
+  s.public_header_files = "ios/Classifier/VCPInatVisionModel.h"
 
   load 'nitrogen/generated/ios/VisionCameraPluginInatVision+autolinking.rb'
   add_nitrogen_files(s)

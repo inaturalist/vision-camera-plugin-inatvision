@@ -22,20 +22,25 @@
 @property float excludedLeafVisionScoresSum;
 @end
 
+// The number as a 32 bit float, as the scores are computed. Nil stays nil.
+static NSNumber* VCPFloatNumber(NSNumber* number) {
+  return number != nil ? @(number.floatValue) : nil;
+}
+
 @implementation VCPTaxonomy
 
-- (instancetype)initWithTaxonomyFile:(NSString*)taxaFile {
+- (nullable instancetype)initWithTaxonomyFile:(NSString*)taxaFile {
   if (self = [super init]) {
-    NSAssert(taxaFile, @"taxa file required");
-
-    NSFileManager* fm = [NSFileManager defaultManager];
-    NSAssert([fm fileExistsAtPath:taxaFile], @"taxa file %@ does exist.", taxaFile);
-    NSAssert([fm isReadableFileAtPath:taxaFile], @"taxa file %@ not readable", taxaFile);
+    if (taxaFile == nil) {
+      return nil;
+    }
 
     NSError* readError = nil;
     NSString* taxonomyCsv = [NSString stringWithContentsOfFile:taxaFile encoding:NSUTF8StringEncoding error:&readError];
-    NSAssert(readError == nil, @"error reading from %@: %@", taxaFile, readError.localizedDescription);
-    NSAssert(taxonomyCsv, @"failed to get data from %@", taxaFile);
+    if (taxonomyCsv == nil) {
+      NSLog(@"error reading from %@: %@", taxaFile, readError.localizedDescription);
+      return nil;
+    }
 
     // Parse the taxonomy CSV written by scripts/createTaxonomy.js.
     // It adds geo_threshold and moves name to the last column.
@@ -46,7 +51,10 @@
         [lines addObject:trimmed];
       }
     }];
-    NSAssert(lines.count > 1, @"failed to get list of taxa from %@", taxaFile);
+    if (lines.count <= 1) {
+      NSLog(@"failed to get list of taxa from %@", taxaFile);
+      return nil;
+    }
 
     NSString* headerLine = lines.firstObject;
     // Strip a UTF-8 byte order mark, if present
@@ -68,10 +76,18 @@
 
     for (NSString* line in taxa) {
       VCPNode* node = [[VCPNode alloc] initWithHeaders:headers line:line];
+      if (node == nil) {
+        NSLog(@"malformed line in %@: %@", taxaFile, line);
+        return nil;
+      }
       [allNodes addObject:node];
       if (node.leafId) {
         [allLeaves addObject:node];
       }
+    }
+    if (allLeaves.count == 0) {
+      NSLog(@"no leaf taxa in %@", taxaFile);
+      return nil;
     }
     self.nodes = [NSArray arrayWithArray:allNodes];
     self.leaves = [NSArray arrayWithArray:allLeaves];
@@ -81,6 +97,14 @@
     for (VCPNode* node in self.nodes) {
       allNodesByTaxonId[node.taxonId] = node;
     }
+    if (allNodesByTaxonId.count != self.nodes.count) {
+      NSLog(@"more than one taxon with the same id in %@", taxaFile);
+      return nil;
+    }
+    if (allNodesByTaxonId[self.life.taxonId] != nil) {
+      NSLog(@"taxon %@ in %@ is Life, which the file must not have", self.life.taxonId, taxaFile);
+      return nil;
+    }
     // Life gets scores too, so it has to be found by its id, as on Android
     allNodesByTaxonId[self.life.taxonId] = self.life;
     self.nodesByTaxonId = [NSDictionary dictionaryWithDictionary:allNodesByTaxonId];
@@ -89,6 +113,10 @@
     for (VCPNode* node in self.nodes) {
       if (node.parentTaxonId) {
         VCPNode* parent = [self.nodesByTaxonId objectForKey:node.parentTaxonId];
+        if (parent == nil) {
+          NSLog(@"no parent of taxon %@ in %@", node.taxonId, taxaFile);
+          return nil;
+        }
         node.parent = parent;
         [parent addChild:node];
       } else {
@@ -97,10 +125,40 @@
       }
     }
 
+    if (![self hasValidTree]) {
+      NSLog(@"the taxa in %@ do not fit together", taxaFile);
+      return nil;
+    }
+
     self.taxonomyRollupCutoff = 0.0;
   }
 
   return self;
+}
+
+// Predicting relies on this: the leaf ids are the indexes of the scores, every
+// score belongs to one taxon without children, and every taxon is below Life.
+// The same is checked on Android.
+- (BOOL)hasValidTree {
+  NSMutableIndexSet* leafIds = [NSMutableIndexSet indexSet];
+  for (VCPNode* leaf in self.leaves) {
+    [leafIds addIndex:leaf.leafId.unsignedIntegerValue];
+  }
+  if (leafIds.count != self.leaves.count || leafIds.lastIndex != self.leaves.count - 1) {
+    return NO;
+  }
+  for (VCPNode* node in self.nodes) {
+    BOOL isLeaf = node.leafId != nil;
+    if (isLeaf != (node.children.count == 0)) {
+      return NO;
+    }
+  }
+  // Taxa that are their own ancestors are not below Life
+  NSMutableArray<VCPNode*>* belowLife = [self.life.children mutableCopy];
+  for (NSUInteger i = 0; i < belowLife.count; i++) {
+    [belowLife addObjectsFromArray:belowLife[i].children];
+  }
+  return belowLife.count == self.nodes.count;
 }
 
 - (void)dealloc {
@@ -110,13 +168,17 @@
   self.nodesByTaxonId = nil;
 }
 
+- (NSUInteger)leafCount {
+  return self.leaves.count;
+}
+
 - (NSArray*)expectedNearbyFromClassification:(MLMultiArray*)classification {
   NSMutableArray* scores = [NSMutableArray array];
   NSMutableArray* filteredOutScores = [NSMutableArray array];
 
   for (VCPNode* leaf in self.leaves) {
     NSNumber* geoScore = [classification objectAtIndexedSubscript:leaf.leafId.integerValue];
-    VCPPrediction* prediction = [[VCPPrediction alloc] initWithNode:leaf score:0 visionScore:0 geoScore:geoScore.floatValue];
+    VCPPrediction* prediction = [[VCPPrediction alloc] initWithNode:leaf score:0 visionScore:0 geoScore:VCPFloatNumber(geoScore)];
     // If geoScore is higher than geoThreshold it means the taxon is "expected nearby"
     if (leaf.geoThreshold) {
       if (geoScore.floatValue >= leaf.geoThreshold.floatValue) {
@@ -173,7 +235,7 @@
     VCPPrediction* prediction = [[VCPPrediction alloc] initWithNode:node
                                                               score:combinedScore.floatValue
                                                         visionScore:visionScore.floatValue
-                                                           geoScore:geoScore.floatValue];
+                                                           geoScore:VCPFloatNumber(geoScore)];
     [scoresArray addObject:prediction];
   }
   return [NSArray arrayWithArray:scoresArray];
@@ -309,6 +371,10 @@
   // start from life
   VCPNode* currentNode = self.life;
   NSNumber* lifeCombinedScore = combinedScores[currentNode.taxonId];
+  // Every leaf is below the cutoff
+  if (lifeCombinedScore == nil) {
+    return @[];
+  }
   NSNumber* lifeVisionScore = visionScores[currentNode.taxonId];
   NSNumber* lifeGeoScore = geoScores[currentNode.taxonId];
   NSNumber* lifeGeoThreshold = geoThresholds[currentNode.taxonId];
@@ -316,7 +382,7 @@
   VCPPrediction* lifePrediction = [[VCPPrediction alloc] initWithNode:currentNode
                                                                 score:lifeCombinedScore.floatValue
                                                           visionScore:lifeVisionScore.floatValue
-                                                             geoScore:lifeGeoScore.floatValue];
+                                                             geoScore:VCPFloatNumber(lifeGeoScore)];
   [bestBranch addObject:lifePrediction];
 
   NSArray* currentNodeChildren = currentNode.children;
@@ -341,7 +407,7 @@
       VCPPrediction* bestChildPrediction = [[VCPPrediction alloc] initWithNode:bestChild
                                                                          score:bestChildScore
                                                                    visionScore:bestChildVisionScore.floatValue
-                                                                      geoScore:bestChildGeoScore.floatValue];
+                                                                      geoScore:VCPFloatNumber(bestChildGeoScore)];
       [bestBranch addObject:bestChildPrediction];
     }
 

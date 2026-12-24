@@ -4,8 +4,10 @@
 
 jest.mock('react-native-nitro-modules', () => ({
   NitroModules: {
+    // The factory. Tests set what its methods return.
     createHybridObject: jest.fn(() => ({
-      call: jest.fn(),
+      createModel: jest.fn(),
+      addOnLogListener: jest.fn(),
     })),
   },
 }));
@@ -19,21 +21,5 @@ jest.mock('react-native-worklets', () => ({
         value = next;
       },
     };
-  },
-}));
-
-jest.mock('react-native', () => ({
-  Platform: {
-    select: jest.fn(),
-  },
-  NativeModules: {
-    VisionCameraPluginInatVision: {
-      getPredictionsForImage: jest.fn(() =>
-        Promise.resolve({
-          predictions: [],
-        }),
-      ),
-      getPredictionsForLocation: jest.fn(),
-    },
   },
 }));

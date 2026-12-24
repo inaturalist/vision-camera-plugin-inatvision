@@ -8,13 +8,78 @@
 #include "VisionCameraPluginInatVision-Swift-Cxx-Bridge.hpp"
 
 // Include C++ implementation defined types
-#include "HybridVisionCameraPluginInatVisionSpecSwift.hpp"
+#include "HybridInatVisionFactorySpecSwift.hpp"
+#include "HybridNativeModelSpecSwift.hpp"
 #include "VisionCameraPluginInatVision-Swift-Cxx-Umbrella.hpp"
 #include <NitroModules/NitroDefines.hpp>
 #include <VisionCamera/VisionCamera-Swift-Cxx-Bridge.hpp>
 
 namespace margelo::nitro::visioncameraplugininatvision::bridge::swift {
 
+  // pragma MARK: std::shared_ptr<HybridNativeModelSpec>
+  std::shared_ptr<HybridNativeModelSpec> create_std__shared_ptr_HybridNativeModelSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
+    VisionCameraPluginInatVision::HybridNativeModelSpec_cxx swiftPart = VisionCameraPluginInatVision::HybridNativeModelSpec_cxx::fromUnsafe(swiftUnsafePointer);
+    return std::make_shared<margelo::nitro::visioncameraplugininatvision::HybridNativeModelSpecSwift>(swiftPart);
+  }
+  void* NON_NULL get_std__shared_ptr_HybridNativeModelSpec_(std__shared_ptr_HybridNativeModelSpec_ cppType) {
+    std::shared_ptr<margelo::nitro::visioncameraplugininatvision::HybridNativeModelSpecSwift> swiftWrapper = std::dynamic_pointer_cast<margelo::nitro::visioncameraplugininatvision::HybridNativeModelSpecSwift>(cppType);
+    #ifdef NITRO_DEBUG
+    if (swiftWrapper == nullptr) [[unlikely]] {
+      throw std::runtime_error("Class \"HybridNativeModelSpec\" is not implemented in Swift!");
+    }
+    #endif
+    VisionCameraPluginInatVision::HybridNativeModelSpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
+    return swiftPart.toUnsafe();
+  }
+  
+  // pragma MARK: std::function<void(const std::shared_ptr<HybridNativeModelSpec>& /* result */)>
+  Func_void_std__shared_ptr_HybridNativeModelSpec_ create_Func_void_std__shared_ptr_HybridNativeModelSpec_(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = VisionCameraPluginInatVision::Func_void_std__shared_ptr_HybridNativeModelSpec_::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const std::shared_ptr<HybridNativeModelSpec>& result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
+  
+  // pragma MARK: std::function<void(const std::exception_ptr& /* error */)>
+  Func_void_std__exception_ptr create_Func_void_std__exception_ptr(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = VisionCameraPluginInatVision::Func_void_std__exception_ptr::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const std::exception_ptr& error) mutable -> void {
+      swiftClosure.call(error);
+    };
+  }
+  
+  // pragma MARK: std::function<void()>
+  Func_void create_Func_void(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = VisionCameraPluginInatVision::Func_void::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)]() mutable -> void {
+      swiftClosure.call();
+    };
+  }
+  
+  // pragma MARK: std::function<void(const CameraLogEvent& /* event */)>
+  Func_void_CameraLogEvent create_Func_void_CameraLogEvent(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = VisionCameraPluginInatVision::Func_void_CameraLogEvent::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const CameraLogEvent& event) mutable -> void {
+      swiftClosure.call(event);
+    };
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridInatVisionFactorySpec>
+  std::shared_ptr<HybridInatVisionFactorySpec> create_std__shared_ptr_HybridInatVisionFactorySpec_(void* NON_NULL swiftUnsafePointer) noexcept {
+    VisionCameraPluginInatVision::HybridInatVisionFactorySpec_cxx swiftPart = VisionCameraPluginInatVision::HybridInatVisionFactorySpec_cxx::fromUnsafe(swiftUnsafePointer);
+    return std::make_shared<margelo::nitro::visioncameraplugininatvision::HybridInatVisionFactorySpecSwift>(swiftPart);
+  }
+  void* NON_NULL get_std__shared_ptr_HybridInatVisionFactorySpec_(std__shared_ptr_HybridInatVisionFactorySpec_ cppType) {
+    std::shared_ptr<margelo::nitro::visioncameraplugininatvision::HybridInatVisionFactorySpecSwift> swiftWrapper = std::dynamic_pointer_cast<margelo::nitro::visioncameraplugininatvision::HybridInatVisionFactorySpecSwift>(cppType);
+    #ifdef NITRO_DEBUG
+    if (swiftWrapper == nullptr) [[unlikely]] {
+      throw std::runtime_error("Class \"HybridInatVisionFactorySpec\" is not implemented in Swift!");
+    }
+    #endif
+    VisionCameraPluginInatVision::HybridInatVisionFactorySpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
+    return swiftPart.toUnsafe();
+  }
+  
   // pragma MARK: std::shared_ptr<margelo::nitro::camera::HybridFrameSpec>
   std::shared_ptr<margelo::nitro::camera::HybridFrameSpec> create_std__shared_ptr_margelo__nitro__camera__HybridFrameSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
     // Implemented in VisionCamera
@@ -25,20 +90,12 @@ namespace margelo::nitro::visioncameraplugininatvision::bridge::swift {
     return margelo::nitro::camera::bridge::swift::get_std__shared_ptr_HybridFrameSpec_(cppType);
   }
   
-  // pragma MARK: std::shared_ptr<HybridVisionCameraPluginInatVisionSpec>
-  std::shared_ptr<HybridVisionCameraPluginInatVisionSpec> create_std__shared_ptr_HybridVisionCameraPluginInatVisionSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
-    VisionCameraPluginInatVision::HybridVisionCameraPluginInatVisionSpec_cxx swiftPart = VisionCameraPluginInatVision::HybridVisionCameraPluginInatVisionSpec_cxx::fromUnsafe(swiftUnsafePointer);
-    return std::make_shared<margelo::nitro::visioncameraplugininatvision::HybridVisionCameraPluginInatVisionSpecSwift>(swiftPart);
-  }
-  void* NON_NULL get_std__shared_ptr_HybridVisionCameraPluginInatVisionSpec_(std__shared_ptr_HybridVisionCameraPluginInatVisionSpec_ cppType) {
-    std::shared_ptr<margelo::nitro::visioncameraplugininatvision::HybridVisionCameraPluginInatVisionSpecSwift> swiftWrapper = std::dynamic_pointer_cast<margelo::nitro::visioncameraplugininatvision::HybridVisionCameraPluginInatVisionSpecSwift>(cppType);
-    #ifdef NITRO_DEBUG
-    if (swiftWrapper == nullptr) [[unlikely]] {
-      throw std::runtime_error("Class \"HybridVisionCameraPluginInatVisionSpec\" is not implemented in Swift!");
-    }
-    #endif
-    VisionCameraPluginInatVision::HybridVisionCameraPluginInatVisionSpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
-    return swiftPart.toUnsafe();
+  // pragma MARK: std::function<void(const NativeResult& /* result */)>
+  Func_void_NativeResult create_Func_void_NativeResult(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = VisionCameraPluginInatVision::Func_void_NativeResult::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const NativeResult& result) mutable -> void {
+      swiftClosure.call(result);
+    };
   }
 
 } // namespace margelo::nitro::visioncameraplugininatvision::bridge::swift

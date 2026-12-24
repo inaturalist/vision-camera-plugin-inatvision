@@ -1,9 +1,9 @@
 import * as fc from 'fast-check';
 
-import { getPredictionsForLocation } from '../index';
-import type { Options, OptionsForImage } from '../index';
+import type { ModelOptions, Options, OptionsForImage } from '../index';
 import {
   locationIsValid,
+  modelOptionsAreValid,
   optionsAreValidForFrame,
   optionsAreValidForImage,
 } from '../validation';
@@ -11,12 +11,12 @@ import { uniform } from './helpers/arbitraries';
 
 // fc.assert returns a promise: return it from the test, or failures are lost.
 
-const baseOptions = {
+const modelOptions = {
   version: '2.30',
   modelPath: '/model',
   taxonomyPath: '/taxonomy',
 } as const;
-const imageOptions = { ...baseOptions, uri: '/image' };
+const imageOptions = { uri: '/image' };
 
 // Numbers from min to max: evenly spread ones, and unusual doubles
 const within = (min: number, max: number) =>
@@ -53,23 +53,22 @@ describe('option validation', () => {
       fc.property(
         fc.record(
           {
-            version: fc.constantFrom('2.30', 'small_2'),
             confidenceThreshold: within(0, 100),
-            cropRatio: within(0, 1),
+            cropRatio: within(0, 1).filter((ratio) => ratio > 0),
             taxonomyRollupCutoff: within(0, 1),
             numStoredResults: fc.integer({ min: 0, max: 10 }),
+            filterByTaxonId: fc.integer({ min: 1 }).map(String),
           },
-          { requiredKeys: ['version'] },
+          { requiredKeys: [] },
         ),
         fc.option(validLocation(), { nil: undefined }),
         (options, location) => {
           const geomodelOptions = location
-            ? { useGeomodel: true, geomodelPath: '/geomodel', location }
+            ? { useGeomodel: true, location }
             : {};
           expect(
             optionsAreValidForFrame(
               asFrameOptions({
-                ...baseOptions,
                 ...options,
                 ...geomodelOptions,
               }),
@@ -95,14 +94,7 @@ describe('option validation', () => {
         (version) => {
           const message = 'This model version is not supported.';
           expect(() =>
-            optionsAreValidForFrame(
-              asFrameOptions({ ...baseOptions, version }),
-            ),
-          ).toThrow(message);
-          expect(() =>
-            optionsAreValidForImage(
-              asImageOptions({ ...imageOptions, version }),
-            ),
+            modelOptionsAreValid({ ...modelOptions, version } as ModelOptions),
           ).toThrow(message);
         },
       ),
@@ -113,34 +105,36 @@ describe('option validation', () => {
       fc.property(outside(0, 100), (confidenceThreshold) => {
         const message =
           'confidenceThreshold must be a number between 0 and 100.';
-        expect(() =>
-          optionsAreValidForFrame({ ...baseOptions, confidenceThreshold }),
-        ).toThrow(message);
+        expect(() => optionsAreValidForFrame({ confidenceThreshold })).toThrow(
+          message,
+        );
         expect(() =>
           optionsAreValidForImage({ ...imageOptions, confidenceThreshold }),
         ).toThrow(message);
       }),
     ));
 
-  it('rejects every cropRatio outside 0 to 1', () =>
+  it('rejects a cropRatio of 0 and every one outside 0 to 1', () =>
     fc.assert(
-      fc.property(outside(0, 1), (cropRatio) => {
-        const message = 'cropRatio must be a number between 0 and 1.';
-        expect(() =>
-          optionsAreValidForFrame({ ...baseOptions, cropRatio }),
-        ).toThrow(message);
-        expect(() =>
-          optionsAreValidForImage({ ...imageOptions, cropRatio }),
-        ).toThrow(message);
-      }),
+      fc.property(
+        fc.oneof(fc.constantFrom(0, -0), outside(0, 1)),
+        (cropRatio) => {
+          const message =
+            'cropRatio must be a number greater than 0 and at most 1.';
+          expect(() => optionsAreValidForFrame({ cropRatio })).toThrow(message);
+          expect(() =>
+            optionsAreValidForImage({ ...imageOptions, cropRatio }),
+          ).toThrow(message);
+        },
+      ),
     ));
 
   it('rejects every taxonomyRollupCutoff outside 0 to 1', () =>
     fc.assert(
       fc.property(outside(0, 1), (taxonomyRollupCutoff) => {
-        expect(() =>
-          optionsAreValidForFrame({ ...baseOptions, taxonomyRollupCutoff }),
-        ).toThrow('taxonomyRollupCutoff must be a number between 0 and 1.');
+        expect(() => optionsAreValidForFrame({ taxonomyRollupCutoff })).toThrow(
+          'taxonomyRollupCutoff must be a number between 0 and 1.',
+        );
       }),
     ));
 
@@ -158,16 +152,14 @@ describe('option validation', () => {
         ),
         (key, value) => {
           expect(() =>
-            optionsAreValidForFrame(
-              asFrameOptions({ ...baseOptions, [key]: value }),
-            ),
-          ).toThrow(`${key} must be a number between`);
+            optionsAreValidForFrame(asFrameOptions({ [key]: value })),
+          ).toThrow(`${key} must be a number `);
           if (key !== 'taxonomyRollupCutoff') {
             expect(() =>
               optionsAreValidForImage(
                 asImageOptions({ ...imageOptions, [key]: value }),
               ),
-            ).toThrow(`${key} must be a number between`);
+            ).toThrow(`${key} must be a number `);
           }
         },
       ),
@@ -179,11 +171,11 @@ describe('option validation', () => {
         expect(
           optionsAreValidForFrame(
             asFrameOptions({
-              ...baseOptions,
               confidenceThreshold: value,
               cropRatio: value,
               taxonomyRollupCutoff: value,
               numStoredResults: value,
+              filterByTaxonId: value,
             }),
           ),
         ).toBe(true);
@@ -201,10 +193,24 @@ describe('option validation', () => {
         ),
         (numStoredResults) => {
           expect(() =>
-            optionsAreValidForFrame(
-              asFrameOptions({ ...baseOptions, numStoredResults }),
-            ),
+            optionsAreValidForFrame(asFrameOptions({ numStoredResults })),
           ).toThrow('numStoredResults must be a non-negative integer.');
+        },
+      ),
+    ));
+
+  it('rejects every filterByTaxonId that is not the id of a taxon', () =>
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          fc.constantFrom('', ' ', 'abc', '0', 'NaN', 'Infinity', NaN, '1.5'),
+          fc.integer({ max: 0 }).map(String),
+          fc.string().filter((value) => !(Number(value) > 0)),
+        ),
+        (filterByTaxonId) => {
+          expect(() =>
+            optionsAreValidForFrame(asFrameOptions({ filterByTaxonId })),
+          ).toThrow('filterByTaxonId must be the id of a taxon.');
         },
       ),
     ));
@@ -212,12 +218,10 @@ describe('option validation', () => {
   it('rejects useGeomodel without a location', () =>
     fc.assert(
       fc.property(fc.constantFrom(undefined, null), (location) => {
-        const options = { useGeomodel: true, geomodelPath: '/g', location };
+        const options = { useGeomodel: true, location };
         const message = 'location must be set when useGeomodel is true.';
         expect(() =>
-          optionsAreValidForFrame(
-            asFrameOptions({ ...baseOptions, ...options }),
-          ),
+          optionsAreValidForFrame(asFrameOptions({ ...options })),
         ).toThrow(message);
         expect(() =>
           optionsAreValidForImage(
@@ -247,9 +251,7 @@ describe('option validation', () => {
           expect(() =>
             optionsAreValidForFrame(
               asFrameOptions({
-                ...baseOptions,
                 useGeomodel: true,
-                geomodelPath: '/g',
                 location: invalid,
               }),
             ),
@@ -273,19 +275,7 @@ describe('option validation', () => {
 
           expect(() => locationIsValid(invalid)).toThrow(message);
           expect(() =>
-            optionsAreValidForFrame({
-              ...baseOptions,
-              useGeomodel: true,
-              geomodelPath: '/g',
-              location: invalid,
-            }),
-          ).toThrow(message);
-          expect(() =>
-            getPredictionsForLocation({
-              taxonomyPath: '/taxonomy',
-              geomodelPath: '/g',
-              location: invalid,
-            }),
+            optionsAreValidForFrame({ useGeomodel: true, location: invalid }),
           ).toThrow(message);
         },
       ),
@@ -305,9 +295,7 @@ describe('option validation', () => {
         fc.anything(),
         (useGeomodel, location) => {
           expect(
-            optionsAreValidForFrame(
-              asFrameOptions({ ...baseOptions, useGeomodel, location }),
-            ),
+            optionsAreValidForFrame(asFrameOptions({ useGeomodel, location })),
           ).toBe(true);
         },
       ),

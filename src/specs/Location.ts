@@ -13,10 +13,10 @@ export interface Location {
    *
    * The elevation of the location in meters.
    *
-   * Optional for `getPredictionsForImage` and `getPredictionsForLocation`
+   * Optional for `model.predictImage` and `model.predictLocation`
    * (elevation is looked up automatically). Required on the frame processor
    * path when `useGeomodel` is true — call `getCellLocation` on the JS thread
-   * before passing `location` into `inatVision`.
+   * before passing `location` into `model.predict`.
    */
   elevation?: number;
 }

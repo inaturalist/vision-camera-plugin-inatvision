@@ -1,12 +1,15 @@
 package com.visioncameraplugininatvision;
 
 import java.io.BufferedReader;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,43 +20,6 @@ import timber.log.Timber;
 public class Taxonomy {
     private static final String TAG = "Taxonomy";
 
-
-    private static final Map<Float, String> RANK_LEVEL_TO_NAME;
-    static {
-        Map<Float, String> map = new HashMap<>() ;
-
-        map.put(100f, "stateofmatter");
-        map.put(70f, "kingdom");
-        map.put(67f, "subkingdom");
-        map.put(60f, "phylum");
-        map.put(57f, "subphylum");
-        map.put(53f, "superclass");
-        map.put(50f, "class");
-        map.put(47f, "subclass");
-        map.put(45f, "infraclass");
-        map.put(43f, "superorder");
-        map.put(40f, "order");
-        map.put(37f, "suborder");
-        map.put(35f, "infraorder");
-        map.put(34.5f, "parvorder");
-        map.put(34f, "zoosection");
-        map.put(33.5f, "zoosubsection");
-        map.put(33f, "superfamily");
-        map.put(32f, "epifamily");
-        map.put(30f, "family");
-        map.put(27f, "subfamily");
-        map.put(26f, "supertribe");
-        map.put(25f, "tribe");
-        map.put(24f, "subtribe");
-        map.put(20f, "genus");
-        map.put(15f, "subgenus");
-        map.put(13f, "section");
-        map.put(12f, "subsection");
-        map.put(10f, "species");
-        map.put(5f, "subspecies");
-
-        RANK_LEVEL_TO_NAME = Collections.unmodifiableMap(map);
-    }
 
     List<Node> mNodes;
     Map<String, Node> mNodeByKey;
@@ -102,6 +68,24 @@ public class Taxonomy {
         mTaxonomyRollupCutoff = taxonomyRollupCutoff;
     }
 
+    /**
+     * Reads the taxonomy CSV file at {@code path}.
+     *
+     * @throws TaxonomyException if the file cannot be read, is malformed or has no leaf taxa
+     */
+    public static Taxonomy fromFile(String path) throws TaxonomyException {
+        Taxonomy taxonomy;
+        try (FileInputStream stream = new FileInputStream(path)) {
+            taxonomy = new Taxonomy(stream);
+        } catch (IOException | RuntimeException e) {
+            throw new TaxonomyException("Failed to read the taxonomy at " + path, e);
+        }
+        if (taxonomy.getModelSize() == 0) {
+            throw new TaxonomyException("No leaf taxa in the taxonomy at " + path, null);
+        }
+        return taxonomy;
+    }
+
     Taxonomy(InputStream is) {
         // Read the taxonomy CSV file into a list of nodes
         BufferedReader reader = new BufferedReader(new InputStreamReader(is));
@@ -130,9 +114,13 @@ public class Taxonomy {
         mLifeNode = createLifeNode();
 
         for (Node node: mNodes) {
-            mNodeByKey.put(node.key, node);
+            if (mNodeByKey.put(node.key, node) != null) {
+                throw new IllegalArgumentException("More than one taxon " + node.key);
+            }
         }
-        mNodeByKey.put(mLifeNode.key, mLifeNode);
+        if (mNodeByKey.put(mLifeNode.key, mLifeNode) != null) {
+            throw new IllegalArgumentException("Taxon " + mLifeNode.key + " is Life, which the file must not have");
+        }
 
         List<Node> lifeList = new ArrayList<Node>();
         lifeList.add(mLifeNode);
@@ -140,12 +128,48 @@ public class Taxonomy {
         for (Node node: mNodes) {
             if ((node.parentKey != null) && (node.parentKey.length() > 0)) {
                 Node parent = mNodeByKey.get(node.parentKey);
+                if (parent == null) {
+                    throw new IllegalArgumentException("No parent of taxon " + node.key);
+                }
                 parent.addChild(node);
             } else {
                 mLifeNode.addChild(node);
             }
         }
 
+        requireValidTree();
+    }
+
+    /**
+     * Predicting relies on this: the leaf ids are the indexes of the scores, every score belongs to
+     * one taxon without children, and every taxon is below Life. The same is checked on iOS.
+     */
+    private void requireValidTree() {
+        boolean[] isLeafIdUsed = new boolean[mLeaves.size()];
+        for (Node leaf : mLeaves) {
+            int leafId = Integer.parseInt(leaf.leafId);
+            if (leafId >= isLeafIdUsed.length || isLeafIdUsed[leafId]) {
+                throw new IllegalArgumentException("The leaf ids are not 0 to " + (isLeafIdUsed.length - 1));
+            }
+            isLeafIdUsed[leafId] = true;
+        }
+        for (Node node : mNodes) {
+            boolean isLeaf = node.leafId != null && node.leafId.length() > 0;
+            if (isLeaf != node.children.isEmpty()) {
+                throw new IllegalArgumentException("Taxon " + node.key + " has to have either children or a leaf id");
+            }
+        }
+        // Taxa that are their own ancestors are not below Life
+        int numBelowLife = 0;
+        Deque<Node> remaining = new ArrayDeque<>(mLifeNode.children);
+        while (!remaining.isEmpty()) {
+            numBelowLife++;
+            remaining.addAll(remaining.peek().children);
+            remaining.remove();
+        }
+        if (numBelowLife != mNodes.size()) {
+            throw new IllegalArgumentException("Not every taxon is below Life");
+        }
     }
 
     private Node createLifeNode() {
@@ -159,6 +183,20 @@ public class Taxonomy {
 
     public int getModelSize() {
         return mLeaves.size();
+    }
+
+    /**
+     * Checks that a model belongs to the taxonomy: it has one score for every leaf taxon.
+     *
+     * @throws RuntimeException with the same message as on iOS if it does not
+     */
+    public void requireScoresOf(String model, float[] scores) {
+        if (scores.length < getModelSize()) {
+            throw new RuntimeException("The " + model + " does not have a score for every taxon of the taxonomy");
+        }
+        if (scores.length > getModelSize()) {
+            throw new RuntimeException("The taxonomy does not have a taxon for every score of the " + model);
+        }
     }
 
     public List<Prediction> predict(float[] combinedScores, float[] visionScores, float[] geoScores, Double taxonomyRollupCutoff, Boolean commonAncestorMode) {
@@ -366,7 +404,7 @@ public class Taxonomy {
     }
 
 
-    /** Finds the best branch from all result scores */
+    /** Finds the best branch from all result scores. Empty when no leaf is left to predict. */
     private List<Prediction> buildBestBranchFromScores(Map<String, Map> scores) {
         List<Prediction> bestBranch = new ArrayList<>();
 
@@ -378,6 +416,11 @@ public class Taxonomy {
 
         // Start from life
         Node currentNode = mLifeNode;
+
+        // Every leaf is filtered out or below the cutoff
+        if (!combinedScores.containsKey(currentNode.key)) {
+            return bestBranch;
+        }
 
         float lifeCombinedScore = combinedScores.get(currentNode.key);
         float lifeVisionScore = visionScores.get(currentNode.key);
@@ -403,13 +446,14 @@ public class Taxonomy {
               }
             }
 
-            if (bestChild != null) {
-                float bestChildVisionScore = visionScores.get(bestChild.key);
-                Float bestChildGeoScore = geoScores.get(bestChild.key);
-                bestChild.geoThreshold = geoThresholds.get(bestChild.key);
-                Prediction bestChildPrediction = new Prediction(bestChild, bestChildScore, bestChildVisionScore, bestChildGeoScore);
-                bestBranch.add(bestChildPrediction);
+            if (bestChild == null) {
+                break;
             }
+            float bestChildVisionScore = visionScores.get(bestChild.key);
+            Float bestChildGeoScore = geoScores.get(bestChild.key);
+            bestChild.geoThreshold = geoThresholds.get(bestChild.key);
+            Prediction bestChildPrediction = new Prediction(bestChild, bestChildScore, bestChildVisionScore, bestChildGeoScore);
+            bestBranch.add(bestChildPrediction);
 
             currentNode = bestChild;
             currentNodeChildren = currentNode.children;
@@ -434,7 +478,6 @@ public class Taxonomy {
               result.put("geo_threshold", prediction.node.geoThreshold);
             }
             result.put("rank_level", (double) prediction.node.rank);
-            result.put("rank", RANK_LEVEL_TO_NAME.get(prediction.node.rank));
             if ((prediction.node.leafId != null) && (prediction.node.leafId.length() > 0)) {
               result.put("leaf_id", Integer.valueOf(prediction.node.leafId));
             }

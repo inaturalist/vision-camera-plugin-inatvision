@@ -131,8 +131,8 @@ const scoresArbitrary = (leafThresholds) => {
       ),
       sharpness: fc.integer({ min: 1, max: 12 }),
       hasGeo: fc.boolean(),
-      // A custom cutoff as a fraction of the top score
-      cutoff: fc.option(uniform(0, 0.9), { nil: undefined, freq: 4 }),
+      // A custom cutoff as a fraction of the top score. No leaf is left above 1.
+      cutoff: fc.option(uniform(0, 1.2), { nil: undefined, freq: 4 }),
     })
     .map(({ mode, vision, geo, sharpness, hasGeo, cutoff }) => {
       const visionScores = normalized(
@@ -155,12 +155,9 @@ const scoresArbitrary = (leafThresholds) => {
           cutoff,
         );
       }
-      let combined = normalized(
+      const combined = normalized(
         visionScores.map((value, index) => value * geoScores[index]),
       ).map(Math.fround);
-      if (combined.every((value) => value === 0)) {
-        combined = visionScores;
-      }
       return withCutoff(
         { mode, combined, vision: visionScores, geo: geoScores },
         cutoff,
@@ -180,16 +177,10 @@ function withCutoff(testCase, fraction) {
 // Where the platforms are known to differ. Each of these hides one difference
 // from the comparison. Remove it when the platforms agree.
 const knownDifferences = {
-  // iOS returns a geo score of exactly 0 as null. Android returns 0.
-  geoScore: (androidPrediction) =>
-    androidPrediction.geo_score === 0
-      ? { ...androidPrediction, geo_score: null }
-      : androidPrediction,
   // With a cutoff of 0, taxa with a score of 0 are kept. In the common
   // ancestor mode iOS then also returns those below a taxon without a score,
   // Android does not.
   withoutScore: (prediction) => prediction.score !== 0,
-  // Android also returns the name of the rank, which is not compared.
 };
 
 // Inputs on which the platforms are known to differ and which the generators
@@ -198,9 +189,6 @@ const knownDifferences = {
 // - A geo score that is the 32 bit float closest to its geo threshold. iOS
 //   compares both as floats and expects the taxon nearby. Android compares
 //   with the threshold as a double, and does not when the float is below it.
-// - No leaf with a combined score at or above the cutoff: all scores 0, or a
-//   custom cutoff above the top score. Android throws a NullPointerException.
-//   iOS returns Life and the first taxon of every level with a score of 0.
 
 const tolerance = 1e-5;
 const close = (a, b) =>
@@ -210,7 +198,15 @@ const close = (a, b) =>
     Math.abs(a - b) <= tolerance * Math.max(Math.abs(a), Math.abs(b), 1e-3));
 
 const floatKeys = ['score', 'vision_score', 'geo_score', 'geo_threshold'];
-const exactKeys = ['taxon_id', 'rank_level', 'leaf_id', 'name', 'ancestor_ids'];
+// Neither platform sends a rank: the name of the rank level is filled in by JS
+const exactKeys = [
+  'taxon_id',
+  'rank_level',
+  'rank',
+  'leaf_id',
+  'name',
+  'ancestor_ids',
+];
 
 const show = (value) =>
   typeof value === 'number' ? String(value) : JSON.stringify(value);
@@ -235,7 +231,7 @@ const byTaxonId = (a, b) => a.taxon_id - b.taxon_id;
  * undefined.
  */
 function difference(testCase, android, ios) {
-  let androidPredictions = android.predictions.map(knownDifferences.geoScore);
+  let androidPredictions = android.predictions;
   let iosPredictions = ios.predictions;
   if (testCase.mode === 'ancestor') {
     // The common ancestor predictions come in no particular order

@@ -15,7 +15,10 @@
 #include <fbjni/fbjni.h>
 #include <NitroModules/HybridObjectRegistry.hpp>
 
-#include "JHybridVisionCameraPluginInatVisionSpec.hpp"
+#include "JHybridInatVisionFactorySpec.hpp"
+#include "JFunc_void.hpp"
+#include "JFunc_void_CameraLogEvent.hpp"
+#include "JHybridNativeModelSpec.hpp"
 #include <NitroModules/DefaultConstructableObject.hpp>
 
 namespace margelo::nitro::visioncameraplugininatvision {
@@ -26,12 +29,12 @@ int initialize(JavaVM* vm) {
   });
 }
 
-struct JHybridVisionCameraPluginInatVisionSpecImpl: public jni::JavaClass<JHybridVisionCameraPluginInatVisionSpecImpl, JHybridVisionCameraPluginInatVisionSpec::JavaPart> {
-  static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/visioncameraplugininatvision/HybridVisionCameraPluginInatVision;";
-  static std::shared_ptr<JHybridVisionCameraPluginInatVisionSpec> create() {
-    static const auto constructorFn = javaClassStatic()->getConstructor<JHybridVisionCameraPluginInatVisionSpecImpl::javaobject()>();
-    jni::local_ref<JHybridVisionCameraPluginInatVisionSpec::JavaPart> javaPart = javaClassStatic()->newObject(constructorFn);
-    return javaPart->getJHybridVisionCameraPluginInatVisionSpec();
+struct JHybridInatVisionFactorySpecImpl: public jni::JavaClass<JHybridInatVisionFactorySpecImpl, JHybridInatVisionFactorySpec::JavaPart> {
+  static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/visioncameraplugininatvision/HybridInatVisionFactory;";
+  static std::shared_ptr<JHybridInatVisionFactorySpec> create() {
+    static const auto constructorFn = javaClassStatic()->getConstructor<JHybridInatVisionFactorySpecImpl::javaobject()>();
+    jni::local_ref<JHybridInatVisionFactorySpec::JavaPart> javaPart = javaClassStatic()->newObject(constructorFn);
+    return javaPart->getJHybridInatVisionFactorySpec();
   }
 };
 
@@ -40,13 +43,16 @@ void registerAllNatives() {
   using namespace margelo::nitro::visioncameraplugininatvision;
 
   // Register native JNI methods
-  margelo::nitro::visioncameraplugininatvision::JHybridVisionCameraPluginInatVisionSpec::CxxPart::registerNatives();
+  margelo::nitro::visioncameraplugininatvision::JHybridInatVisionFactorySpec::CxxPart::registerNatives();
+  margelo::nitro::visioncameraplugininatvision::JFunc_void_cxx::registerNatives();
+  margelo::nitro::visioncameraplugininatvision::JFunc_void_CameraLogEvent_cxx::registerNatives();
+  margelo::nitro::visioncameraplugininatvision::JHybridNativeModelSpec::CxxPart::registerNatives();
 
   // Register Nitro Hybrid Objects
   HybridObjectRegistry::registerHybridObjectConstructor(
-    "VisionCameraPluginInatVision",
+    "InatVisionFactory",
     []() -> std::shared_ptr<HybridObject> {
-      return JHybridVisionCameraPluginInatVisionSpecImpl::create();
+      return JHybridInatVisionFactorySpecImpl::create();
     }
   );
 }

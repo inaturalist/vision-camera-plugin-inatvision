@@ -49,6 +49,8 @@ function Camera() {
   });
 
   const frameOutput = useFrameOutput({
+    // Required: the default 'native' has no pixels to read on Android
+    pixelFormat: 'yuv',
     onFrame(frame) {
       'worklet';
       try {

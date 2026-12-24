@@ -6,6 +6,7 @@ The model files are loaded once into a model object, as in the VisionCamera libr
 +const { model } = useInatVisionModel({ version, modelPath, taxonomyPath, geomodelPath });
 +
  const frameOutput = useFrameOutput({
+   pixelFormat: 'yuv',
    onFrame(frame) {
      'worklet';
 -    const result = inatVision(frame, {

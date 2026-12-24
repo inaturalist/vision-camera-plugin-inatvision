@@ -59,7 +59,6 @@ export default function App(): React.JSX.Element {
     RESULT,
   }
   const [viewStatus, setViewStatus] = useState<VIEW_STATUS>(VIEW_STATUS.NONE);
-  const [confidenceThreshold, setConfidenceThreshold] = useState<number>(70);
 
   const device = useCameraDevice('back');
 
@@ -146,7 +145,6 @@ export default function App(): React.JSX.Element {
           return;
         }
         const cvResult: InatVision.Result = model.predict(frame, {
-          confidenceThreshold,
           filterByTaxonId,
           negativeFilter,
           numStoredResults: 4,
@@ -212,7 +210,6 @@ export default function App(): React.JSX.Element {
         mode: useCommonAncestor
           ? InatVision.MODE.COMMON_ANCESTOR
           : InatVision.MODE.BEST_BRANCH,
-        confidenceThreshold,
         cropRatio: 0.88,
         useGeomodel,
         location: {
@@ -300,18 +297,6 @@ export default function App(): React.JSX.Element {
             title="Show gallery"
             onPress={() => setViewStatus(VIEW_STATUS.GALLERY)}
           />
-          <Text style={styles.text}>Confidence threshold (0-100):</Text>
-          <View style={styles.row}>
-            <Button
-              title="-"
-              onPress={() => setConfidenceThreshold(confidenceThreshold - 10)}
-            />
-            <Text style={styles.text}>{confidenceThreshold}</Text>
-            <Button
-              title="+"
-              onPress={() => setConfidenceThreshold(confidenceThreshold + 10)}
-            />
-          </View>
           <Button
             title="Reset module state"
             onPress={() => model?.resetStoredResults()}

@@ -80,10 +80,11 @@ export async function createInatVisionModel(
     const result = await native.predictImage(nativeImageOptions(newOptions));
     return handleImageResult(
       {
-        ...result,
         predictions: result.predictions.map((prediction) =>
           toNativePrediction(prediction),
         ),
+        timeElapsed: result.timeElapsed,
+        topLeafCombinedScore: result.topLeafCombinedScore,
       },
       newOptions,
     );

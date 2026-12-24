@@ -32,12 +32,6 @@ type FrameGeomodelOptions =
  */
 export type Options = FrameGeomodelOptions & {
   /**
-   * The confidence threshold for the predictions.
-   *
-   * From 0 - 100.
-   */
-  confidenceThreshold?: number;
-  /**
    * *Android only.*
    *
    * Ratio to crop the center square.
@@ -51,17 +45,9 @@ export type Options = FrameGeomodelOptions & {
    * Specifies the integer number of results to store internally that the model serves the best out of.
    * E.g. if the model is called with this number set to 5, it will serve the best result out of the 5 stored previous results.
    * Setting this number to 0 or 1 will always return the current result (i.e. none or only one frame result will be stored at a time).
-   * A change of `filterByTaxonId`, `negativeFilter` or `taxonomyRollupCutoff` forgets the stored results.
+   * A change of `filterByTaxonId` or `negativeFilter` forgets the stored results.
    */
   numStoredResults?: number;
-  /**
-   * A taxonomy rollup cutoff threshold.
-   * This is supposed to be used mainly for testing purposes. The frame processor pipeline has an inbuilt
-   * cutoff of combined top score * 0.001. Setting a value here will override the inbuilt cutoff.
-   * As a fraction of 1. After computer vision predictions are returned, this value filters out all nodes with
-   * a lower score for the calculation of the best branch or top predictions.
-   */
-  taxonomyRollupCutoff?: number;
   /**
    * *Android only.*
    *

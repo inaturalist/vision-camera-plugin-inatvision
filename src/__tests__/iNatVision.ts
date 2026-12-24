@@ -13,10 +13,6 @@ const mockFrame = {
   base64: 'base64',
 } as unknown as Frame;
 
-const baseOptions: Options = {
-  confidenceThreshold: 0,
-};
-
 let model: InatVisionModel;
 let predictFrame: jest.Mock;
 let dispose: jest.Mock;
@@ -28,6 +24,7 @@ beforeEach(async () => {
 const mockNativeResult = (score: number) => ({
   timeElapsed: 0,
   topLeafCombinedScore: score / 2,
+  bestBranchLeafScore: score,
   predictions: [
     {
       name: 'Test species',
@@ -45,8 +42,8 @@ function runTwoFrames(numStoredResults: number) {
     .mockReturnValueOnce(mockNativeResult(0.9))
     .mockReturnValueOnce(mockNativeResult(0.1));
 
-  model.predict(mockFrame, { ...baseOptions, numStoredResults });
-  return model.predict(mockFrame, { ...baseOptions, numStoredResults });
+  model.predict(mockFrame, { numStoredResults });
+  return model.predict(mockFrame, { numStoredResults });
 }
 
 describe('createInatVisionModel', () => {
@@ -120,10 +117,8 @@ describe('predict', () => {
     predictFrame.mockReturnValue(mockNativeResult(0.5));
 
     model.predict(mockFrame, {
-      confidenceThreshold: 10,
       numStoredResults: 2,
       cropRatio: 0.8,
-      taxonomyRollupCutoff: 0.1,
       filterByTaxonId: '47126',
       negativeFilter: true,
     });
@@ -131,7 +126,6 @@ describe('predict', () => {
     expect(predictFrame).toHaveBeenCalledWith(mockFrame, {
       location: undefined,
       cropRatio: 0.8,
-      taxonomyRollupCutoff: 0.1,
       filterByTaxonId: 47126,
       negativeFilter: true,
     });
@@ -199,8 +193,8 @@ describe('predict', () => {
     predictFrame.mockReturnValue(mockNativeResult(0.9));
     other.predictFrame.mockReturnValue(mockNativeResult(0.1));
 
-    model.predict(mockFrame, baseOptions);
-    const result = other.model.predict(mockFrame, baseOptions);
+    model.predict(mockFrame);
+    const result = other.model.predict(mockFrame);
 
     expect(result.predictions[0]?.score).toBe(10);
   });
@@ -240,11 +234,7 @@ describe('handleResult', () => {
   });
 
   it('maps rank levels and filters to KPCOFGS ranks', () => {
-    const result = model.predict(mockFrame, {
-      ...baseOptions,
-      numStoredResults: 1,
-      confidenceThreshold: 0,
-    });
+    const result = model.predict(mockFrame, { numStoredResults: 1 });
 
     expect(result.predictions.map((p) => p.rank_level)).toEqual([30, 10]);
     expect(result.predictions[1]?.rank).toBe('species');
@@ -253,35 +243,19 @@ describe('handleResult', () => {
     expect(result.predictions[1]?.score).toBe(80);
   });
 
-  it('filters predictions below confidenceThreshold after scaling', () => {
-    const result = model.predict(mockFrame, {
-      ...baseOptions,
-      numStoredResults: 1,
-      confidenceThreshold: 50,
-    });
-
-    expect(result.predictions.map((p) => p.taxon_id)).toEqual([200]);
-  });
-
   it('scales topLeafCombinedScore to 0–100', () => {
     predictFrame.mockReturnValue({
       timeElapsed: 0,
       predictions: [],
       topLeafCombinedScore: 0.5,
     });
-    const result = model.predict(mockFrame, {
-      ...baseOptions,
-      numStoredResults: 1,
-    });
+    const result = model.predict(mockFrame, { numStoredResults: 1 });
 
     expect(result.topLeafCombinedScore).toBe(50);
   });
 
   it('leaves topLeafCombinedScore undefined when native returns none', () => {
-    const result = model.predict(mockFrame, {
-      ...baseOptions,
-      numStoredResults: 1,
-    });
+    const result = model.predict(mockFrame, { numStoredResults: 1 });
 
     expect(result.topLeafCombinedScore).toBeUndefined();
   });
@@ -295,9 +269,9 @@ describe('numStoredResults', () => {
     (numStoredResults) => {
       predictFrame.mockReturnValue(mockNativeResult(0.5));
 
-      expect(() =>
-        model.predict(mockFrame, { ...baseOptions, numStoredResults }),
-      ).toThrow('numStoredResults must be a non-negative integer.');
+      expect(() => model.predict(mockFrame, { numStoredResults })).toThrow(
+        'numStoredResults must be a non-negative integer.',
+      );
     },
   );
 
@@ -320,6 +294,48 @@ describe('numStoredResults', () => {
     expect(result.topLeafCombinedScore).toBe(45);
   });
 
+  // The native side leaves out the taxa at or below the threshold
+  it('returns a frame with a species before a more certain one without', () => {
+    const kingdom = {
+      name: 'Kingdom',
+      rank_level: 70,
+      score: 0.99,
+      vision_score: 0.99,
+      taxon_id: 1,
+      ancestor_ids: [],
+    };
+    const species = {
+      name: 'Species',
+      rank_level: 10,
+      score: 0.75,
+      vision_score: 0.75,
+      taxon_id: 2,
+      ancestor_ids: [1],
+    };
+    predictFrame
+      .mockReturnValueOnce({
+        timeElapsed: 0,
+        predictions: [kingdom, species],
+        bestBranchLeafScore: 0.75,
+      })
+      .mockReturnValueOnce({
+        timeElapsed: 0,
+        predictions: [kingdom],
+        bestBranchLeafScore: 0.1,
+      });
+
+    model.predict(mockFrame);
+    const result = model.predict(mockFrame);
+
+    expect(result.predictions.map((p) => p.taxon_id)).toEqual([1, 2]);
+  });
+
+  it('does not return the score the frames are compared by', () => {
+    predictFrame.mockReturnValue(mockNativeResult(0.9));
+
+    expect(model.predict(mockFrame)).not.toHaveProperty('bestBranchLeafScore');
+  });
+
   it.each<[string, Options, Options]>([
     ['filterByTaxonId is set', {}, { filterByTaxonId: '999' }],
     [
@@ -333,7 +349,6 @@ describe('numStoredResults', () => {
       { filterByTaxonId: '3' },
       { filterByTaxonId: '3', negativeFilter: true },
     ],
-    ['taxonomyRollupCutoff changes', {}, { taxonomyRollupCutoff: 1 }],
   ])('forgets the stored frames when %s', (_, before, after) => {
     const empty = { timeElapsed: 0, predictions: [] };
     predictFrame
@@ -341,15 +356,11 @@ describe('numStoredResults', () => {
       .mockReturnValueOnce(empty)
       .mockReturnValueOnce(empty);
 
-    model.predict(mockFrame, { ...baseOptions, ...before });
+    model.predict(mockFrame, before);
 
-    expect(
-      model.predict(mockFrame, { ...baseOptions, ...after }).predictions,
-    ).toEqual([]);
+    expect(model.predict(mockFrame, after).predictions).toEqual([]);
     // Also not back when the options change back
-    expect(
-      model.predict(mockFrame, { ...baseOptions, ...before }).predictions,
-    ).toEqual([]);
+    expect(model.predict(mockFrame, before).predictions).toEqual([]);
   });
 
   it('keeps the stored frames when the filter options mean the same', () => {
@@ -357,9 +368,8 @@ describe('numStoredResults', () => {
       .mockReturnValueOnce(mockNativeResult(0.9))
       .mockReturnValueOnce(mockNativeResult(0.1));
 
-    model.predict(mockFrame, { confidenceThreshold: 0 });
+    model.predict(mockFrame);
     const result = model.predict(mockFrame, {
-      confidenceThreshold: 10,
       filterByTaxonId: null,
       negativeFilter: false,
     });
@@ -372,7 +382,7 @@ describe('numStoredResults', () => {
       .mockReturnValueOnce(mockNativeResult(0.9))
       .mockReturnValueOnce(mockNativeResult(0.1))
       .mockReturnValueOnce(mockNativeResult(0.1));
-    const options = { ...baseOptions, numStoredResults: 5 };
+    const options = { numStoredResults: 5 };
 
     model.predict(mockFrame, options);
     model.predict(mockFrame, options);

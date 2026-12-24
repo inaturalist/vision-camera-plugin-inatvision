@@ -77,7 +77,6 @@ int main(int argc, const char* argv[]) {
         NSArray<NSString*>* header = [lines[i] componentsSeparatedByString:@" "];
         NSString* caseId = header[1];
         NSString* mode = header[2];
-        NSNumber* cutoff = [header[3] isEqualToString:@"-"] ? nil : @(header[3].doubleValue);
         MLMultiArray* combined = parseFloats(lines[i + 1]);
         MLMultiArray* vision = parseFloats(lines[i + 2]);
         MLMultiArray* geo = parseFloats(lines[i + 3]);
@@ -87,11 +86,8 @@ int main(int argc, const char* argv[]) {
         if ([mode isEqualToString:@"nearby"]) {
           predictions = [taxonomy expectedNearbyFromClassification:geo];
         } else {
-          // The same calls as in VisionCameraPluginInatVision.m
+          // The same calls as in VCPInatVisionModel.m
           float top = [taxonomy deriveTopScoreRatioCutoff:combined];
-          if (cutoff) {
-            [taxonomy setTaxonomyRollupCutoff:cutoff.floatValue];
-          }
           if ([mode isEqualToString:@"ancestor"]) {
             predictions = [taxonomy inflateCommonAncestorFromClassification:combined visionScores:vision geoScores:geo];
           } else {

@@ -18,7 +18,7 @@ public extension NativeResult {
   /**
    * Create a new instance of `NativeResult`.
    */
-  init(predictions: [NativeTaxonPrediction], topLeafCombinedScore: Double?, timeElapsed: Double) {
+  init(predictions: [NativeTaxonPrediction], topLeafCombinedScore: Double?, bestBranchLeafScore: Double?, timeElapsed: Double) {
     self.init({ () -> bridge.std__vector_NativeTaxonPrediction_ in
       var __vector = bridge.create_std__vector_NativeTaxonPrediction_(predictions.count)
       for __item in predictions {
@@ -27,6 +27,12 @@ public extension NativeResult {
       return __vector
     }(), { () -> bridge.std__optional_double_ in
       if let __unwrappedValue = topLeafCombinedScore {
+        return bridge.create_std__optional_double_(__unwrappedValue)
+      } else {
+        return .init()
+      }
+    }(), { () -> bridge.std__optional_double_ in
+      if let __unwrappedValue = bestBranchLeafScore {
         return bridge.create_std__optional_double_(__unwrappedValue)
       } else {
         return .init()
@@ -44,6 +50,18 @@ public extension NativeResult {
     return { () -> Double? in
       if bridge.has_value_std__optional_double_(self.__topLeafCombinedScore) {
         let __unwrapped = bridge.get_std__optional_double_(self.__topLeafCombinedScore)
+        return __unwrapped
+      } else {
+        return nil
+      }
+    }()
+  }
+  
+  @inline(__always)
+  var bestBranchLeafScore: Double? {
+    return { () -> Double? in
+      if bridge.has_value_std__optional_double_(self.__bestBranchLeafScore) {
+        let __unwrapped = bridge.get_std__optional_double_(self.__bestBranchLeafScore)
         return __unwrapped
       } else {
         return nil

@@ -43,13 +43,12 @@ namespace margelo::nitro::visioncameraplugininatvision {
   public:
     std::optional<NativeLocation> location     SWIFT_PRIVATE;
     std::optional<double> cropRatio     SWIFT_PRIVATE;
-    std::optional<double> taxonomyRollupCutoff     SWIFT_PRIVATE;
     std::optional<double> filterByTaxonId     SWIFT_PRIVATE;
     std::optional<bool> negativeFilter     SWIFT_PRIVATE;
 
   public:
     NativeFrameOptions() = default;
-    explicit NativeFrameOptions(std::optional<NativeLocation> location, std::optional<double> cropRatio, std::optional<double> taxonomyRollupCutoff, std::optional<double> filterByTaxonId, std::optional<bool> negativeFilter): location(location), cropRatio(cropRatio), taxonomyRollupCutoff(taxonomyRollupCutoff), filterByTaxonId(filterByTaxonId), negativeFilter(negativeFilter) {}
+    explicit NativeFrameOptions(std::optional<NativeLocation> location, std::optional<double> cropRatio, std::optional<double> filterByTaxonId, std::optional<bool> negativeFilter): location(location), cropRatio(cropRatio), filterByTaxonId(filterByTaxonId), negativeFilter(negativeFilter) {}
 
   public:
     friend bool operator==(const NativeFrameOptions& lhs, const NativeFrameOptions& rhs) = default;
@@ -67,7 +66,6 @@ namespace margelo::nitro {
       return margelo::nitro::visioncameraplugininatvision::NativeFrameOptions(
         JSIConverter<std::optional<margelo::nitro::visioncameraplugininatvision::NativeLocation>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "location"))),
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "cropRatio"))),
-        JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "taxonomyRollupCutoff"))),
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "filterByTaxonId"))),
         JSIConverter<std::optional<bool>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "negativeFilter")))
       );
@@ -76,7 +74,6 @@ namespace margelo::nitro {
       jsi::Object obj(runtime);
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "location"), JSIConverter<std::optional<margelo::nitro::visioncameraplugininatvision::NativeLocation>>::toJSI(runtime, arg.location));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "cropRatio"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.cropRatio));
-      obj.setProperty(runtime, PropNameIDCache::get(runtime, "taxonomyRollupCutoff"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.taxonomyRollupCutoff));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "filterByTaxonId"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.filterByTaxonId));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "negativeFilter"), JSIConverter<std::optional<bool>>::toJSI(runtime, arg.negativeFilter));
       return obj;
@@ -91,7 +88,6 @@ namespace margelo::nitro {
       }
       if (!JSIConverter<std::optional<margelo::nitro::visioncameraplugininatvision::NativeLocation>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "location")))) return false;
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "cropRatio")))) return false;
-      if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "taxonomyRollupCutoff")))) return false;
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "filterByTaxonId")))) return false;
       if (!JSIConverter<std::optional<bool>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "negativeFilter")))) return false;
       return true;

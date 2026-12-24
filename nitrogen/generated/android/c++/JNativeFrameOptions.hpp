@@ -37,8 +37,6 @@ namespace margelo::nitro::visioncameraplugininatvision {
       jni::local_ref<JNativeLocation> location = this->getFieldValue(fieldLocation);
       static const auto fieldCropRatio = clazz->getField<jni::JDouble>("cropRatio");
       jni::local_ref<jni::JDouble> cropRatio = this->getFieldValue(fieldCropRatio);
-      static const auto fieldTaxonomyRollupCutoff = clazz->getField<jni::JDouble>("taxonomyRollupCutoff");
-      jni::local_ref<jni::JDouble> taxonomyRollupCutoff = this->getFieldValue(fieldTaxonomyRollupCutoff);
       static const auto fieldFilterByTaxonId = clazz->getField<jni::JDouble>("filterByTaxonId");
       jni::local_ref<jni::JDouble> filterByTaxonId = this->getFieldValue(fieldFilterByTaxonId);
       static const auto fieldNegativeFilter = clazz->getField<jni::JBoolean>("negativeFilter");
@@ -46,7 +44,6 @@ namespace margelo::nitro::visioncameraplugininatvision {
       return NativeFrameOptions(
         location != nullptr ? std::make_optional(location->toCpp()) : std::nullopt,
         cropRatio != nullptr ? std::make_optional(cropRatio->value()) : std::nullopt,
-        taxonomyRollupCutoff != nullptr ? std::make_optional(taxonomyRollupCutoff->value()) : std::nullopt,
         filterByTaxonId != nullptr ? std::make_optional(filterByTaxonId->value()) : std::nullopt,
         negativeFilter != nullptr ? std::make_optional(static_cast<bool>(negativeFilter->value())) : std::nullopt
       );
@@ -58,14 +55,13 @@ namespace margelo::nitro::visioncameraplugininatvision {
      */
     [[maybe_unused]]
     static jni::local_ref<JNativeFrameOptions::javaobject> fromCpp(const NativeFrameOptions& value) {
-      using JSignature = JNativeFrameOptions(jni::alias_ref<JNativeLocation>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JBoolean>);
+      using JSignature = JNativeFrameOptions(jni::alias_ref<JNativeLocation>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JBoolean>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
         clazz,
         value.location.has_value() ? JNativeLocation::fromCpp(value.location.value()) : nullptr,
         value.cropRatio.has_value() ? jni::JDouble::valueOf(value.cropRatio.value()) : nullptr,
-        value.taxonomyRollupCutoff.has_value() ? jni::JDouble::valueOf(value.taxonomyRollupCutoff.value()) : nullptr,
         value.filterByTaxonId.has_value() ? jni::JDouble::valueOf(value.filterByTaxonId.value()) : nullptr,
         value.negativeFilter.has_value() ? jni::JBoolean::valueOf(value.negativeFilter.value()) : nullptr
       );

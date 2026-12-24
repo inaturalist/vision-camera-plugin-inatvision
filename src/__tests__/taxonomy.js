@@ -49,16 +49,15 @@ const scores = {
   vision: [0.25, 0.5, 0.25],
   geo: [0.5, 0.125, 0.75],
 };
+const belowCutoff = { combined: [0.5, 2 ** -12, 2 ** -12] };
 const cases = [
   { mode: 'best', ...scores },
   { mode: 'best', ...scores, geo: undefined },
   { mode: 'ancestor', ...scores },
-  // Only Species a is at or above this cutoff
-  { mode: 'best', ...scores, cutoff: 0.5 },
+  // Species b and c are below the cutoff, the top score * 0.001
+  { mode: 'best', ...scores, ...belowCutoff },
+  { mode: 'ancestor', ...scores, ...belowCutoff },
   { mode: 'nearby', geo: scores.geo },
-  // No species is at or above this cutoff
-  { mode: 'best', ...scores, cutoff: 0.75 },
-  { mode: 'ancestor', ...scores, cutoff: 0.75 },
   { mode: 'best', ...scores, combined: [0, 0, 0] },
 ];
 
@@ -116,6 +115,9 @@ const scored = (node, score, vision_score, geo_score, geo_threshold) => ({
   ...(geo_threshold === undefined ? {} : { geo_threshold }),
 });
 
+// 0.5 without the two scores of 2 ** -12, as a 32 bit float
+const aboveCutoff = Math.fround(0.5 / (1 - 2 ** -11));
+
 // An ancestor has the sum of the combined and vision scores of its leaves, the
 // highest of their geo scores and the lowest of their geo thresholds
 const expected = [
@@ -153,10 +155,19 @@ const expected = [
     // The scores of the leaves below the cutoff are taken out of the total
     top: 0.5,
     predictions: [
-      scored(life, 1, 1, 0.5, 0.25),
-      scored(animalia, 1, 1, 0.5, 0.25),
-      scored(genusOne, 1, 1, 0.5, 0.25),
-      scored(speciesA, 1, 1, 0.5, 0.25),
+      scored(life, aboveCutoff, 1, 0.5, 0.25),
+      scored(animalia, aboveCutoff, 1, 0.5, 0.25),
+      scored(genusOne, aboveCutoff, 1, 0.5, 0.25),
+      scored(speciesA, aboveCutoff, 1, 0.5, 0.25),
+    ],
+  },
+  {
+    top: 0.5,
+    predictions: [
+      scored(life, aboveCutoff, 1, 0.5, 0.25),
+      scored(animalia, aboveCutoff, 1, 0.5, 0.25),
+      scored(genusOne, aboveCutoff, 1, 0.5, 0.25),
+      scored(speciesA, aboveCutoff, 1, 0.5, 0.25),
     ],
   },
   {
@@ -165,8 +176,6 @@ const expected = [
       scored(speciesC, 0, 0, 0.75),
     ],
   },
-  { top: 0.5, predictions: [] },
-  { top: 0.5, predictions: [] },
   { top: 0, predictions: [] },
 ];
 

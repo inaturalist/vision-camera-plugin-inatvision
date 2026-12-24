@@ -32,9 +32,8 @@ public class TaxonomyDriver {
                 String[] header = lines.get(i).split(" ");
                 String id = header[1];
                 String mode = header[2];
-                Double cutoff = header[3].equals("-") ? null : Double.valueOf(header[3]);
-                boolean negativeFilter = header[4].startsWith("!");
-                String filter = negativeFilter ? header[4].substring(1) : header[4];
+                boolean negativeFilter = header[3].startsWith("!");
+                String filter = negativeFilter ? header[3].substring(1) : header[3];
                 taxonomy.setFilterByTaxonId(filter.equals("-") ? null : Integer.valueOf(filter));
                 taxonomy.setNegativeFilter(negativeFilter);
                 float[] combined = parseFloats(lines.get(i + 1));
@@ -46,7 +45,7 @@ public class TaxonomyDriver {
                 if (mode.equals("nearby")) {
                     predictions = taxonomy.expectedNearbyFromClassification(new float[][] {geo});
                 } else {
-                    predictions = taxonomy.predict(combined, vision, geo, cutoff, mode.equals("ancestor"));
+                    predictions = taxonomy.predict(combined, vision, geo, mode.equals("ancestor"));
                     out.append("top\t").append(taxonomy.getTopCombinedScore()).append('\n');
                 }
                 for (Prediction prediction : predictions) {

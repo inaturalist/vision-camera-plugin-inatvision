@@ -15,7 +15,6 @@ beforeEach(async () => {
 
 const correctOptions: OptionsForImage = {
   uri: 'testUri',
-  confidenceThreshold: 50,
   cropRatio: 0.8,
 };
 
@@ -40,44 +39,6 @@ describe('best branch mode', () => {
     const options = { ...correctOptions, mode: MODE.BEST_BRANCH };
 
     await expect(model.predictImage(options)).resolves.toBeDefined();
-  });
-});
-
-describe('confidenceThreshold', () => {
-  it('rejects when confidenceThreshold is not a number', async () => {
-    const options = {
-      ...correctOptions,
-      confidenceThreshold: 'invalid',
-    };
-
-    await expect(
-      // @ts-expect-error confidenceThreshold must be a number
-      model.predictImage(options),
-    ).rejects.toThrow(
-      'confidenceThreshold must be a number between 0 and 100.',
-    );
-  });
-
-  it('rejects when confidenceThreshold is less than 0', async () => {
-    const options = {
-      ...correctOptions,
-      confidenceThreshold: -50,
-    };
-
-    await expect(model.predictImage(options)).rejects.toThrow(
-      'confidenceThreshold must be a number between 0 and 100.',
-    );
-  });
-
-  it('rejects when confidenceThreshold is greater than 100', async () => {
-    const options = {
-      ...correctOptions,
-      confidenceThreshold: 150,
-    };
-
-    await expect(model.predictImage(options)).rejects.toThrow(
-      'confidenceThreshold must be a number between 0 and 100.',
-    );
   });
 });
 
@@ -130,7 +91,6 @@ describe('cropRatio', () => {
 describe('predictImage result handling', () => {
   const baseOptions: OptionsForImage = {
     uri: 'testUri',
-    confidenceThreshold: 0,
   };
 
   it('propagates native promise rejections', async () => {
@@ -215,23 +175,6 @@ describe('predictImage result handling', () => {
     },
   );
 
-  it('does not use the confidenceThreshold on topLeafCombinedScore', async () => {
-    predictImage.mockResolvedValue({
-      predictions: [
-        { rank_level: 10, score: 0.2, vision_score: 0.2, taxon_id: 1 },
-      ],
-      topLeafCombinedScore: 0.2,
-    });
-
-    const result = await model.predictImage({
-      ...baseOptions,
-      confidenceThreshold: 70,
-    });
-
-    expect(result.predictions).toHaveLength(0);
-    expect(result.topLeafCombinedScore).toBe(20);
-  });
-
   it('passes only what the native side reads', async () => {
     await model.predictImage({
       ...baseOptions,
@@ -272,6 +215,24 @@ describe('predictImage result handling', () => {
       rank: 'species',
       geo_score: null,
     });
+  });
+
+  it('returns only the fields of the public result', async () => {
+    predictImage.mockResolvedValue({
+      predictions: [],
+      timeElapsed: 0,
+      topLeafCombinedScore: 0.5,
+      bestBranchLeafScore: undefined,
+    });
+
+    const result = await model.predictImage(baseOptions);
+
+    expect(Object.keys(result).sort()).toEqual([
+      'options',
+      'predictions',
+      'timeElapsed',
+      'topLeafCombinedScore',
+    ]);
   });
 
   it('returns the time the native side took', async () => {

@@ -43,7 +43,7 @@ in case of vulnerabilities.
 - The same error messages on Android and iOS: `Failed to load the vision model at <path>`, `Failed to load the taxonomy at <path>`, `Failed to load the geomodel at <path>` and `Could not read the image at <uri>`. Android reported a failed model as `Android version is too old - needs to be at least 6.0`
 - iOS: a taxonomy file that is missing, unreadable or without taxa rejects the creation of the model. It stopped the app in debug builds and was ignored in release builds
 - A malformed taxonomy file rejects the creation of the model, for example with a taxon without a `taxon_id`, a parent that is not in the file, the id of Life (48460) or leaf ids that are not 0 to the number of leaves. Predicting with it stopped the app on iOS and returned no predictions on Android
-- iOS: a frame or an image returns no predictions when every taxon is below the `taxonomyRollupCutoff`, as on Android. It returned Life and other taxa with a score of 0
+- iOS: a frame or an image returns no predictions when every taxon has a score of 0, as on Android. It returned Life and other taxa with a score of 0
 - iOS: an image the vision model cannot read rejects instead of resolving without predictions, and a frame it cannot read throws
 - A frame throws, and an image or a location rejects, when the model files do not work together. Before, Android returned no predictions for frames and images:
   - `Could not predict with the geomodel` when the geomodel fails, for example because the file is another kind of model. iOS predicted frames and images without it, and locations without a `geo_score`. It could stop the app on Android
@@ -52,14 +52,16 @@ in case of vulnerabilities.
   - `The taxonomy does not have a taxon for every score of the vision model`, or `… of the geomodel`, when the taxonomy is older than the model. iOS predicted with wrong scores
 - Android: a frame or an image the vision model fails on throws or rejects as on iOS, instead of returning no predictions
 - A `cropRatio` of 0 throws, or rejects for an image. It and ratios of less than a pixel failed with a bitmap error on Android
-- A frame is no longer answered with the result of an earlier frame that had another `filterByTaxonId`, `negativeFilter` or `taxonomyRollupCutoff`. It could have taxa the filter excludes
+- A frame is no longer answered with the result of an earlier frame that had another `filterByTaxonId` or `negativeFilter`. It could have taxa the filter excludes
 - `filterByTaxonId` throws for a string that is not a taxon id. Android filtered by taxon 0
 - Using a model after `dispose()` throws `This model has been disposed.`, or rejects with it for an image or a location
 - iOS: with `useCommonAncestor`, the native predictions contained an empty object instead of Life. Life is now a candidate as on Android, so with `commonAncestorRankType` `MAJOR` or `UNRESTRICTED` it can be returned as the common ancestor
 - `model.predict` throws for a `numStoredResults` that is not a non-negative integer. A negative number made the frame processor loop forever, and `NaN` or `Infinity` made it store every frame
-- `confidenceThreshold`, `cropRatio` and `taxonomyRollupCutoff` throw for `NaN` and for values that are not numbers, such as `'0.5'`. These passed validation and reached the native side
+- `cropRatio` throws for `NaN` and for values that are not numbers, such as `'0.5'`. These passed validation and reached the native side
 - A `location` with a latitude outside -90 to 90 or a longitude outside -180 to 180 throws. Such coordinates were silently wrapped around the globe, and infinite ones failed with an H3 error
 ### Removed
+- Breaking: the `confidenceThreshold` option of frames and images. The native side only returns taxa of the best branch that score above 70, the previous default for images. Frames returned every taxon of the best branch by default. See MIGRATION.md
+- Breaking: the `taxonomyRollupCutoff` option of frames. The cutoff is always the top combined score * 0.001, as it was by default
 - Support for cv models 1.0, 2.3, 2.4, 2.13 and 2.20. Only `2.30` and `small_2` (the example model) are accepted for `version`
 - 32-bit x86 Android (emulators) from the default `reactNativeArchitectures` of the library and the example app, ahead of LiteRT 2, which has no x86 build
 ## [8.0.0] - 2026-12-15

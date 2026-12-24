@@ -16,6 +16,12 @@ import type { Result } from './specs/Result';
  */
 export interface StoredResult extends Omit<Result, 'predictions'> {
   predictions: NativePrediction[];
+  /**
+   * What the stored results are compared by. Not the score of the last of the
+   * `predictions`: without those at or below the confidence threshold, a frame
+   * with only a kingdom would beat one with a species.
+   */
+  bestBranchLeafScore: number;
 }
 
 /**
@@ -58,7 +64,6 @@ export function nativeFrameOptions(options: Options): NativeFrameOptions {
           }
         : undefined,
     cropRatio: options.cropRatio ?? undefined,
-    taxonomyRollupCutoff: options.taxonomyRollupCutoff ?? undefined,
     filterByTaxonId:
       options.filterByTaxonId === undefined || options.filterByTaxonId === null
         ? undefined
@@ -75,8 +80,7 @@ function hasSameFilter(a: Options, b: Options): boolean {
   'worklet';
   return (
     (a.filterByTaxonId ?? null) === (b.filterByTaxonId ?? null) &&
-    (a.negativeFilter ?? false) === (b.negativeFilter ?? false) &&
-    (a.taxonomyRollupCutoff ?? null) === (b.taxonomyRollupCutoff ?? null)
+    (a.negativeFilter ?? false) === (b.negativeFilter ?? false)
   );
 }
 
@@ -93,6 +97,7 @@ export function handleResult(
 
   const result: StoredResult = {
     topLeafCombinedScore: nativeResult.topLeafCombinedScore,
+    bestBranchLeafScore: nativeResult.bestBranchLeafScore ?? 0,
     timeElapsed: nativeResult.timeElapsed,
     // Add the options to the result
     options,
@@ -118,9 +123,7 @@ export function handleResult(
   let current = result;
 
   if (maxNumStoredResults > 1) {
-    const currentLastPrediction =
-      current.predictions[current.predictions.length - 1];
-    let currentScore = currentLastPrediction?.score || 0;
+    let currentScore = current.bestBranchLeafScore;
 
     const penaltyIncrement = 0.5 / (maxNumStoredResults - 1);
     // Select the best result from the stored results
@@ -129,9 +132,7 @@ export function handleResult(
       if (!candidateResult) {
         break;
       }
-      const candidateLastPrediction =
-        candidateResult.predictions[candidateResult.predictions.length - 1];
-      const candidateScore = candidateLastPrediction?.score || 0;
+      const candidateScore = candidateResult.bestBranchLeafScore;
 
       const penalty = 1 - penaltyIncrement * (storedResults.length - 1 - i);
 
@@ -146,16 +147,14 @@ export function handleResult(
     // only KPCOFGS ranks qualify as "top" predictions
     // in the iNat taxonomy, KPCOFGS ranks are 70,60,50,40,30,20,10
     .filter((prediction) => prediction.rank_level % 10 === 0)
-    .map((prediction) => scalePrediction(prediction))
-    .filter(
-      (prediction) => prediction.score > (options.confidenceThreshold || 0),
-    );
-  const handledResult = {
-    ...current,
+    .map((prediction) => scalePrediction(prediction));
+  return {
+    options: current.options,
+    timestamp: current.timestamp,
+    timeElapsed: current.timeElapsed,
     predictions,
     topLeafCombinedScore: scaleTopLeafCombinedScore(
       current.topLeafCombinedScore,
     ),
   };
-  return handledResult;
 }

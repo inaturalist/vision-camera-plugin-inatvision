@@ -18,7 +18,7 @@ public extension NativeFrameOptions {
   /**
    * Create a new instance of `NativeFrameOptions`.
    */
-  init(location: NativeLocation?, cropRatio: Double?, taxonomyRollupCutoff: Double?, filterByTaxonId: Double?, negativeFilter: Bool?) {
+  init(location: NativeLocation?, cropRatio: Double?, filterByTaxonId: Double?, negativeFilter: Bool?) {
     self.init({ () -> bridge.std__optional_NativeLocation_ in
       if let __unwrappedValue = location {
         return bridge.create_std__optional_NativeLocation_(__unwrappedValue)
@@ -27,12 +27,6 @@ public extension NativeFrameOptions {
       }
     }(), { () -> bridge.std__optional_double_ in
       if let __unwrappedValue = cropRatio {
-        return bridge.create_std__optional_double_(__unwrappedValue)
-      } else {
-        return .init()
-      }
-    }(), { () -> bridge.std__optional_double_ in
-      if let __unwrappedValue = taxonomyRollupCutoff {
         return bridge.create_std__optional_double_(__unwrappedValue)
       } else {
         return .init()
@@ -62,18 +56,6 @@ public extension NativeFrameOptions {
     return { () -> Double? in
       if bridge.has_value_std__optional_double_(self.__cropRatio) {
         let __unwrapped = bridge.get_std__optional_double_(self.__cropRatio)
-        return __unwrapped
-      } else {
-        return nil
-      }
-    }()
-  }
-  
-  @inline(__always)
-  var taxonomyRollupCutoff: Double? {
-    return { () -> Double? in
-      if bridge.has_value_std__optional_double_(self.__taxonomyRollupCutoff) {
-        let __unwrapped = bridge.get_std__optional_double_(self.__taxonomyRollupCutoff)
         return __unwrapped
       } else {
         return nil

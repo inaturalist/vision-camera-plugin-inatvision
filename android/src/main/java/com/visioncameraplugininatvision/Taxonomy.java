@@ -61,13 +61,6 @@ public class Taxonomy {
         return mNegativeFilter;
     }
 
-    public void setTaxonomyRollupCutoff(float taxonomyRollupCutoff) {
-        if (mTaxonomyRollupCutoff != taxonomyRollupCutoff) {
-            Timber.tag(TAG).d("setTaxonomyRollupCutoff: changing taxonomyRollupCutoff from " + mTaxonomyRollupCutoff + " to " + taxonomyRollupCutoff);
-        }
-        mTaxonomyRollupCutoff = taxonomyRollupCutoff;
-    }
-
     /**
      * Reads the taxonomy CSV file at {@code path}.
      *
@@ -199,7 +192,7 @@ public class Taxonomy {
         }
     }
 
-    public List<Prediction> predict(float[] combinedScores, float[] visionScores, float[] geoScores, Double taxonomyRollupCutoff, Boolean commonAncestorMode) {
+    public List<Prediction> predict(float[] combinedScores, float[] visionScores, float[] geoScores, Boolean commonAncestorMode) {
         // Make a copy of results
         float[] cSCopy = combinedScores.clone();
         // Make sure results is sorted by score
@@ -208,12 +201,7 @@ public class Taxonomy {
         float topCombinedScore = cSCopy[cSCopy.length - 1];
         mTopCombinedScore = topCombinedScore;
         float scoreRatioCutoff = 0.001f;
-        float cutoff = topCombinedScore * scoreRatioCutoff;
-        setTaxonomyRollupCutoff(cutoff);
-        // If taxonomy rollup is given from outside use it instead
-        if (taxonomyRollupCutoff != null) {
-          setTaxonomyRollupCutoff(taxonomyRollupCutoff.floatValue());
-        }
+        mTaxonomyRollupCutoff = topCombinedScore * scoreRatioCutoff;
         cSCopy = null;
 
         Map<String, Map> aggregatedScores = aggregateAndNormalizeScores(combinedScores, visionScores, geoScores);

@@ -12,6 +12,10 @@
 #import "VCPTaxonomy.h"
 #import "VCPVisionModel.h"
 
+/// Taxa of the best branch need a higher score to be predicted. The same as on
+/// Android.
+static const double VCPConfidenceThreshold = 0.7;
+
 static NSError* VCPModelError(NSString* message) {
   return [NSError errorWithDomain:@"VisionCameraPluginInatVision" code:1 userInfo:@{NSLocalizedDescriptionKey : message}];
 }
@@ -125,7 +129,6 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
                                     latitude:(nullable NSNumber*)latitude
                                    longitude:(nullable NSNumber*)longitude
                                    elevation:(nullable NSNumber*)elevation
-                        taxonomyRollupCutoff:(nullable NSNumber*)taxonomyRollupCutoff
                                        error:(NSError**)error {
   // Start timestamp
   NSDate* startDate = [NSDate date];
@@ -161,23 +164,26 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
   // Highest combined score of any leaf, before the taxonomy applies its cutoff
   // and re-normalization
   float topLeafCombinedScore = [self.taxonomy deriveTopScoreRatioCutoff:results];
-  if (taxonomyRollupCutoff) {
-    [self.taxonomy setTaxonomyRollupCutoff:taxonomyRollupCutoff.floatValue];
-  }
 
   NSMutableArray* predictions = [NSMutableArray array];
-  NSArray* bestBranch = [self.taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
+  NSArray<VCPPrediction*>* bestBranch = [self.taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
   for (VCPPrediction* prediction in bestBranch) {
-    [predictions addObject:[prediction asDict]];
+    if (prediction.score > VCPConfidenceThreshold) {
+      [predictions addObject:[prediction asDict]];
+    }
   }
 
   NSTimeInterval timeElapsed = [[NSDate date] timeIntervalSinceDate:startDate];
 
-  return @{
+  NSMutableDictionary* result = [@{
     @"predictions" : predictions,
     @"topLeafCombinedScore" : @(topLeafCombinedScore),
     @"timeElapsed" : @(timeElapsed),
-  };
+  } mutableCopy];
+  if (bestBranch.count > 0) {
+    result[@"bestBranchLeafScore"] = @(bestBranch.lastObject.score);
+  }
+  return result;
 }
 
 - (nullable NSDictionary*)predictImageAtUri:(NSString*)uri
@@ -291,7 +297,10 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
   NSArray* taxa = commonAncestor ? [self.taxonomy inflateCommonAncestorFromClassification:results visionScores:visionScores geoScores:geomodelPreds]
                                  : [self.taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
   for (VCPPrediction* prediction in taxa) {
-    [predictions addObject:[prediction asDict]];
+    // The common ancestor is found among all taxa
+    if (commonAncestor || prediction.score > VCPConfidenceThreshold) {
+      [predictions addObject:[prediction asDict]];
+    }
   }
 
   NSTimeInterval timeElapsed = [[NSDate date] timeIntervalSinceDate:startDate];

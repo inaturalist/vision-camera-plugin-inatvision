@@ -100,7 +100,7 @@ public class ImageClassifier {
      * @throws RuntimeException if the vision model does not belong to the taxonomy, or its scores
      *     cannot be combined with the geomodel scores
      */
-    public List<Prediction> classifyBitmap(Bitmap bitmap, Double taxonomyRollupCutoff, Boolean commonAncestorMode) {
+    public List<Prediction> classifyBitmap(Bitmap bitmap, Boolean commonAncestorMode) {
         mTopLeafCombinedScore = null;
         if (mTFlite == null) {
             Timber.tag(TAG).e("Image classifier has not been initialized; Skipped.");
@@ -132,7 +132,7 @@ public class ImageClassifier {
             geoScores = mGeomodelScores[0];
             combinedScores = combineVisionScores(visionScores, geoScores);
         }
-        List<Prediction> predictions = mTaxonomy.predict(combinedScores, visionScores, geoScores, taxonomyRollupCutoff, commonAncestorMode);
+        List<Prediction> predictions = mTaxonomy.predict(combinedScores, visionScores, geoScores, commonAncestorMode);
         // The taxonomy already finds the top combined score to derive its cutoff
         mTopLeafCombinedScore = mTaxonomy.getTopCombinedScore();
         return predictions;

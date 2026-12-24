@@ -45,6 +45,7 @@ in case of vulnerabilities.
 - iOS: an image the vision model cannot read rejects instead of resolving without predictions, and a frame it cannot read throws
 - iOS: a frame throws and an image rejects when the vision and geomodel scores cannot be combined, for example because the two model files do not belong together. It stopped the app in debug builds
 - A `cropRatio` of 0 throws, or rejects for an image. It and ratios of less than a pixel failed with a bitmap error on Android
+- `filterByTaxonId` throws for a string that is not a taxon id. Android filtered by taxon 0
 - Using a model after `dispose()` throws `This model has been disposed.`, or rejects with it for an image or a location
 - iOS: with `useCommonAncestor`, the native predictions contained an empty object instead of Life. Life is now a candidate as on Android, so with `commonAncestorRankType` `MAJOR` or `UNRESTRICTED` it can be returned as the common ancestor
 - `model.predict` throws for a `numStoredResults` that is not a non-negative integer. A negative number made the frame processor loop forever, and `NaN` or `Infinity` made it store every frame

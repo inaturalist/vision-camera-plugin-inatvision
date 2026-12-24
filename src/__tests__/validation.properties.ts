@@ -57,6 +57,7 @@ describe('option validation', () => {
             cropRatio: within(0, 1).filter((ratio) => ratio > 0),
             taxonomyRollupCutoff: within(0, 1),
             numStoredResults: fc.integer({ min: 0, max: 10 }),
+            filterByTaxonId: fc.integer({ min: 1 }).map(String),
           },
           { requiredKeys: [] },
         ),
@@ -174,6 +175,7 @@ describe('option validation', () => {
               cropRatio: value,
               taxonomyRollupCutoff: value,
               numStoredResults: value,
+              filterByTaxonId: value,
             }),
           ),
         ).toBe(true);
@@ -193,6 +195,22 @@ describe('option validation', () => {
           expect(() =>
             optionsAreValidForFrame(asFrameOptions({ numStoredResults })),
           ).toThrow('numStoredResults must be a non-negative integer.');
+        },
+      ),
+    ));
+
+  it('rejects every filterByTaxonId that is not the id of a taxon', () =>
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          fc.constantFrom('', ' ', 'abc', '0', 'NaN', 'Infinity', NaN, '1.5'),
+          fc.integer({ max: 0 }).map(String),
+          fc.string().filter((value) => !(Number(value) > 0)),
+        ),
+        (filterByTaxonId) => {
+          expect(() =>
+            optionsAreValidForFrame(asFrameOptions({ filterByTaxonId })),
+          ).toThrow('filterByTaxonId must be the id of a taxon.');
         },
       ),
     ));

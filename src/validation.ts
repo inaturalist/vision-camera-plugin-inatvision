@@ -100,5 +100,15 @@ export function optionsAreValidForFrame(options: Options): boolean {
   if (!isUnsetOrWithin(options.taxonomyRollupCutoff, 0, 1)) {
     throw new Error('taxonomyRollupCutoff must be a number between 0 and 1.');
   }
+  if (
+    options.filterByTaxonId !== undefined &&
+    options.filterByTaxonId !== null
+  ) {
+    // Android would filter by taxon 0 for a string that is not a number
+    const taxonId = Number(options.filterByTaxonId);
+    if (!Number.isInteger(taxonId) || taxonId <= 0) {
+      throw new Error('filterByTaxonId must be the id of a taxon.');
+    }
+  }
   return optionsAreValid(options);
 }

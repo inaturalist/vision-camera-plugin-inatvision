@@ -11,7 +11,7 @@ import { uniform } from './helpers/arbitraries';
 
 // fc.assert returns a promise: return it from the test, or failures are lost.
 
-const baseOptions = {
+const modelOptions = {
   version: '2.30',
   modelPath: '/model',
   taxonomyPath: '/taxonomy',
@@ -53,23 +53,21 @@ describe('option validation', () => {
       fc.property(
         fc.record(
           {
-            version: fc.constantFrom('2.30', 'small_2'),
             confidenceThreshold: within(0, 100),
             cropRatio: within(0, 1),
             taxonomyRollupCutoff: within(0, 1),
             numStoredResults: fc.integer({ min: 0, max: 10 }),
           },
-          { requiredKeys: ['version'] },
+          { requiredKeys: [] },
         ),
         fc.option(validLocation(), { nil: undefined }),
         (options, location) => {
           const geomodelOptions = location
-            ? { useGeomodel: true, geomodelPath: '/geomodel', location }
+            ? { useGeomodel: true, location }
             : {};
           expect(
             optionsAreValidForFrame(
               asFrameOptions({
-                ...baseOptions,
                 ...options,
                 ...geomodelOptions,
               }),
@@ -95,7 +93,7 @@ describe('option validation', () => {
         (version) => {
           const message = 'This model version is not supported.';
           expect(() =>
-            modelOptionsAreValid({ ...baseOptions, version } as ModelOptions),
+            modelOptionsAreValid({ ...modelOptions, version } as ModelOptions),
           ).toThrow(message);
         },
       ),
@@ -106,9 +104,9 @@ describe('option validation', () => {
       fc.property(outside(0, 100), (confidenceThreshold) => {
         const message =
           'confidenceThreshold must be a number between 0 and 100.';
-        expect(() =>
-          optionsAreValidForFrame({ ...baseOptions, confidenceThreshold }),
-        ).toThrow(message);
+        expect(() => optionsAreValidForFrame({ confidenceThreshold })).toThrow(
+          message,
+        );
         expect(() =>
           optionsAreValidForImage({ ...imageOptions, confidenceThreshold }),
         ).toThrow(message);
@@ -119,9 +117,7 @@ describe('option validation', () => {
     fc.assert(
       fc.property(outside(0, 1), (cropRatio) => {
         const message = 'cropRatio must be a number between 0 and 1.';
-        expect(() =>
-          optionsAreValidForFrame({ ...baseOptions, cropRatio }),
-        ).toThrow(message);
+        expect(() => optionsAreValidForFrame({ cropRatio })).toThrow(message);
         expect(() =>
           optionsAreValidForImage({ ...imageOptions, cropRatio }),
         ).toThrow(message);
@@ -131,9 +127,9 @@ describe('option validation', () => {
   it('rejects every taxonomyRollupCutoff outside 0 to 1', () =>
     fc.assert(
       fc.property(outside(0, 1), (taxonomyRollupCutoff) => {
-        expect(() =>
-          optionsAreValidForFrame({ ...baseOptions, taxonomyRollupCutoff }),
-        ).toThrow('taxonomyRollupCutoff must be a number between 0 and 1.');
+        expect(() => optionsAreValidForFrame({ taxonomyRollupCutoff })).toThrow(
+          'taxonomyRollupCutoff must be a number between 0 and 1.',
+        );
       }),
     ));
 
@@ -151,9 +147,7 @@ describe('option validation', () => {
         ),
         (key, value) => {
           expect(() =>
-            optionsAreValidForFrame(
-              asFrameOptions({ ...baseOptions, [key]: value }),
-            ),
+            optionsAreValidForFrame(asFrameOptions({ [key]: value })),
           ).toThrow(`${key} must be a number between`);
           if (key !== 'taxonomyRollupCutoff') {
             expect(() =>
@@ -172,7 +166,6 @@ describe('option validation', () => {
         expect(
           optionsAreValidForFrame(
             asFrameOptions({
-              ...baseOptions,
               confidenceThreshold: value,
               cropRatio: value,
               taxonomyRollupCutoff: value,
@@ -194,9 +187,7 @@ describe('option validation', () => {
         ),
         (numStoredResults) => {
           expect(() =>
-            optionsAreValidForFrame(
-              asFrameOptions({ ...baseOptions, numStoredResults }),
-            ),
+            optionsAreValidForFrame(asFrameOptions({ numStoredResults })),
           ).toThrow('numStoredResults must be a non-negative integer.');
         },
       ),
@@ -205,12 +196,10 @@ describe('option validation', () => {
   it('rejects useGeomodel without a location', () =>
     fc.assert(
       fc.property(fc.constantFrom(undefined, null), (location) => {
-        const options = { useGeomodel: true, geomodelPath: '/g', location };
+        const options = { useGeomodel: true, location };
         const message = 'location must be set when useGeomodel is true.';
         expect(() =>
-          optionsAreValidForFrame(
-            asFrameOptions({ ...baseOptions, ...options }),
-          ),
+          optionsAreValidForFrame(asFrameOptions({ ...options })),
         ).toThrow(message);
         expect(() =>
           optionsAreValidForImage(
@@ -240,9 +229,7 @@ describe('option validation', () => {
           expect(() =>
             optionsAreValidForFrame(
               asFrameOptions({
-                ...baseOptions,
                 useGeomodel: true,
-                geomodelPath: '/g',
                 location: invalid,
               }),
             ),
@@ -286,9 +273,7 @@ describe('option validation', () => {
         fc.anything(),
         (useGeomodel, location) => {
           expect(
-            optionsAreValidForFrame(
-              asFrameOptions({ ...baseOptions, useGeomodel, location }),
-            ),
+            optionsAreValidForFrame(asFrameOptions({ useGeomodel, location })),
           ).toBe(true);
         },
       ),

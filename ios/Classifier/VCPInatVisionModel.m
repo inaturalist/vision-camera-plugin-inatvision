@@ -81,11 +81,12 @@ static NSError* VCPModelError(NSString* message) {
   return self.geomodel != nil;
 }
 
-- (NSDictionary*)predictPixelBuffer:(CVPixelBufferRef)pixelBuffer
-                           latitude:(nullable NSNumber*)latitude
-                          longitude:(nullable NSNumber*)longitude
-                          elevation:(nullable NSNumber*)elevation
-               taxonomyRollupCutoff:(nullable NSNumber*)taxonomyRollupCutoff {
+- (nullable NSDictionary*)predictPixelBuffer:(CVPixelBufferRef)pixelBuffer
+                                    latitude:(nullable NSNumber*)latitude
+                                   longitude:(nullable NSNumber*)longitude
+                                   elevation:(nullable NSNumber*)elevation
+                        taxonomyRollupCutoff:(nullable NSNumber*)taxonomyRollupCutoff
+                                       error:(NSError**)error {
   // Start timestamp
   NSDate* startDate = [NSDate date];
 
@@ -95,6 +96,13 @@ static NSError* VCPModelError(NSString* message) {
   }
 
   MLMultiArray* visionScores = [self.visionModel visionPredictionsForPixelBuffer:pixelBuffer orientation:UIImageOrientationUp];
+  if (visionScores == nil) {
+    if (error) {
+      // The same message as on Android
+      *error = VCPModelError(@"Could not read the image of the frame");
+    }
+    return nil;
+  }
 
   MLMultiArray* results = nil;
   if (geomodelPreds != nil) {

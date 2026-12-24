@@ -42,7 +42,7 @@ in case of vulnerabilities.
 ### Fixed
 - The same error messages on Android and iOS: `Failed to load the vision model at <path>`, `Failed to load the taxonomy at <path>`, `Failed to load the geomodel at <path>` and `Could not read the image at <uri>`. Android reported a failed model as `Android version is too old - needs to be at least 6.0`
 - iOS: a taxonomy file that is missing, unreadable or without taxa rejects the creation of the model. It stopped the app in debug builds and was ignored in release builds
-- iOS: an image the vision model cannot read rejects instead of resolving without predictions
+- iOS: an image the vision model cannot read rejects instead of resolving without predictions, and a frame it cannot read throws
 - Using a model after `dispose()` throws `This model has been disposed.`, or rejects with it for an image or a location
 - iOS: with `useCommonAncestor`, the native predictions contained an empty object instead of Life. Life is now a candidate as on Android, so with `commonAncestorRankType` `MAJOR` or `UNRESTRICTED` it can be returned as the common ancestor
 - `inatVision` throws for a `numStoredResults` that is not a non-negative integer. A negative number made the frame processor loop forever, and `NaN` or `Infinity` made it store every frame

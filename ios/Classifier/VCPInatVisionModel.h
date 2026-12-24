@@ -16,12 +16,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Predicts on a frame. The location is used for the geomodel when all three of
 /// its values are given. Returns `predictions`, `topLeafCombinedScore` and
-/// `timeElapsed`.
-- (NSDictionary*)predictPixelBuffer:(CVPixelBufferRef)pixelBuffer
-                           latitude:(nullable NSNumber*)latitude
-                          longitude:(nullable NSNumber*)longitude
-                          elevation:(nullable NSNumber*)elevation
-               taxonomyRollupCutoff:(nullable NSNumber*)taxonomyRollupCutoff;
+/// `timeElapsed`, or nil with an error when the frame cannot be read.
+- (nullable NSDictionary*)predictPixelBuffer:(CVPixelBufferRef)pixelBuffer
+                                    latitude:(nullable NSNumber*)latitude
+                                   longitude:(nullable NSNumber*)longitude
+                                   elevation:(nullable NSNumber*)elevation
+                        taxonomyRollupCutoff:(nullable NSNumber*)taxonomyRollupCutoff
+                                       error:(NSError**)error;
 
 /// Predicts on an image: a file path, a `file://` URL or a `ph://` photo library
 /// asset. Blocks until the image is read, so not for the main thread. Returns

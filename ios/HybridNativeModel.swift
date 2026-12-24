@@ -34,7 +34,7 @@ final class HybridNativeModel: HybridNativeModelSpec {
     }
     let pixelBuffer = try frame.toPixelBuffer()
     let location = options.location
-    let response = model.predictPixelBuffer(
+    let response = try model.predictPixelBuffer(
       pixelBuffer,
       latitude: location.map { NSNumber(value: $0.latitude) },
       longitude: location.map { NSNumber(value: $0.longitude) },

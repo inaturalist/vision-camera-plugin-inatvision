@@ -21,7 +21,7 @@ The model files are loaded once into a model object, as in the VisionCamera libr
 -    frame.dispose();
 +    try {
 +      if (!model) return;
-+      const result = model.predict(frame, { useGeomodel, location, confidenceThreshold });
++      const result = model.predict(frame, { useGeomodel, location });
 +    } finally {
 +      frame.dispose();
 +    }
@@ -35,6 +35,7 @@ Dispose every frame, also while the model is loading and when `predict` throws. 
 - The files have to exist when the model is created. A missing file fails there, not on the first frame.
 - `geomodelPath` is optional. Without it, `useGeomodel: true` throws. With it, `useGeomodel` can still be switched per frame.
 - With `useGeomodel: true` the `location` needs an `elevation`: pass the result of `getCellLocation`.
+- `confidenceThreshold` and `taxonomyRollupCutoff` are gone. The threshold is always 70, which was the default for images. For frames the default was 0: leaving the option out returned every taxon of the best branch, now only those that score above 70. JavaScript code that still passes the options gets no error, they are ignored.
 - `resetStoredResults()` is `model.resetStoredResults()`. Every model stores its own frame results.
 - `getPredictionsForImage(options)` is `model.predictImage(options)`, without the options the model already has:
 
@@ -62,7 +63,7 @@ Dispose every frame, also while the model is loading and when `predict` throws. 
   ```
 
   A second `addLogListener` adds a listener, it no longer replaces the first.
-- The option types changed with it: `OptionsForLocation` has only `location`, `OptionsForImage` and `GeomodelOptions` have no `version` and no paths, `Options` has no `version`, `modelPath`, `taxonomyPath` and `geomodelPath`, `ModelOptions` has them.
+- The option types changed with it: `OptionsForLocation` has only `location`, `OptionsForImage` and `GeomodelOptions` have no `version` and no paths, `Options` has no `version`, `modelPath`, `taxonomyPath` and `geomodelPath`, `ModelOptions` has them. `Options` and `OptionsForImage` have no `confidenceThreshold`, and `Options` has no `taxonomyRollupCutoff`.
 
 # Unreleased: stricter TypeScript types
 

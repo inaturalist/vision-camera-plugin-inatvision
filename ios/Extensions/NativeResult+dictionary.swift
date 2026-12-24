@@ -7,6 +7,7 @@ extension NativeResult {
     self.init(
       predictions: predictions.compactMap { NativeTaxonPrediction(dictionary: $0) },
       topLeafCombinedScore: (dictionary["topLeafCombinedScore"] as? NSNumber)?.doubleValue,
+      bestBranchLeafScore: (dictionary["bestBranchLeafScore"] as? NSNumber)?.doubleValue,
       timeElapsed: (dictionary["timeElapsed"] as? NSNumber)?.doubleValue ?? 0
     )
   }

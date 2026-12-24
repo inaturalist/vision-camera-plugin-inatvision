@@ -53,9 +53,7 @@ describe('option validation', () => {
       fc.property(
         fc.record(
           {
-            confidenceThreshold: within(0, 100),
             cropRatio: within(0, 1).filter((ratio) => ratio > 0),
-            taxonomyRollupCutoff: within(0, 1),
             numStoredResults: fc.integer({ min: 0, max: 10 }),
             filterByTaxonId: fc.integer({ min: 1 }).map(String),
           },
@@ -100,20 +98,6 @@ describe('option validation', () => {
       ),
     ));
 
-  it('rejects every confidenceThreshold outside 0 to 100', () =>
-    fc.assert(
-      fc.property(outside(0, 100), (confidenceThreshold) => {
-        const message =
-          'confidenceThreshold must be a number between 0 and 100.';
-        expect(() => optionsAreValidForFrame({ confidenceThreshold })).toThrow(
-          message,
-        );
-        expect(() =>
-          optionsAreValidForImage({ ...imageOptions, confidenceThreshold }),
-        ).toThrow(message);
-      }),
-    ));
-
   it('rejects a cropRatio of 0 and every one outside 0 to 1', () =>
     fc.assert(
       fc.property(
@@ -129,38 +113,23 @@ describe('option validation', () => {
       ),
     ));
 
-  it('rejects every taxonomyRollupCutoff outside 0 to 1', () =>
-    fc.assert(
-      fc.property(outside(0, 1), (taxonomyRollupCutoff) => {
-        expect(() => optionsAreValidForFrame({ taxonomyRollupCutoff })).toThrow(
-          'taxonomyRollupCutoff must be a number between 0 and 1.',
-        );
-      }),
-    ));
-
-  it('rejects a numeric option that is not a number', () =>
+  it('rejects a cropRatio that is not a number', () =>
     fc.assert(
       fc.property(
-        fc.constantFrom(
-          'confidenceThreshold',
-          'cropRatio',
-          'taxonomyRollupCutoff',
-        ),
         fc.oneof(
           fc.constantFrom(Number.NaN, '0.5', '', true, false),
           fc.string(),
         ),
-        (key, value) => {
+        (cropRatio) => {
+          const message = 'cropRatio must be a number ';
           expect(() =>
-            optionsAreValidForFrame(asFrameOptions({ [key]: value })),
-          ).toThrow(`${key} must be a number `);
-          if (key !== 'taxonomyRollupCutoff') {
-            expect(() =>
-              optionsAreValidForImage(
-                asImageOptions({ ...imageOptions, [key]: value }),
-              ),
-            ).toThrow(`${key} must be a number `);
-          }
+            optionsAreValidForFrame(asFrameOptions({ cropRatio })),
+          ).toThrow(message);
+          expect(() =>
+            optionsAreValidForImage(
+              asImageOptions({ ...imageOptions, cropRatio }),
+            ),
+          ).toThrow(message);
         },
       ),
     ));
@@ -171,9 +140,7 @@ describe('option validation', () => {
         expect(
           optionsAreValidForFrame(
             asFrameOptions({
-              confidenceThreshold: value,
               cropRatio: value,
-              taxonomyRollupCutoff: value,
               numStoredResults: value,
               filterByTaxonId: value,
             }),

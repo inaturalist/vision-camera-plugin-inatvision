@@ -9,7 +9,6 @@ export interface NativeFrameOptions {
    */
   location?: NativeLocation;
   cropRatio?: number;
-  taxonomyRollupCutoff?: number;
   /**
    * Android only.
    */

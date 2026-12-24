@@ -8,12 +8,6 @@ export type OptionsForImage = GeomodelOptions & {
    */
   uri: string;
   /**
-   * The confidence threshold for the predictions.
-   *
-   * From 0 - 100.
-   */
-  confidenceThreshold?: number;
-  /**
    * *Android only.*
    *
    * Ratio to crop the center square.

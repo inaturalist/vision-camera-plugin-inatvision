@@ -37,8 +37,7 @@ type FrameOptions = NonNullable<Parameters<InatVisionModel['predict']>[1]>;
 type ImageOptions = Parameters<InatVisionModel['predictImage']>[0];
 type LocationOptions = Parameters<InatVisionModel['predictLocation']>[0];
 
-type BaseOptionKeys =
-  'confidenceThreshold' | 'cropRatio' | 'useGeomodel' | 'location';
+type BaseOptionKeys = 'cropRatio' | 'useGeomodel' | 'location';
 
 export type PublicApiTypeChecks = [
   // Types
@@ -109,12 +108,10 @@ export type PublicApiTypeChecks = [
   Expect<
     Equal<
       keyof FrameOptions,
-      | 'confidenceThreshold'
       | 'cropRatio'
       | 'useGeomodel'
       | 'location'
       | 'numStoredResults'
-      | 'taxonomyRollupCutoff'
       | 'filterByTaxonId'
       | 'negativeFilter'
     >

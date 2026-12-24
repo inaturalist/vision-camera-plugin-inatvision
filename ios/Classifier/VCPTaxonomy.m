@@ -18,6 +18,7 @@
 // this is a convenience array for testing
 @property NSArray* leaves;
 @property VCPNode* life;
+@property float taxonomyRollupCutoff;
 @property float excludedLeafCombinedScoresSum;
 @property float excludedLeafVisionScoresSum;
 @end

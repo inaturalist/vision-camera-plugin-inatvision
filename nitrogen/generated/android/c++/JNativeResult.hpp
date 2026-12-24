@@ -39,6 +39,8 @@ namespace margelo::nitro::visioncameraplugininatvision {
       jni::local_ref<jni::JArrayClass<JNativeTaxonPrediction>> predictions = this->getFieldValue(fieldPredictions);
       static const auto fieldTopLeafCombinedScore = clazz->getField<jni::JDouble>("topLeafCombinedScore");
       jni::local_ref<jni::JDouble> topLeafCombinedScore = this->getFieldValue(fieldTopLeafCombinedScore);
+      static const auto fieldBestBranchLeafScore = clazz->getField<jni::JDouble>("bestBranchLeafScore");
+      jni::local_ref<jni::JDouble> bestBranchLeafScore = this->getFieldValue(fieldBestBranchLeafScore);
       static const auto fieldTimeElapsed = clazz->getField<double>("timeElapsed");
       double timeElapsed = this->getFieldValue(fieldTimeElapsed);
       return NativeResult(
@@ -53,6 +55,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
           return __vector;
         }(predictions),
         topLeafCombinedScore != nullptr ? std::make_optional(topLeafCombinedScore->value()) : std::nullopt,
+        bestBranchLeafScore != nullptr ? std::make_optional(bestBranchLeafScore->value()) : std::nullopt,
         timeElapsed
       );
     }
@@ -63,7 +66,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
      */
     [[maybe_unused]]
     static jni::local_ref<JNativeResult::javaobject> fromCpp(const NativeResult& value) {
-      using JSignature = JNativeResult(jni::alias_ref<jni::JArrayClass<JNativeTaxonPrediction>>, jni::alias_ref<jni::JDouble>, double);
+      using JSignature = JNativeResult(jni::alias_ref<jni::JArrayClass<JNativeTaxonPrediction>>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, double);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -79,6 +82,7 @@ namespace margelo::nitro::visioncameraplugininatvision {
           return __array;
         }(value.predictions),
         value.topLeafCombinedScore.has_value() ? jni::JDouble::valueOf(value.topLeafCombinedScore.value()) : nullptr,
+        value.bestBranchLeafScore.has_value() ? jni::JDouble::valueOf(value.bestBranchLeafScore.value()) : nullptr,
         value.timeElapsed
       );
     }

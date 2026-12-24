@@ -12,8 +12,9 @@ import type { Prediction } from './specs/Prediction';
 import type { ResultForImage } from './specs/ResultForImage';
 
 /**
- * What the native side returned for an image, with complete predictions:
- * leaves and ancestors above the cutoff, unscaled.
+ * What the native side returned for an image, with complete predictions,
+ * unscaled: leaves and ancestors above the cutoff in the common ancestor mode,
+ * otherwise the taxa of the best branch above the confidence threshold.
  */
 interface NativeResultForImage {
   predictions: NativePrediction[];
@@ -100,10 +101,7 @@ export function handleImageResult(
     // only KPCOFGS ranks qualify as "top" predictions
     // in the iNat taxonomy, KPCOFGS ranks are 70,60,50,40,30,20,10
     .filter((prediction) => prediction.rank_level % 10 === 0)
-    .map((prediction) => scalePrediction(prediction))
-    .filter(
-      (prediction) => prediction.score > (options.confidenceThreshold || 70),
-    );
+    .map((prediction) => scalePrediction(prediction));
 
   return {
     ...result,

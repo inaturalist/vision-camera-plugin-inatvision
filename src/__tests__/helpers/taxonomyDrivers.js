@@ -6,7 +6,7 @@ import path from 'path';
 // drivers in src/__tests__/native.
 //
 // A cases file has four lines per case:
-//   case <id> <best|ancestor|nearby> <taxonomyRollupCutoff or -> <filter or ->
+//   case <id> <best|ancestor|nearby> <filter or ->
 //   <combined scores, one per leaf, or ->
 //   <vision scores or ->
 //   <geo scores or ->
@@ -125,7 +125,7 @@ export function writeTaxonomy(file, rows) {
 
 export function writeCases(file, cases) {
   const lines = cases.flatMap((testCase, index) => [
-    `case ${index} ${testCase.mode} ${testCase.cutoff ?? '-'} ${testCase.filter ?? '-'}`,
+    `case ${index} ${testCase.mode} ${testCase.filter ?? '-'}`,
     formatScores(testCase.combined),
     formatScores(testCase.vision),
     formatScores(testCase.geo),

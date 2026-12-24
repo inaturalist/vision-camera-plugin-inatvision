@@ -59,9 +59,6 @@ function versionIsValid(version: ModelVersion): boolean {
 
 function optionsAreValid(options: Options | OptionsForImage): boolean {
   'worklet';
-  if (!isUnsetOrWithin(options.confidenceThreshold, 0, 100)) {
-    throw new Error('confidenceThreshold must be a number between 0 and 100.');
-  }
   // A crop to 0 leaves nothing to predict on
   if (!isUnsetOrWithin(options.cropRatio, 0, 1) || options.cropRatio === 0) {
     throw new Error('cropRatio must be a number greater than 0 and at most 1.');
@@ -96,9 +93,6 @@ export function optionsAreValidForFrame(options: Options): boolean {
     ) {
       throw new Error('numStoredResults must be a non-negative integer.');
     }
-  }
-  if (!isUnsetOrWithin(options.taxonomyRollupCutoff, 0, 1)) {
-    throw new Error('taxonomyRollupCutoff must be a number between 0 and 1.');
   }
   if (
     options.filterByTaxonId !== undefined &&

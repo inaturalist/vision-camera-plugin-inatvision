@@ -16,7 +16,8 @@ import {
 } from '../src/modelFiles';
 import { EXPECTED_TAXON_ID, stageFixture } from './fixture';
 
-const confidenceThreshold = 70;
+// Set on the native side
+const CONFIDENCE_THRESHOLD = 70;
 
 // Every combination of result mode and geomodel. Mallards are common at
 // testLocationEurope, so the geomodel must not change the expected taxon.
@@ -67,14 +68,13 @@ describe('predictImage', () => {
         const result = await model.predictImage({
           uri: fixtureUri,
           mode,
-          confidenceThreshold,
           ...geomodelOptions,
         });
 
         expect(result.predictions.length).toBeGreaterThan(0);
         for (const prediction of result.predictions) {
           expect(prediction.rank_level % 10).toBe(0);
-          expect(prediction.score).toBeGreaterThan(confidenceThreshold);
+          expect(prediction.score).toBeGreaterThan(CONFIDENCE_THRESHOLD);
         }
       });
 
@@ -82,7 +82,6 @@ describe('predictImage', () => {
         const result = await model.predictImage({
           uri: fixtureUri,
           mode,
-          confidenceThreshold,
           ...geomodelOptions,
         });
         const finest = [...result.predictions].sort(
@@ -162,7 +161,6 @@ describe('predictImage', () => {
     const result = await model.predictImage({
       uri: fixtureUri,
       mode: InatVision.MODE.BEST_BRANCH,
-      confidenceThreshold: 0,
     });
 
     const species = result.predictions.find(

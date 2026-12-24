@@ -38,8 +38,7 @@ final class HybridNativeModel: HybridNativeModelSpec {
       pixelBuffer,
       latitude: location.map { NSNumber(value: $0.latitude) },
       longitude: location.map { NSNumber(value: $0.longitude) },
-      elevation: location.map { NSNumber(value: $0.elevation) },
-      taxonomyRollupCutoff: options.taxonomyRollupCutoff.map { NSNumber(value: $0) }
+      elevation: location.map { NSNumber(value: $0.elevation) }
     )
     return NativeResult(dictionary: response)
   }

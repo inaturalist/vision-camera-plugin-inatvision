@@ -26,9 +26,6 @@ data class NativeFrameOptions(
   val cropRatio: Double?,
   @DoNotStrip
   @Keep
-  val taxonomyRollupCutoff: Double?,
-  @DoNotStrip
-  @Keep
   val filterByTaxonId: Double?,
   @DoNotStrip
   @Keep
@@ -41,7 +38,6 @@ data class NativeFrameOptions(
     if (other !is NativeFrameOptions) return false
     return Objects.deepEquals(this.location, other.location)
       && Objects.deepEquals(this.cropRatio, other.cropRatio)
-      && Objects.deepEquals(this.taxonomyRollupCutoff, other.taxonomyRollupCutoff)
       && Objects.deepEquals(this.filterByTaxonId, other.filterByTaxonId)
       && Objects.deepEquals(this.negativeFilter, other.negativeFilter)
   }
@@ -50,7 +46,6 @@ data class NativeFrameOptions(
     return arrayOf<Any?>(
       location,
       cropRatio,
-      taxonomyRollupCutoff,
       filterByTaxonId,
       negativeFilter
     ).contentDeepHashCode()
@@ -64,8 +59,8 @@ data class NativeFrameOptions(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(location: NativeLocation?, cropRatio: Double?, taxonomyRollupCutoff: Double?, filterByTaxonId: Double?, negativeFilter: Boolean?): NativeFrameOptions {
-      return NativeFrameOptions(location, cropRatio, taxonomyRollupCutoff, filterByTaxonId, negativeFilter)
+    private fun fromCpp(location: NativeLocation?, cropRatio: Double?, filterByTaxonId: Double?, negativeFilter: Boolean?): NativeFrameOptions {
+      return NativeFrameOptions(location, cropRatio, filterByTaxonId, negativeFilter)
     }
   }
 }

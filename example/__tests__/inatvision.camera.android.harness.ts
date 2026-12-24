@@ -104,7 +104,6 @@ describe('inatVision frame processor', () => {
         if (processedFrames.getBlocking() >= RESULTS_TO_COLLECT) return;
         processedFrames.setBlocking((count) => count + 1);
         const result = model.predict(frame, {
-          confidenceThreshold: 0,
           numStoredResults: 1,
           cropRatio: 0.9,
         });
@@ -129,6 +128,8 @@ describe('inatVision frame processor', () => {
       expect(predictions.length).toBeGreaterThan(0);
       for (const prediction of predictions) {
         expect(prediction.rank_level % 10).toBe(0);
+        // The threshold is set on the native side
+        expect(prediction.score).toBeGreaterThan(70);
       }
       // Scaled like prediction scores
       expect(topLeafCombinedScore).toBeGreaterThan(0);
@@ -197,7 +198,6 @@ describe('inatVision frame processor', () => {
         if (processedFrames.getBlocking() >= RESULTS_TO_COLLECT) return;
         processedFrames.setBlocking((count) => count + 1);
         const result = model.predict(frame, {
-          confidenceThreshold: 0,
           numStoredResults: 1,
           cropRatio: 0.9,
         });
@@ -261,7 +261,7 @@ describe('inatVision frame processor', () => {
         if (isProcessed.getBlocking()) return;
         isProcessed.setBlocking(true);
         // All on the same frame, so only the options make a difference
-        const options = { confidenceThreshold: 0, numStoredResults: 1 };
+        const options = { numStoredResults: 1 };
         const filterByTaxonId = '3'; // Aves, which the fixture taxon is in
         const results = [
           model.predict(frame, { ...options, cropRatio: 1 }),
@@ -273,10 +273,9 @@ describe('inatVision frame processor', () => {
             negativeFilter: true,
           }),
           model.predict(frame, { ...options, filterByTaxonId }),
-          // These leave no taxon. With the default numStoredResults, so the
-          // results before them could be returned instead.
+          // This leaves no taxon. With the default numStoredResults, so the
+          // results before it could be returned instead.
           model.predict(frame, { filterByTaxonId: '999999999' }),
-          model.predict(frame, { taxonomyRollupCutoff: 1 }),
         ];
         scheduleOnRN(onResults, results);
       } catch (e) {
@@ -314,10 +313,9 @@ describe('inatVision frame processor', () => {
     );
     expect(hasBirds.slice(3, 5)).toEqual([false, true]);
 
-    for (const { predictions, topLeafCombinedScore } of results.slice(5)) {
-      expect(predictions).toEqual([]);
-      expect(topLeafCombinedScore).toBeGreaterThan(0);
-    }
+    const withoutTaxa = results[5]!;
+    expect(withoutTaxa.predictions).toEqual([]);
+    expect(withoutTaxa.topLeafCombinedScore).toBeGreaterThan(0);
   });
 
   it('throws on a frame when the geomodel fails, and predicts without it', async () => {

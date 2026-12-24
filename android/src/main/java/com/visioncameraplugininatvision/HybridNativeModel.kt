@@ -108,9 +108,9 @@ class HybridNativeModel(
       BitmapUtils.getBitmap(frame.toImage())
         ?: throw RuntimeException("Could not read the image of the frame")
     val input = BitmapUtils.cropCenterAndScale(original, options.cropRatio ?: 1.0, ImageClassifier.DIM_IMG_SIZE_X)
-    val predictions =
+    val bestBranch =
       try {
-        classifier.classifyBitmap(input, options.taxonomyRollupCutoff, false)
+        classifier.classifyBitmap(input, false)
       } finally {
         if (input !== original) {
           input.recycle()
@@ -120,8 +120,13 @@ class HybridNativeModel(
     val topLeafCombinedScore = classifier.topLeafCombinedScore
 
     return NativeResult(
-      predictions = predictions.mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
+      predictions =
+        bestBranch
+          .filter { it.score > CONFIDENCE_THRESHOLD }
+          .mapNotNull { it.toNativeTaxonPrediction() }
+          .toTypedArray(),
       topLeafCombinedScore = topLeafCombinedScore?.toDouble(),
+      bestBranchLeafScore = bestBranch.lastOrNull()?.score,
       // Time elapsed on the native side; in seconds
       timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
     )
@@ -153,10 +158,9 @@ class HybridNativeModel(
           BitmapUtils.decodeFile(options.uri)
             ?: throw RuntimeException("Could not read the image at ${options.uri}")
         val input = BitmapUtils.cropCenterAndScale(original, options.cropRatio ?: 1.0, ImageClassifier.DIM_IMG_SIZE_X)
-        // No taxonomyRollupCutoff, so the default is used: top score * 0.001
-        val predictions =
+        val taxa =
           try {
-            classifier.classifyBitmap(input, null, options.commonAncestor)
+            classifier.classifyBitmap(input, options.commonAncestor)
           } finally {
             if (input !== original) {
               input.recycle()
@@ -164,10 +168,14 @@ class HybridNativeModel(
             original.recycle()
           } ?: throw RuntimeException("Could not read the image at ${options.uri}")
         val topLeafCombinedScore = classifier.topLeafCombinedScore
+        // The common ancestor is found among all taxa
+        val predictions =
+          if (options.commonAncestor) taxa else taxa.filter { it.score > CONFIDENCE_THRESHOLD }
 
         NativeResult(
           predictions = predictions.mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
           topLeafCombinedScore = topLeafCombinedScore?.toDouble(),
+          bestBranchLeafScore = null,
           // Time elapsed on the native side; in seconds
           timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
         )
@@ -188,6 +196,7 @@ class HybridNativeModel(
         NativeResult(
           predictions = predictions.mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
           topLeafCombinedScore = null,
+          bestBranchLeafScore = null,
           // Time elapsed on the native side; in seconds
           timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
         )
@@ -205,5 +214,8 @@ class HybridNativeModel(
 
   companion object {
     private const val TAG = "HybridNativeModel"
+
+    /** Taxa of the best branch need a higher score to be predicted. The same as on iOS. */
+    private const val CONFIDENCE_THRESHOLD = 0.7
   }
 }

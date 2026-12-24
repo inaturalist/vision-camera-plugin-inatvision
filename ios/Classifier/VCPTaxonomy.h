@@ -13,8 +13,6 @@
 
 @interface VCPTaxonomy : NSObject
 
-@property float taxonomyRollupCutoff;
-
 /// The number of leaf taxa: a model for this taxonomy has one score for each.
 @property(readonly) NSUInteger leafCount;
 

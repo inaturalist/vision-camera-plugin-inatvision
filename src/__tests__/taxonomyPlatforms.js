@@ -131,10 +131,8 @@ const scoresArbitrary = (leafThresholds) => {
       ),
       sharpness: fc.integer({ min: 1, max: 12 }),
       hasGeo: fc.boolean(),
-      // A custom cutoff as a fraction of the top score. No leaf is left above 1.
-      cutoff: fc.option(uniform(0, 1.2), { nil: undefined, freq: 4 }),
     })
-    .map(({ mode, vision, geo, sharpness, hasGeo, cutoff }) => {
+    .map(({ mode, vision, geo, sharpness, hasGeo }) => {
       const visionScores = normalized(
         vision.map((value) => value ** sharpness),
       ).map(Math.fround);
@@ -150,26 +148,14 @@ const scoresArbitrary = (leafThresholds) => {
         return { mode, geo: geoScores };
       }
       if (!hasGeo) {
-        return withCutoff(
-          { mode, combined: visionScores, vision: visionScores },
-          cutoff,
-        );
+        return { mode, combined: visionScores, vision: visionScores };
       }
       const combined = normalized(
         visionScores.map((value, index) => value * geoScores[index]),
       ).map(Math.fround);
-      return withCutoff(
-        { mode, combined, vision: visionScores, geo: geoScores },
-        cutoff,
-      );
+      return { mode, combined, vision: visionScores, geo: geoScores };
     });
 };
-
-function withCutoff(testCase, fraction) {
-  return fraction === undefined
-    ? testCase
-    : { ...testCase, cutoff: Math.max(...testCase.combined) * fraction };
-}
 
 // ---------------------------------------------------------------------------
 // Comparison

@@ -17,7 +17,8 @@ export interface NativeImageOptions {
    */
   cropRatio?: number;
   /**
-   * Whether to return every taxon above the cutoff instead of the best branch.
+   * Whether to return every taxon above the cutoff instead of the taxa of the
+   * best branch with a score above 0.7.
    */
   commonAncestor: boolean;
 }

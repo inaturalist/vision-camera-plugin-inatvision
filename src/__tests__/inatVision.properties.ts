@@ -27,11 +27,13 @@ beforeAll(async () => {
 interface NativeFrame {
   predictions: NativePrediction[];
   topLeafCombinedScore?: number;
+  bestBranchLeafScore?: number;
   // Holds the index of the frame, to tell which frame a result came from
   timeElapsed: number;
 }
 
-// Frames as native returns them
+// Frames as native returns them. The score of the leaf is independent of the
+// predictions: the leaf is left out of them when its score is too low.
 const nativeFrames = () =>
   fc
     .array(
@@ -39,6 +41,7 @@ const nativeFrames = () =>
         {
           predictions: fc.array(nativePrediction(), { maxLength: 6 }),
           topLeafCombinedScore: score(),
+          bestBranchLeafScore: score(),
         },
         { requiredKeys: ['predictions'] },
       ),
@@ -53,10 +56,7 @@ const nativeFrames = () =>
 
 const frameOptions = () =>
   fc.record(
-    {
-      numStoredResults: fc.integer({ min: 0, max: 6 }),
-      confidenceThreshold: fc.integer({ min: 0, max: 100 }),
-    },
+    { numStoredResults: fc.integer({ min: 0, max: 6 }) },
     { requiredKeys: [] },
   );
 
@@ -70,11 +70,10 @@ function runFrames(frames: NativeFrame[], options: Options): Result[] {
 
 const structuredCopy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
-const lastScore = (frame: NativeFrame) =>
-  frame.predictions[frame.predictions.length - 1]?.score || 0;
+const leafScore = (frame: NativeFrame) => frame.bestBranchLeafScore ?? 0;
 
 // What the frame processor returns for a frame when that frame is chosen
-function expectedPredictions(frame: NativeFrame, options: Options) {
+function expectedPredictions(frame: NativeFrame) {
   return frame.predictions
     .map((prediction) => ({
       ...prediction,
@@ -82,10 +81,7 @@ function expectedPredictions(frame: NativeFrame, options: Options) {
       rank: mapLevelToRank[prediction.rank_level],
     }))
     .filter((prediction) => prediction.rank_level % 10 === 0)
-    .map((prediction) => scalePrediction(prediction))
-    .filter(
-      (prediction) => prediction.score > (options.confidenceThreshold || 0),
-    );
+    .map((prediction) => scalePrediction(prediction));
 }
 
 describe('inatVision over a sequence of frames', () => {
@@ -104,7 +100,7 @@ describe('inatVision over a sequence of frames', () => {
       }),
     ));
 
-  it('returns a frame whose last prediction scores at least as high as the current one', () =>
+  it('returns a frame whose leaf scores at least as high as the current one', () =>
     fc.assert(
       fc.property(nativeFrames(), frameOptions(), (frames, extra) => {
         const options = { ...baseOptions, ...extra };
@@ -113,8 +109,8 @@ describe('inatVision over a sequence of frames', () => {
           const chosen = frames[result.timeElapsed ?? -1];
           const current = frames[index];
           expect(chosen).toBeDefined();
-          expect(lastScore(chosen!)).toBeGreaterThanOrEqual(
-            lastScore(current!),
+          expect(leafScore(chosen!)).toBeGreaterThanOrEqual(
+            leafScore(current!),
           );
         });
       }),
@@ -131,8 +127,8 @@ describe('inatVision over a sequence of frames', () => {
           if (age > 0) {
             // An older frame loses half of its score over the stored window
             const penalty = 1 - (0.5 / (numStoredResults - 1)) * age;
-            expect(lastScore(frames[index - age]!) * penalty).toBeGreaterThan(
-              lastScore(frames[index]!),
+            expect(leafScore(frames[index - age]!) * penalty).toBeGreaterThan(
+              leafScore(frames[index]!),
             );
           }
         });
@@ -142,16 +138,20 @@ describe('inatVision over a sequence of frames', () => {
   it('returns the previous frame exactly when it beats the current one after its penalty', () =>
     fc.assert(
       fc.property(
-        nativePrediction({
-          score: uniform(0.01, 1),
-        }),
+        nativePrediction(),
+        uniform(0.01, 1),
         // The current score as a factor of the previous one
         uniform(0, 1.5),
         fc.integer({ min: 2, max: 6 }),
-        (prediction, factor, numStoredResults) => {
-          const previous = { predictions: [prediction], timeElapsed: 0 };
+        (prediction, previousScore, factor, numStoredResults) => {
+          const previous = {
+            predictions: [prediction],
+            bestBranchLeafScore: previousScore,
+            timeElapsed: 0,
+          };
           const current = {
-            predictions: [{ ...prediction, score: prediction.score * factor }],
+            predictions: [prediction],
+            bestBranchLeafScore: previousScore * factor,
             timeElapsed: 1,
           };
           const penalty = 1 - 0.5 / (numStoredResults - 1);
@@ -162,7 +162,7 @@ describe('inatVision over a sequence of frames', () => {
           });
 
           expect(result?.timeElapsed).toBe(
-            lastScore(previous) * penalty > lastScore(current) ? 0 : 1,
+            leafScore(previous) * penalty > leafScore(current) ? 0 : 1,
           );
         },
       ),
@@ -171,11 +171,10 @@ describe('inatVision over a sequence of frames', () => {
   it('stores five frames by default', () =>
     fc.assert(
       fc.property(
-        nativePrediction({
-          score: uniform(0.01, 1),
-        }),
-        (prediction) => {
-          const strong = { predictions: [prediction] };
+        nativePrediction(),
+        uniform(0.01, 1),
+        (prediction, bestBranchLeafScore) => {
+          const strong = { predictions: [prediction], bestBranchLeafScore };
           const empty = { predictions: [] };
           const frames = [strong, empty, empty, empty, empty, empty].map(
             (frame, index) => ({ ...frame, timeElapsed: index }),
@@ -191,16 +190,14 @@ describe('inatVision over a sequence of frames', () => {
       ),
     ));
 
-  it('returns the major ranks of the chosen frame above the confidence threshold, scaled once', () =>
+  it('returns the major ranks of the chosen frame, scaled once', () =>
     fc.assert(
       fc.property(nativeFrames(), frameOptions(), (frames, extra) => {
         const options = { ...baseOptions, ...extra };
 
         runFrames(frames, options).forEach((result) => {
           const chosen = frames[result.timeElapsed ?? -1]!;
-          expect(result.predictions).toEqual(
-            expectedPredictions(chosen, options),
-          );
+          expect(result.predictions).toEqual(expectedPredictions(chosen));
           expect(result.topLeafCombinedScore).toBe(
             chosen.topLeafCombinedScore === undefined
               ? undefined
@@ -237,9 +234,7 @@ describe('inatVision over a sequence of frames', () => {
           const [first] = runFrames(after, options);
 
           expect(first?.timeElapsed).toBe(0);
-          expect(first?.predictions).toEqual(
-            expectedPredictions(after[0]!, options),
-          );
+          expect(first?.predictions).toEqual(expectedPredictions(after[0]!));
         },
       ),
     ));

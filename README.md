@@ -55,7 +55,7 @@ function Camera() {
       'worklet';
       try {
         if (!model) return;
-        const result = model.predict(frame, { confidenceThreshold: 70 });
+        const result = model.predict(frame);
         console.log(result.predictions);
       } finally {
         // Also while the model is loading and when predict throws
@@ -99,6 +99,8 @@ const result = model.predict(frame, { useGeomodel: true, location });
 ```
 
 `predictImage` and `predictLocation` look up the cell and its elevation themselves.
+
+Frames and images are answered with the taxa of the best branch that score above 70. With `mode: MODE.COMMON_ANCESTOR` the leaf taxa of an image are returned whatever their score.
 
 Scores of frame and image predictions are scaled to 0 to 100. Those of `predictLocation` are fractions of 1. `geo_score` is `null` only when no geomodel was used.
 

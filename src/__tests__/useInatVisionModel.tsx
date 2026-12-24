@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ReactTestRenderer } from 'react-test-renderer';
 
@@ -34,10 +35,14 @@ function mockNextLoad() {
 }
 
 let onState: jest.Mock<void, [InatVisionModelState]>;
+// What every render returned, with the options it was rendered with
+let renders: { options: ModelOptions; result: InatVisionModelState }[];
 let renderer: ReactTestRenderer | undefined;
 
 function TestComponent({ options }: { options: ModelOptions }) {
-  onState(useInatVisionModel(options));
+  const result = useInatVisionModel(options);
+  onState(result);
+  renders.push({ options, result });
   return null;
 }
 
@@ -63,9 +68,18 @@ const loading = { state: 'loading', model: undefined, error: undefined };
 beforeEach(() => {
   jest.mocked(factory.createModel).mockReset();
   onState = jest.fn();
+  renders = [];
 });
 
-afterEach(unmount);
+afterEach(async () => {
+  await unmount();
+  // Not only the last render: a component can use a model of any of them
+  for (const { options, result } of renders) {
+    if (result.model) {
+      expect(result.model.options).toEqual(options);
+    }
+  }
+});
 
 describe('useInatVisionModel', () => {
   it('is loading until the model is ready', async () => {
@@ -168,6 +182,73 @@ describe('useInatVisionModel', () => {
     expect(currentState()?.state).toBe('ready');
   });
 
+  it('is loading from the first render with another option', async () => {
+    const first = mockNextLoad();
+    await render(modelOptions);
+    await first.resolve();
+    renders = [];
+
+    const second = mockNextLoad();
+    await render({ ...modelOptions, modelPath: '/other' });
+    expect(renders.length).toBeGreaterThan(0);
+    expect(renders.map(({ result }) => result)).toEqual(
+      renders.map(() => loading),
+    );
+
+    await second.resolve();
+    expect(currentState()?.state).toBe('ready');
+  });
+
+  it('does not return the error of the previous options', async () => {
+    const first = mockNextLoad();
+    await render(modelOptions);
+    await first.reject(new Error('Failed'));
+    renders = [];
+
+    mockNextLoad();
+    await render({ ...modelOptions, modelPath: '/other' });
+
+    expect(renders.map(({ result }) => result.state)).not.toContain('error');
+  });
+
+  it('loads again when the options change back', async () => {
+    const first = mockNextLoad();
+    await render(modelOptions);
+    await first.resolve();
+    const disposed = currentState()?.model;
+    mockNextLoad();
+    await render({ ...modelOptions, modelPath: '/other' });
+    renders = [];
+
+    const third = mockNextLoad();
+    await render(modelOptions);
+    await third.resolve();
+
+    expect(renders.map(({ result }) => result.model)).not.toContain(disposed);
+    expect(currentState()?.state).toBe('ready');
+    expect(third.dispose).not.toHaveBeenCalled();
+  });
+
+  it('does not return a disposed model in strict mode', async () => {
+    const first = mockNextLoad();
+    const second = mockNextLoad();
+    await act(async () => {
+      renderer = create(
+        <StrictMode>
+          <TestComponent options={modelOptions} />
+        </StrictMode>,
+      );
+    });
+
+    await first.resolve();
+    expect(currentState()).toEqual(loading);
+    expect(first.dispose).toHaveBeenCalledTimes(1);
+
+    await second.resolve();
+    expect(currentState()?.state).toBe('ready');
+    expect(second.dispose).not.toHaveBeenCalled();
+  });
+
   it('disposes the model on unmount', async () => {
     const load = mockNextLoad();
     await render(modelOptions);
@@ -197,14 +278,14 @@ describe('useInatVisionModel', () => {
       const load = mockNextLoad();
       await render(modelOptions);
       await unmount();
-      const renders = onState.mock.calls.length;
+      const renderCount = onState.mock.calls.length;
 
       await load.reject(new Error('Failed'));
       // Node reports unhandled rejections after the pending promise callbacks
       await new Promise<void>((resolve) => setImmediate(() => resolve()));
 
       expect(onUnhandledRejection).not.toHaveBeenCalled();
-      expect(onState).toHaveBeenCalledTimes(renders);
+      expect(onState).toHaveBeenCalledTimes(renderCount);
       expect(currentState()).toEqual(loading);
     } finally {
       process.off('unhandledRejection', onUnhandledRejection);

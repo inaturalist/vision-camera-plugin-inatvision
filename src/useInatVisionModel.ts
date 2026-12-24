@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { createInatVisionModel } from './createInatVisionModel';
 import type { InatVisionModelState } from './specs/InatVisionModelState';
@@ -20,38 +20,50 @@ export function useInatVisionModel({
   taxonomyPath,
   geomodelPath,
 }: ModelOptions): InatVisionModelState {
-  const [state, setState] = useState<InatVisionModelState>(loading);
+  const options = useMemo<ModelOptions>(
+    () => ({ version, modelPath, taxonomyPath, geomodelPath }),
+    [version, modelPath, taxonomyPath, geomodelPath],
+  );
+  // With the options it was loaded with: the first render after a change of an
+  // option still has the state of the previous model, which is about to be
+  // disposed.
+  const [loaded, setLoaded] = useState<{
+    options: ModelOptions;
+    state: InatVisionModelState;
+  }>();
 
   useEffect(() => {
     let isCanceled = false;
-    setState(loading);
-    const created = createInatVisionModel({
-      version,
-      modelPath,
-      taxonomyPath,
-      geomodelPath,
-    });
+    const created = createInatVisionModel(options);
     created.then(
       (model) => {
         if (!isCanceled) {
-          setState({ state: 'ready', model, error: undefined });
+          setLoaded({
+            options,
+            state: { state: 'ready', model, error: undefined },
+          });
         }
       },
       (error) => {
         if (!isCanceled) {
-          setState({ state: 'error', model: undefined, error: error as Error });
+          setLoaded({
+            options,
+            state: { state: 'error', model: undefined, error: error as Error },
+          });
         }
       },
     );
     return () => {
       isCanceled = true;
+      // React can run the effect again with the same options
+      setLoaded(undefined);
       // Also when it finishes loading after this
       created.then(
         (model) => model.dispose(),
         () => undefined,
       );
     };
-  }, [version, modelPath, taxonomyPath, geomodelPath]);
+  }, [options]);
 
-  return state;
+  return loaded?.options === options ? loaded.state : loading;
 }

@@ -118,7 +118,9 @@ public class Taxonomy {
                 throw new IllegalArgumentException("More than one taxon " + node.key);
             }
         }
-        mNodeByKey.put(mLifeNode.key, mLifeNode);
+        if (mNodeByKey.put(mLifeNode.key, mLifeNode) != null) {
+            throw new IllegalArgumentException("Taxon " + mLifeNode.key + " is Life, which the file must not have");
+        }
 
         List<Node> lifeList = new ArrayList<Node>();
         lifeList.add(mLifeNode);

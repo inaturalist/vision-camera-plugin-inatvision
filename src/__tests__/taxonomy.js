@@ -204,6 +204,9 @@ const malformed = {
   'a taxon id that is not a number': withRow(12, { id: 'x' }),
   'a taxon id that is too large': withRow(12, { id: '9999999999' }),
   'a taxon id that is there twice': withRow(12, { id: 11 }),
+  // Every taxon hangs below the Life the native side adds
+  'a leaf with the id of Life': withRow(12, { id: LIFE }),
+  'a genus with the id of Life': withRow(3, { id: LIFE }),
   'no rank level': withRow(1, { rankLevel: '' }),
   'a rank level that is not a number': withRow(1, { rankLevel: 'kingdom' }),
   'a geo threshold that is not a number': withRow(10, { geoThreshold: 'x' }),

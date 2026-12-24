@@ -101,6 +101,10 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
       NSLog(@"more than one taxon with the same id in %@", taxaFile);
       return nil;
     }
+    if (allNodesByTaxonId[self.life.taxonId] != nil) {
+      NSLog(@"taxon %@ in %@ is Life, which the file must not have", self.life.taxonId, taxaFile);
+      return nil;
+    }
     // Life gets scores too, so it has to be found by its id, as on Android
     allNodesByTaxonId[self.life.taxonId] = self.life;
     self.nodesByTaxonId = [NSDictionary dictionaryWithDictionary:allNodesByTaxonId];

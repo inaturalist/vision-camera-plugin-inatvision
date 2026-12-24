@@ -115,9 +115,6 @@ const scored = (node, score, vision_score, geo_score, geo_threshold) => ({
   ...(geo_threshold === undefined ? {} : { geo_threshold }),
 });
 
-// 0.5 without the two scores of 2 ** -12, as a 32 bit float
-const aboveCutoff = Math.fround(0.5 / (1 - 2 ** -11));
-
 // An ancestor has the sum of the combined and vision scores of its leaves, the
 // highest of their geo scores and the lowest of their geo thresholds
 const expected = [
@@ -152,22 +149,23 @@ const expected = [
     ],
   },
   {
-    // The scores of the leaves below the cutoff are taken out of the total
+    // Species a is the only leaf above the cutoff, so it has the whole score,
+    // although the combined scores do not add up to 1
     top: 0.5,
     predictions: [
-      scored(life, aboveCutoff, 1, 0.5, 0.25),
-      scored(animalia, aboveCutoff, 1, 0.5, 0.25),
-      scored(genusOne, aboveCutoff, 1, 0.5, 0.25),
-      scored(speciesA, aboveCutoff, 1, 0.5, 0.25),
+      scored(life, 1, 1, 0.5, 0.25),
+      scored(animalia, 1, 1, 0.5, 0.25),
+      scored(genusOne, 1, 1, 0.5, 0.25),
+      scored(speciesA, 1, 1, 0.5, 0.25),
     ],
   },
   {
     top: 0.5,
     predictions: [
-      scored(life, aboveCutoff, 1, 0.5, 0.25),
-      scored(animalia, aboveCutoff, 1, 0.5, 0.25),
-      scored(genusOne, aboveCutoff, 1, 0.5, 0.25),
-      scored(speciesA, aboveCutoff, 1, 0.5, 0.25),
+      scored(life, 1, 1, 0.5, 0.25),
+      scored(animalia, 1, 1, 0.5, 0.25),
+      scored(genusOne, 1, 1, 0.5, 0.25),
+      scored(speciesA, 1, 1, 0.5, 0.25),
     ],
   },
   {
@@ -202,6 +200,35 @@ const expectedFiltered = [
     ],
   },
 ];
+
+// Two weak species in a genus of their own, next to many others that hold
+// almost the whole score
+const manyLeaves = () => {
+  const numOthers = 60000;
+  const rows = [
+    { id: 1, rankLevel: 20, name: 'Weak genus' },
+    { parent: 1, id: 2, rankLevel: 10, leafId: 0, name: 'Weak species a' },
+    { parent: 1, id: 3, rankLevel: 10, leafId: 1, name: 'Weak species b' },
+    { id: 4, rankLevel: 20, name: 'Other genus' },
+  ];
+  // Above the cutoff, the top score * 0.001
+  const raw = [3 * 2 ** -20, 2 ** -20];
+  for (let index = 0; index < numOthers; index++) {
+    const leafId = index + 2;
+    rows.push({
+      parent: 4,
+      id: 100000 + index,
+      rankLevel: 10,
+      leafId,
+      name: `Other species ${index}`,
+    });
+    raw.push(index === 0 ? 2 ** -11 : (index % 7) / 7 / numOthers);
+  }
+  // Normalized with a sum in 32 bit floats, as the app combines the vision and
+  // geomodel scores. They add up to 1 only roughly.
+  const sum = raw.reduce((total, score) => Math.fround(total + score), 0);
+  return { rows, scores: raw.map((score) => Math.fround(score / sum)) };
+};
 
 const withRow = (id, change) =>
   taxonomy.map((row) => (row.id === id ? { ...row, ...change } : row));
@@ -297,6 +324,33 @@ describe.each(platforms)('native taxonomy on $name', (platform) => {
       writeCases(file, filterCases);
 
       expect(run([[taxonomyPath, file]])[0]).toEqual(expectedFiltered);
+    });
+
+    it('gives the whole score to the taxa the filter leaves, however low they score', () => {
+      const { rows, scores: leafScores } = manyLeaves();
+      const manyLeavesPath = path.join(dir, 'many-leaves.csv');
+      const file = path.join(dir, 'many-leaves-cases.txt');
+      writeTaxonomy(manyLeavesPath, rows);
+      writeCases(file, [
+        {
+          mode: 'best',
+          combined: leafScores,
+          vision: leafScores,
+          filter: '1',
+        },
+      ]);
+
+      const [{ predictions }] = run([[manyLeavesPath, file]])[0];
+
+      expect(predictions.map(({ name }) => name)).toEqual([
+        'Life',
+        'Weak genus',
+        'Weak species a',
+      ]);
+      [1, 1, 0.75].forEach((share, index) => {
+        expect(predictions[index].score).toBeCloseTo(share, 6);
+        expect(predictions[index].vision_score).toBeCloseTo(share, 6);
+      });
     });
   }
 });

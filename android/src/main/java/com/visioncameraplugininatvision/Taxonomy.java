@@ -30,8 +30,6 @@ public class Taxonomy {
     private boolean mNegativeFilter = false;
 
     private float mTaxonomyRollupCutoff = 0.0f;
-    private float mExcludedLeafCombinedScoresSum = 0.0f;
-    private float mExcludedLeafVisionScoresSum = 0.0f;
     private float mTopCombinedScore = 0.0f;
 
     /** The highest combined score of any leaf in the last call to {@link #predict}. */
@@ -259,19 +257,18 @@ public class Taxonomy {
 
     /** Aggregates scores for nodes, including non-leaf nodes (so each non-leaf node has a score of the sum of all its dependents) */
     private Map<String, Map> aggregateAndNormalizeScores(float[] combinedScores, float[] visionScores, float[] geoScores) {
-        // Reset the sum of removed leaf scores
-        mExcludedLeafCombinedScoresSum = 0.0f;
-        mExcludedLeafVisionScoresSum = 0.0f;
         Map<String, Map> aggregatedScores = aggregateScores(combinedScores, visionScores, geoScores, mLifeNode);
         Map<String, Float> aggregatedCombinedScores = aggregatedScores.get("aggregatedCombinedScores");
         Map<String, Float> aggregatedVisionScores = aggregatedScores.get("aggregatedVisionScores");
-        // Re-normalize combined scores with the sum of all remaining leaf scores
-        for (String key : aggregatedCombinedScores.keySet()) {
-          aggregatedCombinedScores.put(key, aggregatedCombinedScores.get(key) / (1.0f - mExcludedLeafCombinedScoresSum));
-        }
-        // Re-normalize vision scores with the sum of all remaining leaf scores
-        for (String key : aggregatedVisionScores.keySet()) {
-          aggregatedVisionScores.put(key, aggregatedVisionScores.get(key) / (1.0f - mExcludedLeafVisionScoresSum));
+        // Re-normalize with the sum of all remaining leaf scores, which is the score of Life.
+        // Not with 1 - the sum of the excluded ones: the scores add up to 1 only roughly, and
+        // when little is left the rounding error is as large as the result.
+        // Without Life, all remaining scores are 0.
+        if (aggregatedCombinedScores.containsKey(mLifeNode.key)) {
+          float remainingCombinedScore = aggregatedCombinedScores.get(mLifeNode.key);
+          float remainingVisionScore = aggregatedVisionScores.get(mLifeNode.key);
+          aggregatedCombinedScores.replaceAll((key, score) -> score / remainingCombinedScore);
+          aggregatedVisionScores.replaceAll((key, score) -> score / remainingVisionScore);
         }
         Map<String, Map> scores = new HashMap<>();
         scores.put("aggregatedCombinedScores", aggregatedCombinedScores);
@@ -364,9 +361,6 @@ public class Taxonomy {
                 aggregatedGeoScores.put(currentNode.key, null);
               }
               aggregatedGeoThresholds.put(currentNode.key, currentNode.geoThreshold);
-            } else {
-              mExcludedLeafCombinedScoresSum += combinedScore;
-              mExcludedLeafVisionScoresSum += visionScore;
             }
         }
 

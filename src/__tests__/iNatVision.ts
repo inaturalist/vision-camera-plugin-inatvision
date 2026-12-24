@@ -2,7 +2,7 @@ import type { Frame } from 'react-native-vision-camera';
 
 import { factory } from '../factory';
 import { createInatVisionModel } from '../index';
-import type { InatVisionModel, Options } from '../index';
+import type { InatVisionModel, Location, Options } from '../index';
 import { createMockedModel, modelOptions } from './helpers/mockModel';
 
 // The mocked native model never reads the frame
@@ -178,6 +178,21 @@ describe('predict', () => {
       }),
     ).toThrow('location must have elevation set to predict on a frame.');
   });
+
+  it.each([NaN, Infinity, -Infinity, null, '3'])(
+    'throws for useGeomodel with an elevation of %p',
+    async (elevation) => {
+      const withGeomodel = await createMockedModel({
+        geomodelPath: '/geomodel',
+      });
+      const location = { latitude: 1, longitude: 2, elevation } as Location;
+
+      expect(() =>
+        withGeomodel.model.predict(mockFrame, { useGeomodel: true, location }),
+      ).toThrow('location must have elevation set to predict on a frame.');
+      expect(withGeomodel.predictFrame).not.toHaveBeenCalled();
+    },
+  );
 
   it('keeps stored results per model', async () => {
     const other = await createMockedModel();

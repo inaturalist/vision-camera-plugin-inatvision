@@ -41,18 +41,20 @@ export function toNativePrediction(
 export function nativeFrameOptions(options: Options): NativeFrameOptions {
   'worklet';
   const location = options.useGeomodel ? options.location : undefined;
-  if (location && typeof location.elevation !== 'number') {
+  const elevation = location?.elevation;
+  // Not NaN or infinite either, which are numbers too
+  if (location && !Number.isFinite(elevation)) {
     throw new Error(
       'location must have elevation set to predict on a frame. Use getCellLocation.',
     );
   }
   return {
     location:
-      location && typeof location.elevation === 'number'
+      location && elevation !== undefined
         ? {
             latitude: location.latitude,
             longitude: location.longitude,
-            elevation: location.elevation,
+            elevation,
           }
         : undefined,
     cropRatio: options.cropRatio ?? undefined,

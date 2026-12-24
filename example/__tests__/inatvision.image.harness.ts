@@ -46,6 +46,16 @@ describe('predictImage', () => {
     model.dispose();
   });
 
+  // On Android this rounds to a crop of 0 pixels
+  it('predicts with a cropRatio smaller than a pixel', async () => {
+    const result = await model.predictImage({
+      uri: fixtureUri,
+      cropRatio: 0.0001,
+    });
+
+    expect(result.predictions.length).toBeGreaterThan(0);
+  });
+
   for (const { mode, useGeomodel } of modeCases) {
     const label = `${mode} ${useGeomodel ? 'with' : 'without'} geomodel`;
     const geomodelOptions = useGeomodel

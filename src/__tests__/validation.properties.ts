@@ -54,7 +54,7 @@ describe('option validation', () => {
         fc.record(
           {
             confidenceThreshold: within(0, 100),
-            cropRatio: within(0, 1),
+            cropRatio: within(0, 1).filter((ratio) => ratio > 0),
             taxonomyRollupCutoff: within(0, 1),
             numStoredResults: fc.integer({ min: 0, max: 10 }),
           },
@@ -113,15 +113,19 @@ describe('option validation', () => {
       }),
     ));
 
-  it('rejects every cropRatio outside 0 to 1', () =>
+  it('rejects a cropRatio of 0 and every one outside 0 to 1', () =>
     fc.assert(
-      fc.property(outside(0, 1), (cropRatio) => {
-        const message = 'cropRatio must be a number between 0 and 1.';
-        expect(() => optionsAreValidForFrame({ cropRatio })).toThrow(message);
-        expect(() =>
-          optionsAreValidForImage({ ...imageOptions, cropRatio }),
-        ).toThrow(message);
-      }),
+      fc.property(
+        fc.oneof(fc.constantFrom(0, -0), outside(0, 1)),
+        (cropRatio) => {
+          const message =
+            'cropRatio must be a number greater than 0 and at most 1.';
+          expect(() => optionsAreValidForFrame({ cropRatio })).toThrow(message);
+          expect(() =>
+            optionsAreValidForImage({ ...imageOptions, cropRatio }),
+          ).toThrow(message);
+        },
+      ),
     ));
 
   it('rejects every taxonomyRollupCutoff outside 0 to 1', () =>
@@ -148,13 +152,13 @@ describe('option validation', () => {
         (key, value) => {
           expect(() =>
             optionsAreValidForFrame(asFrameOptions({ [key]: value })),
-          ).toThrow(`${key} must be a number between`);
+          ).toThrow(`${key} must be a number `);
           if (key !== 'taxonomyRollupCutoff') {
             expect(() =>
               optionsAreValidForImage(
                 asImageOptions({ ...imageOptions, [key]: value }),
               ),
-            ).toThrow(`${key} must be a number between`);
+            ).toThrow(`${key} must be a number `);
           }
         },
       ),

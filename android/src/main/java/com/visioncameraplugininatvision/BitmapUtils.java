@@ -192,7 +192,9 @@ public class BitmapUtils {
    * and scales it to {@code size} x {@code size}. Does not recycle {@code bitmap}.
    */
   public static Bitmap cropCenterAndScale(Bitmap bitmap, double cropRatio, int size) {
-    int minDim = (int) Math.round(Math.min(bitmap.getWidth(), bitmap.getHeight()) * cropRatio);
+    // At least one pixel, there are no empty bitmaps
+    int minDim =
+        Math.max(1, (int) Math.round(Math.min(bitmap.getWidth(), bitmap.getHeight()) * cropRatio));
     int cropX = (bitmap.getWidth() - minDim) / 2;
     int cropY = (bitmap.getHeight() - minDim) / 2;
     Bitmap cropped = Bitmap.createBitmap(bitmap, cropX, cropY, minDim, minDim);

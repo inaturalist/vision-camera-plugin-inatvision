@@ -91,7 +91,17 @@ describe('cropRatio', () => {
     await expect(
       // @ts-expect-error cropRatio must be a number
       model.predictImage(options),
-    ).rejects.toThrow('cropRatio must be a number between 0 and 1.');
+    ).rejects.toThrow(
+      'cropRatio must be a number greater than 0 and at most 1.',
+    );
+  });
+
+  it('rejects when cropRatio is 0', async () => {
+    await expect(
+      model.predictImage({ ...correctOptions, cropRatio: 0 }),
+    ).rejects.toThrow(
+      'cropRatio must be a number greater than 0 and at most 1.',
+    );
   });
 
   it('rejects when cropRatio is less than 0', async () => {
@@ -101,7 +111,7 @@ describe('cropRatio', () => {
     };
 
     await expect(model.predictImage(options)).rejects.toThrow(
-      'cropRatio must be a number between 0 and 1.',
+      'cropRatio must be a number greater than 0 and at most 1.',
     );
   });
 
@@ -112,7 +122,7 @@ describe('cropRatio', () => {
     };
 
     await expect(model.predictImage(options)).rejects.toThrow(
-      'cropRatio must be a number between 0 and 1.',
+      'cropRatio must be a number greater than 0 and at most 1.',
     );
   });
 });

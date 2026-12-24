@@ -42,7 +42,7 @@ export type Options = FrameGeomodelOptions & {
    *
    * Ratio to crop the center square.
    *
-   * As a fraction of 1. E.g. 0.8 will crop the center 80% of the frame before sending it to the cv model.
+   * As a fraction of 1, greater than 0. E.g. 0.8 will crop the center 80% of the frame before sending it to the cv model.
    */
   cropRatio?: number;
   /**

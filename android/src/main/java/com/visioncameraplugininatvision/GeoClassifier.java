@@ -25,7 +25,6 @@ public class GeoClassifier {
     private final Taxonomy mTaxonomy;
     private final String mModelFilename;
     private final String mTaxonomyFilename;
-    private int mModelSize;
 
     /** An instance of the driver class to run model inference with Tensorflow Lite. */
     private Interpreter mTFlite;
@@ -43,7 +42,6 @@ public class GeoClassifier {
         mTaxonomyFilename = taxonomyPath;
         // Read the taxonomy first, so a failure here leaves no interpreter to close
         mTaxonomy = Taxonomy.fromFile(mTaxonomyFilename);
-        mModelSize = mTaxonomy.getModelSize();
 
         mTFlite = new Interpreter(loadModelFile());
         Timber.tag(TAG).d("Created a Tensorflow Lite Geomodel Classifier.");
@@ -69,6 +67,11 @@ public class GeoClassifier {
         return new float[] { (float) a, (float) b, (float) c, (float) d, (float) normElev };
     }
 
+    /**
+     * The score of every taxon at the location.
+     *
+     * @throws RuntimeException if the model fails, e.g. because the file is another kind of model
+     */
     public float[][] predictionsForLocation(double latitude, double longitude, double elevation) {
         if (mCachedGeoResult == null ||
             Math.abs(latitude - mCachedLatitude) > mLocationChangeThreshold ||
@@ -76,12 +79,10 @@ public class GeoClassifier {
             Math.abs(elevation - mCachedElevation) > mLocationChangeThreshold)
         {
             float[][] results = classify(latitude, longitude, elevation);
-            if (results != null && results.length > 0) {
-                mCachedGeoResult = results;
-                mCachedLatitude = latitude;
-                mCachedLongitude = longitude;
-                mCachedElevation = elevation;
-            }
+            mCachedGeoResult = results;
+            mCachedLatitude = latitude;
+            mCachedLongitude = longitude;
+            mCachedElevation = elevation;
             return results;
         }
 
@@ -90,13 +91,16 @@ public class GeoClassifier {
 
     public List<Prediction> expectedNearby(double latitude, double longitude, double elevation) {
         float[][] scores = predictionsForLocation(latitude, longitude, elevation);
+        if (!mTaxonomy.hasScoreForEveryLeaf(scores[0])) {
+            throw new RuntimeException("The geomodel does not have a score for every taxon of the taxonomy");
+        }
         return mTaxonomy.expectedNearbyFromClassification(scores);
     }
 
-    public float[][] classify(double latitude, double longitude, double elevation) {
+    private float[][] classify(double latitude, double longitude, double elevation) {
         if (mTFlite == null) {
             Timber.tag(TAG).e("Geomodel classifier has not been initialized; Skipped.");
-            return null;
+            throw new RuntimeException("Could not predict with the geomodel");
         }
 
         // Get normalized inputs
@@ -106,19 +110,21 @@ public class GeoClassifier {
         float[][] inputArray = new float[1][5];
         inputArray[0] = normalizedInputs;
 
-        // Create output array
-        float[][] outputArray = new float[1][mModelSize];
-
         // Run inference
         try {
+            // Tensorflow Lite would resize the input of another kind of model to fit, and then
+            // crash in native code
+            int inputSize = mTFlite.getInputTensor(0).numElements();
+            if (inputSize != normalizedInputs.length) {
+                throw new IllegalArgumentException("The model takes " + inputSize + " inputs");
+            }
+            // Sized by the model, which may not belong to the taxonomy
+            float[][] outputArray = new float[1][mTFlite.getOutputTensor(0).numElements()];
             mTFlite.run(inputArray, outputArray);
             return outputArray;
-        } catch (Exception exc) {
-            exc.printStackTrace();
-            return new float[1][];
-        } catch (OutOfMemoryError exc) {
-            exc.printStackTrace();
-            return new float[1][];
+        } catch (Exception | OutOfMemoryError exc) {
+            Timber.tag(TAG).w("Geomodel failed - " + exc);
+            throw new RuntimeException("Could not predict with the geomodel");
         }
     }
 

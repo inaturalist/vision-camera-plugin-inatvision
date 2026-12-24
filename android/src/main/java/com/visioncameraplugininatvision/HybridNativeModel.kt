@@ -108,15 +108,19 @@ class HybridNativeModel(
       BitmapUtils.getBitmap(frame.toImage())
         ?: throw RuntimeException("Could not read the image of the frame")
     val input = BitmapUtils.cropCenterAndScale(original, options.cropRatio ?: 1.0, ImageClassifier.DIM_IMG_SIZE_X)
-    val predictions = classifier.classifyBitmap(input, options.taxonomyRollupCutoff, false)
+    val predictions =
+      try {
+        classifier.classifyBitmap(input, options.taxonomyRollupCutoff, false)
+      } finally {
+        if (input !== original) {
+          input.recycle()
+        }
+        original.recycle()
+      } ?: throw RuntimeException("Could not read the image of the frame")
     val topLeafCombinedScore = classifier.topLeafCombinedScore
-    if (input !== original) {
-      input.recycle()
-    }
-    original.recycle()
 
     return NativeResult(
-      predictions = predictions.orEmpty().mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
+      predictions = predictions.mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
       topLeafCombinedScore = topLeafCombinedScore?.toDouble(),
       // Time elapsed on the native side; in seconds
       timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
@@ -150,15 +154,19 @@ class HybridNativeModel(
             ?: throw RuntimeException("Could not read the image at ${options.uri}")
         val input = BitmapUtils.cropCenterAndScale(original, options.cropRatio ?: 1.0, ImageClassifier.DIM_IMG_SIZE_X)
         // No taxonomyRollupCutoff, so the default is used: top score * 0.001
-        val predictions = classifier.classifyBitmap(input, null, options.commonAncestor)
+        val predictions =
+          try {
+            classifier.classifyBitmap(input, null, options.commonAncestor)
+          } finally {
+            if (input !== original) {
+              input.recycle()
+            }
+            original.recycle()
+          } ?: throw RuntimeException("Could not read the image at ${options.uri}")
         val topLeafCombinedScore = classifier.topLeafCombinedScore
-        if (input !== original) {
-          input.recycle()
-        }
-        original.recycle()
 
         NativeResult(
-          predictions = predictions.orEmpty().mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
+          predictions = predictions.mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
           topLeafCombinedScore = topLeafCombinedScore?.toDouble(),
           // Time elapsed on the native side; in seconds
           timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
@@ -178,7 +186,7 @@ class HybridNativeModel(
             ?: throw RuntimeException("Geomodel scoring requested but the model was created without a geomodelPath")
         val predictions = geo.expectedNearby(location.latitude, location.longitude, location.elevation)
         NativeResult(
-          predictions = predictions.orEmpty().mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
+          predictions = predictions.mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
           topLeafCombinedScore = null,
           // Time elapsed on the native side; in seconds
           timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,

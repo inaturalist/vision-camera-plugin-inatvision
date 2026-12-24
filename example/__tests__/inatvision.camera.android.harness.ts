@@ -23,6 +23,7 @@ import {
   modelPath,
   modelVersion,
   taxonomyPath,
+  testLocationEurope,
 } from '../src/modelFiles';
 import { EXPECTED_TAXON_ID } from './fixture';
 import { deferred, withTimeout } from './test-utils';
@@ -308,5 +309,77 @@ describe('inatVision frame processor', () => {
       predictions.some(({ taxon_id }) => taxon_id === 3),
     );
     expect(hasBirds.slice(3)).toEqual([false, true]);
+  });
+
+  it('throws on a frame when the geomodel fails, and predicts without it', async () => {
+    const brokenModel = await InatVision.createInatVisionModel({
+      version: modelVersion,
+      modelPath,
+      taxonomyPath,
+      // Loads, but takes an image instead of a location
+      geomodelPath: modelPath,
+    });
+    const location = InatVision.getCellLocation(testLocationEurope);
+    const session = await VisionCamera.createCameraSession(false);
+    const frameOutput = VisionCamera.createFrameOutput({
+      targetResolution: CommonResolutions.HD_16_9,
+      pixelFormat: 'yuv',
+      enablePreviewSizedOutputBuffers: false,
+      enablePhysicalBufferRotation: true,
+      enableCameraMatrixDelivery: false,
+      allowDeferredStart: false,
+      dropFramesWhileBusy: true,
+    });
+    await session.configure([
+      {
+        input: backDevice,
+        outputs: [{ output: frameOutput, mirrorMode: 'auto' }],
+        constraints: [],
+      },
+    ]);
+
+    const collected = deferred<{ message: string; predictions: number }>();
+    const onResults = (message: string, predictions: number) =>
+      collected.resolve({ message, predictions });
+    const onError = (message: string) => collected.reject(new Error(message));
+    const errorSub = session.addOnErrorListener(collected.reject);
+
+    const isProcessed = createSynchronizable(false);
+    const runtime = workletsProvider.createRuntimeForThread(frameOutput.thread);
+    runtime.setOnFrameCallback(frameOutput, (frame) => {
+      'worklet';
+      try {
+        if (isProcessed.getBlocking()) return;
+        isProcessed.setBlocking(true);
+        let message = 'did not throw';
+        try {
+          brokenModel.predict(frame, { useGeomodel: true, location });
+        } catch (e) {
+          message = String(e);
+        }
+        const { predictions } = brokenModel.predict(frame);
+        scheduleOnRN(onResults, message, predictions.length);
+      } catch (e) {
+        scheduleOnRN(onError, String(e));
+      } finally {
+        frame.dispose();
+      }
+    });
+
+    await session.start();
+    try {
+      const { message, predictions } = await withTimeout(
+        collected.promise,
+        60_000,
+        'collect frame results',
+      );
+      expect(message).toContain('Could not predict with the geomodel');
+      expect(predictions).toBeGreaterThan(0);
+    } finally {
+      runtime.setOnFrameCallback(frameOutput, undefined);
+      errorSub.remove();
+      await session.stop();
+      brokenModel.dispose();
+    }
   });
 });

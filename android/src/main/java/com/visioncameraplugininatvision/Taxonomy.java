@@ -143,6 +143,16 @@ public class Taxonomy {
         return mLeaves.size();
     }
 
+    /** Whether the scores have one for every leaf taxon. Reading one that is missing throws. */
+    public boolean hasScoreForEveryLeaf(float[] scores) {
+        for (Node leaf : mLeaves) {
+            if (Integer.parseInt(leaf.leafId) >= scores.length) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public List<Prediction> predict(float[] combinedScores, float[] visionScores, float[] geoScores, Double taxonomyRollupCutoff, Boolean commonAncestorMode) {
         // Make a copy of results
         float[] cSCopy = combinedScores.clone();

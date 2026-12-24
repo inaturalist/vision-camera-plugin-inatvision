@@ -43,9 +43,11 @@ in case of vulnerabilities.
 - The same error messages on Android and iOS: `Failed to load the vision model at <path>`, `Failed to load the taxonomy at <path>`, `Failed to load the geomodel at <path>` and `Could not read the image at <uri>`. Android reported a failed model as `Android version is too old - needs to be at least 6.0`
 - iOS: a taxonomy file that is missing, unreadable or without taxa rejects the creation of the model. It stopped the app in debug builds and was ignored in release builds
 - iOS: an image the vision model cannot read rejects instead of resolving without predictions, and a frame it cannot read throws
-- iOS: a frame throws and an image rejects when the vision and geomodel scores cannot be combined, for example because the two model files do not belong together. It stopped the app in debug builds
-- iOS: a geomodel that fails throws for a frame and rejects for an image or a location, for example because the file is another kind of model. Frames and images were predicted without the geomodel, and locations resolved with predictions without a `geo_score`
-- iOS: a frame throws, and an image or a location rejects, when the taxonomy has taxa the model has no score for. It stopped the app
+- A frame throws, and an image or a location rejects, when the model files do not work together. Before, Android returned no predictions for frames and images:
+  - `Could not predict with the geomodel` when the geomodel fails, for example because the file is another kind of model. iOS predicted frames and images without it, and locations without a `geo_score`. It could stop the app on Android
+  - `Could not combine the vision and geomodel scores: <reason>` when, for example, the two models have a different number of taxa. It stopped the app on iOS in debug builds
+  - `The vision model does not have a score for every taxon of the taxonomy`, or `The geomodel …`, when the taxonomy is newer than the model. It stopped the app on iOS
+- Android: a frame or an image the vision model fails on throws or rejects as on iOS, instead of returning no predictions
 - A `cropRatio` of 0 throws, or rejects for an image. It and ratios of less than a pixel failed with a bitmap error on Android
 - `filterByTaxonId` throws for a string that is not a taxon id. Android filtered by taxon 0
 - Using a model after `dispose()` throws `This model has been disposed.`, or rejects with it for an image or a location

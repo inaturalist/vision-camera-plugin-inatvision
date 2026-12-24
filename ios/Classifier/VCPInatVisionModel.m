@@ -16,6 +16,20 @@ static NSError* VCPModelError(NSString* message) {
   return [NSError errorWithDomain:@"VisionCameraPluginInatVision" code:1 userInfo:@{NSLocalizedDescriptionKey : message}];
 }
 
+/// The normalized product of both scores, or nil with an error when they cannot
+/// be combined, e.g. because the models have a different number of taxa.
+static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMultiArray* geomodelScores, NSError** error) {
+  NSError* combineError = nil;
+  MLMultiArray* results = [VCPMLUtils combineVisionScores:visionScores with:geomodelScores error:&combineError];
+  if (results != nil) {
+    results = [VCPMLUtils normalizeMultiArray:results error:&combineError];
+  }
+  if (results == nil && error) {
+    *error = VCPModelError([NSString stringWithFormat:@"Could not combine the vision and geomodel scores: %@", combineError.localizedDescription]);
+  }
+  return results;
+}
+
 @interface VCPInatVisionModel ()
 @property VCPVisionModel* visionModel;
 @property VCPTaxonomy* taxonomy;
@@ -104,13 +118,12 @@ static NSError* VCPModelError(NSString* message) {
     return nil;
   }
 
-  MLMultiArray* results = nil;
+  MLMultiArray* results = visionScores;
   if (geomodelPreds != nil) {
-    NSError* err = nil;
-    results = [VCPMLUtils combineVisionScores:visionScores with:geomodelPreds error:&err];
-    results = [VCPMLUtils normalizeMultiArray:results error:&err];
-  } else {
-    results = visionScores;
+    results = VCPCombineScores(visionScores, geomodelPreds, error);
+    if (results == nil) {
+      return nil;
+    }
   }
 
   // Highest combined score of any leaf, before the taxonomy applies its cutoff
@@ -224,13 +237,12 @@ static NSError* VCPModelError(NSString* message) {
   }
 
   // Combine vision scores with geomodel scores
-  MLMultiArray* results = nil;
+  MLMultiArray* results = visionScores;
   if (geomodelPreds != nil) {
-    NSError* err = nil;
-    results = [VCPMLUtils combineVisionScores:visionScores with:geomodelPreds error:&err];
-    results = [VCPMLUtils normalizeMultiArray:results error:&err];
-  } else {
-    results = visionScores;
+    results = VCPCombineScores(visionScores, geomodelPreds, error);
+    if (results == nil) {
+      return nil;
+    }
   }
 
   // Highest combined score of any leaf, before the taxonomy applies its cutoff

@@ -16,7 +16,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Predicts on a frame. The location is used for the geomodel when all three of
 /// its values are given. Returns `predictions`, `topLeafCombinedScore` and
-/// `timeElapsed`, or nil with an error when the frame cannot be read.
+/// `timeElapsed`, or nil with an error when the frame cannot be read or
+/// its scores cannot be combined with the geomodel scores.
 - (nullable NSDictionary*)predictPixelBuffer:(CVPixelBufferRef)pixelBuffer
                                     latitude:(nullable NSNumber*)latitude
                                    longitude:(nullable NSNumber*)longitude
@@ -28,7 +29,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// asset. Blocks until the image is read, so not for the main thread. Returns
 /// the same as for a frame, with every taxon above the cutoff instead of the
 /// best branch when `commonAncestor` is set, or nil with an error when the image
-/// cannot be read.
+/// cannot be read or its scores cannot be combined with the geomodel scores.
 - (nullable NSDictionary*)predictImageAtUri:(NSString*)uri
                                    latitude:(nullable NSNumber*)latitude
                                   longitude:(nullable NSNumber*)longitude

@@ -56,6 +56,10 @@ const cases = [
   // Only Species a is at or above this cutoff
   { mode: 'best', ...scores, cutoff: 0.5 },
   { mode: 'nearby', geo: scores.geo },
+  // No species is at or above this cutoff
+  { mode: 'best', ...scores, cutoff: 0.75 },
+  { mode: 'ancestor', ...scores, cutoff: 0.75 },
+  { mode: 'best', ...scores, combined: [0, 0, 0] },
 ];
 
 const life = {
@@ -161,6 +165,33 @@ const expected = [
       scored(speciesC, 0, 0, 0.75),
     ],
   },
+  { top: 0.5, predictions: [] },
+  { top: 0.5, predictions: [] },
+  { top: 0, predictions: [] },
+];
+
+// The filter options are Android only
+const filterCases = [
+  // No taxon of the taxonomy
+  { mode: 'best', ...scores, filter: '999' },
+  { mode: 'ancestor', ...scores, filter: '999' },
+  // Everything but Animalia
+  { mode: 'best', ...scores, filter: '!1' },
+  { mode: 'best', ...scores, filter: '3' },
+];
+const expectedFiltered = [
+  { top: 0.5, predictions: [] },
+  { top: 0.5, predictions: [] },
+  { top: 0.5, predictions: [] },
+  {
+    top: 0.5,
+    predictions: [
+      scored(life, 1, 1, 0.75),
+      scored(animalia, 1, 1, 0.75),
+      scored(genusTwo, 1, 1, 0.75),
+      scored(speciesC, 1, 1, 0.75),
+    ],
+  },
 ];
 
 // A prediction without a taxon comes last
@@ -173,10 +204,20 @@ const sorted = (results) =>
       : result,
   );
 
-describe('native taxonomy', () => {
+const platforms = [
+  { name: 'Android', build: buildAndroidTaxonomy, test: it },
+  {
+    name: 'iOS',
+    build: buildIosTaxonomy,
+    test: process.platform === 'darwin' ? it : it.skip,
+  },
+];
+
+describe.each(platforms)('native taxonomy on $name', (platform) => {
   let dir;
   let taxonomyPath;
   let casesPath;
+  let run;
 
   beforeAll(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'taxonomy-'));
@@ -184,28 +225,27 @@ describe('native taxonomy', () => {
     casesPath = path.join(dir, 'cases.txt');
     writeTaxonomy(taxonomyPath, taxonomy);
     writeCases(casesPath, cases);
+    if (platform.test === it) {
+      run = platform.build(path.join(dir, 'build'));
+    }
   });
 
   afterAll(() => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('returns the expected predictions on Android', () => {
-    const run = buildAndroidTaxonomy(path.join(dir, 'android'));
-
+  platform.test('returns the expected predictions', () => {
     expect(sorted(run([[taxonomyPath, casesPath]])[0])).toEqual(
       sorted(expected),
     );
   });
 
-  (process.platform === 'darwin' ? it : it.skip)(
-    'returns the expected predictions on iOS',
-    () => {
-      const run = buildIosTaxonomy(path.join(dir, 'ios'));
+  if (platform.name === 'Android') {
+    it('returns no predictions when the filter leaves no taxon', () => {
+      const file = path.join(dir, 'filter-cases.txt');
+      writeCases(file, filterCases);
 
-      expect(sorted(run([[taxonomyPath, casesPath]])[0])).toEqual(
-        sorted(expected),
-      );
-    },
-  );
+      expect(run([[taxonomyPath, file]])[0]).toEqual(expectedFiltered);
+    });
+  }
 });

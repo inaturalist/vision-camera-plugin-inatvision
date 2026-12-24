@@ -32,6 +32,10 @@ public class TaxonomyDriver {
                 String id = header[1];
                 String mode = header[2];
                 Double cutoff = header[3].equals("-") ? null : Double.valueOf(header[3]);
+                boolean negativeFilter = header[4].startsWith("!");
+                String filter = negativeFilter ? header[4].substring(1) : header[4];
+                taxonomy.setFilterByTaxonId(filter.equals("-") ? null : Integer.valueOf(filter));
+                taxonomy.setNegativeFilter(negativeFilter);
                 float[] combined = parseFloats(lines.get(i + 1));
                 float[] vision = parseFloats(lines.get(i + 2));
                 float[] geo = parseFloats(lines.get(i + 3));

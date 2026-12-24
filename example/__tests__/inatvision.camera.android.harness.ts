@@ -227,7 +227,7 @@ describe('inatVision frame processor', () => {
     ).toBeGreaterThanOrEqual(3);
   });
 
-  it('applies cropRatio and negativeFilter only to the call they are passed with', async () => {
+  it('applies cropRatio, filterByTaxonId and negativeFilter only to the call they are passed with', async () => {
     const session = await VisionCamera.createCameraSession(false);
     const frameOutput = VisionCamera.createFrameOutput({
       targetResolution: CommonResolutions.HD_16_9,
@@ -273,6 +273,9 @@ describe('inatVision frame processor', () => {
             negativeFilter: true,
           }),
           model.predict(frame, { ...options, filterByTaxonId }),
+          // These leave no taxon
+          model.predict(frame, { ...options, filterByTaxonId: '999999999' }),
+          model.predict(frame, { ...options, taxonomyRollupCutoff: 1 }),
         ];
         scheduleOnRN(onResults, results);
       } catch (e) {
@@ -308,7 +311,12 @@ describe('inatVision frame processor', () => {
     const hasBirds = results.map(({ predictions }) =>
       predictions.some(({ taxon_id }) => taxon_id === 3),
     );
-    expect(hasBirds.slice(3)).toEqual([false, true]);
+    expect(hasBirds.slice(3, 5)).toEqual([false, true]);
+
+    for (const { predictions, topLeafCombinedScore } of results.slice(5)) {
+      expect(predictions).toEqual([]);
+      expect(topLeafCombinedScore).toBeGreaterThan(0);
+    }
   });
 
   it('throws on a frame when the geomodel fails, and predicts without it', async () => {

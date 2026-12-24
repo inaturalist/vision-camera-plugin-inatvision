@@ -330,6 +330,10 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
   // start from life
   VCPNode* currentNode = self.life;
   NSNumber* lifeCombinedScore = combinedScores[currentNode.taxonId];
+  // Every leaf is below the cutoff
+  if (lifeCombinedScore == nil) {
+    return @[];
+  }
   NSNumber* lifeVisionScore = visionScores[currentNode.taxonId];
   NSNumber* lifeGeoScore = geoScores[currentNode.taxonId];
   NSNumber* lifeGeoThreshold = geoThresholds[currentNode.taxonId];

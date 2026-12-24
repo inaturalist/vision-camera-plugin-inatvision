@@ -131,8 +131,8 @@ const scoresArbitrary = (leafThresholds) => {
       ),
       sharpness: fc.integer({ min: 1, max: 12 }),
       hasGeo: fc.boolean(),
-      // A custom cutoff as a fraction of the top score
-      cutoff: fc.option(uniform(0, 0.9), { nil: undefined, freq: 4 }),
+      // A custom cutoff as a fraction of the top score. No leaf is left above 1.
+      cutoff: fc.option(uniform(0, 1.2), { nil: undefined, freq: 4 }),
     })
     .map(({ mode, vision, geo, sharpness, hasGeo, cutoff }) => {
       const visionScores = normalized(
@@ -155,12 +155,9 @@ const scoresArbitrary = (leafThresholds) => {
           cutoff,
         );
       }
-      let combined = normalized(
+      const combined = normalized(
         visionScores.map((value, index) => value * geoScores[index]),
       ).map(Math.fround);
-      if (combined.every((value) => value === 0)) {
-        combined = visionScores;
-      }
       return withCutoff(
         { mode, combined, vision: visionScores, geo: geoScores },
         cutoff,
@@ -192,9 +189,6 @@ const knownDifferences = {
 // - A geo score that is the 32 bit float closest to its geo threshold. iOS
 //   compares both as floats and expects the taxon nearby. Android compares
 //   with the threshold as a double, and does not when the float is below it.
-// - No leaf with a combined score at or above the cutoff: all scores 0, or a
-//   custom cutoff above the top score. Android throws a NullPointerException.
-//   iOS returns Life and the first taxon of every level with a score of 0.
 
 const tolerance = 1e-5;
 const close = (a, b) =>

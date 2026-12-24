@@ -42,6 +42,7 @@ in case of vulnerabilities.
 ### Fixed
 - The same error messages on Android and iOS: `Failed to load the vision model at <path>`, `Failed to load the taxonomy at <path>`, `Failed to load the geomodel at <path>` and `Could not read the image at <uri>`. Android reported a failed model as `Android version is too old - needs to be at least 6.0`
 - iOS: a taxonomy file that is missing, unreadable or without taxa rejects the creation of the model. It stopped the app in debug builds and was ignored in release builds
+- iOS: a frame or an image returns no predictions when every taxon is below the `taxonomyRollupCutoff`, as on Android. It returned Life and other taxa with a score of 0
 - iOS: an image the vision model cannot read rejects instead of resolving without predictions, and a frame it cannot read throws
 - A frame throws, and an image or a location rejects, when the model files do not work together. Before, Android returned no predictions for frames and images:
   - `Could not predict with the geomodel` when the geomodel fails, for example because the file is another kind of model. iOS predicted frames and images without it, and locations without a `geo_score`. It could stop the app on Android

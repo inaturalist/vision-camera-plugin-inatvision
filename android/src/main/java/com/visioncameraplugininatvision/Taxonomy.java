@@ -358,7 +358,7 @@ public class Taxonomy {
     }
 
 
-    /** Finds the best branch from all result scores */
+    /** Finds the best branch from all result scores. Empty when no leaf is left to predict. */
     private List<Prediction> buildBestBranchFromScores(Map<String, Map> scores) {
         List<Prediction> bestBranch = new ArrayList<>();
 
@@ -370,6 +370,11 @@ public class Taxonomy {
 
         // Start from life
         Node currentNode = mLifeNode;
+
+        // Every leaf is filtered out or below the cutoff
+        if (!combinedScores.containsKey(currentNode.key)) {
+            return bestBranch;
+        }
 
         float lifeCombinedScore = combinedScores.get(currentNode.key);
         float lifeVisionScore = visionScores.get(currentNode.key);
@@ -395,13 +400,14 @@ public class Taxonomy {
               }
             }
 
-            if (bestChild != null) {
-                float bestChildVisionScore = visionScores.get(bestChild.key);
-                Float bestChildGeoScore = geoScores.get(bestChild.key);
-                bestChild.geoThreshold = geoThresholds.get(bestChild.key);
-                Prediction bestChildPrediction = new Prediction(bestChild, bestChildScore, bestChildVisionScore, bestChildGeoScore);
-                bestBranch.add(bestChildPrediction);
+            if (bestChild == null) {
+                break;
             }
+            float bestChildVisionScore = visionScores.get(bestChild.key);
+            Float bestChildGeoScore = geoScores.get(bestChild.key);
+            bestChild.geoThreshold = geoThresholds.get(bestChild.key);
+            Prediction bestChildPrediction = new Prediction(bestChild, bestChildScore, bestChildVisionScore, bestChildGeoScore);
+            bestBranch.add(bestChildPrediction);
 
             currentNode = bestChild;
             currentNodeChildren = currentNode.children;

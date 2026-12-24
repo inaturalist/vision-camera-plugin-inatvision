@@ -1,3 +1,8 @@
+import {
+  CachesDirectoryPath,
+  unlink,
+  writeFile,
+} from '@dr.pogodin/react-native-fs';
 import { beforeAll, describe, expect, it } from 'react-native-harness';
 import * as InatVision from 'vision-camera-plugin-inatvision';
 import {
@@ -93,6 +98,32 @@ describe('createInatVisionModel', () => {
           ...options,
         }),
       ).rejects.toThrow(message);
+    });
+  }
+
+  // src/__tests__/taxonomy.js has more of these
+  for (const { name, leaf } of [
+    { name: 'without a taxon id', leaf: '1,,10,0,Species' },
+    { name: 'with a negative leaf id', leaf: '1,2,10,-1,Species' },
+  ]) {
+    it(`rejects for a taxonomy with a leaf ${name}`, async () => {
+      const path = `${CachesDirectoryPath}/harness-malformed-taxonomy.csv`;
+      await writeFile(
+        path,
+        `parent_taxon_id,taxon_id,rank_level,leaf_class_id,name\n,1,70,,Animalia\n${leaf}\n`,
+        'utf8',
+      );
+      try {
+        await expect(
+          InatVision.createInatVisionModel({
+            version: modelVersion,
+            modelPath,
+            taxonomyPath: path,
+          }),
+        ).rejects.toThrow(`Failed to load the taxonomy at ${path}`);
+      } finally {
+        await unlink(path);
+      }
     });
   }
 

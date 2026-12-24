@@ -65,6 +65,10 @@ int main(int argc, const char* argv[]) {
     for (int arg = 1; arg + 1 < argc; arg += 2) {
       // One taxonomy for all cases of a file, like one classifier for many frames
       VCPTaxonomy* taxonomy = [[VCPTaxonomy alloc] initWithTaxonomyFile:@(argv[arg])];
+      if (taxonomy == nil) {
+        [out appendString:@"rejected\n"];
+        continue;
+      }
       [out appendString:@"taxonomy\n"];
 
       NSString* casesFile = [NSString stringWithContentsOfFile:@(argv[arg + 1]) encoding:NSUTF8StringEncoding error:nil];

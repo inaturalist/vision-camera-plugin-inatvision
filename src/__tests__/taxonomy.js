@@ -194,6 +194,31 @@ const expectedFiltered = [
   },
 ];
 
+const withRow = (id, change) =>
+  taxonomy.map((row) => (row.id === id ? { ...row, ...change } : row));
+
+// Predicting with these crashed or gave wrong scores
+const malformed = {
+  'a leaf without a taxon id': withRow(12, { id: '' }),
+  'a genus without a taxon id': withRow(3, { id: '' }),
+  'a taxon id that is not a number': withRow(12, { id: 'x' }),
+  'a taxon id that is too large': withRow(12, { id: '9999999999' }),
+  'a taxon id that is there twice': withRow(12, { id: 11 }),
+  'no rank level': withRow(1, { rankLevel: '' }),
+  'a rank level that is not a number': withRow(1, { rankLevel: 'kingdom' }),
+  'a geo threshold that is not a number': withRow(10, { geoThreshold: 'x' }),
+  'a negative leaf id': withRow(12, { leafId: -1 }),
+  'a leaf id that is not a number': withRow(12, { leafId: 'x' }),
+  'a leaf id beyond the number of leaves': withRow(12, { leafId: 3 }),
+  'a leaf id that is there twice': withRow(12, { leafId: 1 }),
+  'a species without a leaf id': withRow(12, { leafId: undefined }),
+  'a leaf with children': withRow(3, { leafId: 3 }),
+  'a parent that is not in the file': withRow(12, { parent: 4 }),
+  'a parent that is not a number': withRow(12, { parent: 'x' }),
+  'taxa that are their own ancestors': withRow(1, { parent: 2 }),
+  'no leaves': [],
+};
+
 // A prediction without a taxon comes last
 const byTaxonId = (a, b) => (a.taxon_id ?? Infinity) - (b.taxon_id ?? Infinity);
 // The common ancestor predictions come in no particular order
@@ -238,6 +263,20 @@ describe.each(platforms)('native taxonomy on $name', (platform) => {
     expect(sorted(run([[taxonomyPath, casesPath]])[0])).toEqual(
       sorted(expected),
     );
+  });
+
+  platform.test('does not load a malformed taxonomy', () => {
+    const names = Object.keys(malformed);
+    const files = names.map((name, index) => {
+      const file = path.join(dir, `malformed-${index}.csv`);
+      writeTaxonomy(file, malformed[name]);
+      return file;
+    });
+
+    const results = run(files.map((file) => [file, casesPath]));
+
+    expect(names.filter((_, index) => results[index] !== null)).toEqual([]);
+    expect(results).toHaveLength(names.length);
   });
 
   if (platform.name === 'Android') {

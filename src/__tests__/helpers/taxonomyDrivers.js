@@ -13,12 +13,14 @@ import path from 'path';
 // The filter is a filterByTaxonId, after a ! with negativeFilter. Only Android
 // has these options, the iOS driver ignores it.
 // A driver takes pairs of a taxonomy file and a cases file. It prints
-// "taxonomy" per pair and then, per case, "case <id>", "top <top combined
+// "rejected" for a taxonomy that does not load, otherwise "taxonomy" and, per
+// case, "case <id>", "top <top combined
 // score>" (not for nearby), one "prediction" line of tab separated key=value
 // pairs per prediction and "end".
 //
 // The functions that run a driver take a list of [taxonomy file, cases file]
-// and return, per pair, one { top, predictions } per case.
+// and return, per pair, one { top, predictions } per case, or null for a
+// taxonomy that does not load.
 
 const root = process.cwd();
 const androidSources = path.join(
@@ -175,6 +177,8 @@ export function parseOutput(output) {
     if (kind === 'taxonomy') {
       results = [];
       taxonomies.push(results);
+    } else if (kind === 'rejected') {
+      taxonomies.push(null);
     } else if (kind === 'case') {
       current = { predictions: [] };
     } else if (kind === 'top') {

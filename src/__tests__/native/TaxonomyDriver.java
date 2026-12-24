@@ -1,7 +1,5 @@
 package com.visioncameraplugininatvision;
 
-import java.io.FileInputStream;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -21,8 +19,11 @@ public class TaxonomyDriver {
         for (int arg = 0; arg + 1 < args.length; arg += 2) {
             // One taxonomy for all cases of a file, like one classifier for many frames
             Taxonomy taxonomy;
-            try (InputStream is = new FileInputStream(args[arg])) {
-                taxonomy = new Taxonomy(is);
+            try {
+                taxonomy = Taxonomy.fromFile(args[arg]);
+            } catch (TaxonomyException e) {
+                out.append("rejected\n");
+                continue;
             }
             out.append("taxonomy\n");
 

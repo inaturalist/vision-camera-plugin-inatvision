@@ -15,7 +15,7 @@
 
 @property float taxonomyRollupCutoff;
 
-/// Nil if the file cannot be read or has no leaf taxa.
+/// Nil if the file cannot be read, is malformed or has no leaf taxa.
 - (nullable instancetype)initWithTaxonomyFile:(NSString*)taxaFile;
 /// Whether the scores have one for every leaf taxon. Reading one that is missing
 /// throws.

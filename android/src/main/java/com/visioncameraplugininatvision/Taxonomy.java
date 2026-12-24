@@ -5,9 +5,11 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,7 +71,7 @@ public class Taxonomy {
     /**
      * Reads the taxonomy CSV file at {@code path}.
      *
-     * @throws TaxonomyException if the file cannot be read or has no leaf taxa
+     * @throws TaxonomyException if the file cannot be read, is malformed or has no leaf taxa
      */
     public static Taxonomy fromFile(String path) throws TaxonomyException {
         Taxonomy taxonomy;
@@ -112,7 +114,9 @@ public class Taxonomy {
         mLifeNode = createLifeNode();
 
         for (Node node: mNodes) {
-            mNodeByKey.put(node.key, node);
+            if (mNodeByKey.put(node.key, node) != null) {
+                throw new IllegalArgumentException("More than one taxon " + node.key);
+            }
         }
         mNodeByKey.put(mLifeNode.key, mLifeNode);
 
@@ -122,12 +126,48 @@ public class Taxonomy {
         for (Node node: mNodes) {
             if ((node.parentKey != null) && (node.parentKey.length() > 0)) {
                 Node parent = mNodeByKey.get(node.parentKey);
+                if (parent == null) {
+                    throw new IllegalArgumentException("No parent of taxon " + node.key);
+                }
                 parent.addChild(node);
             } else {
                 mLifeNode.addChild(node);
             }
         }
 
+        requireValidTree();
+    }
+
+    /**
+     * Predicting relies on this: the leaf ids are the indexes of the scores, every score belongs to
+     * one taxon without children, and every taxon is below Life. The same is checked on iOS.
+     */
+    private void requireValidTree() {
+        boolean[] isLeafIdUsed = new boolean[mLeaves.size()];
+        for (Node leaf : mLeaves) {
+            int leafId = Integer.parseInt(leaf.leafId);
+            if (leafId >= isLeafIdUsed.length || isLeafIdUsed[leafId]) {
+                throw new IllegalArgumentException("The leaf ids are not 0 to " + (isLeafIdUsed.length - 1));
+            }
+            isLeafIdUsed[leafId] = true;
+        }
+        for (Node node : mNodes) {
+            boolean isLeaf = node.leafId != null && node.leafId.length() > 0;
+            if (isLeaf != node.children.isEmpty()) {
+                throw new IllegalArgumentException("Taxon " + node.key + " has to have either children or a leaf id");
+            }
+        }
+        // Taxa that are their own ancestors are not below Life
+        int numBelowLife = 0;
+        Deque<Node> remaining = new ArrayDeque<>(mLifeNode.children);
+        while (!remaining.isEmpty()) {
+            numBelowLife++;
+            remaining.addAll(remaining.peek().children);
+            remaining.remove();
+        }
+        if (numBelowLife != mNodes.size()) {
+            throw new IllegalArgumentException("Not every taxon is below Life");
+        }
     }
 
     private Node createLifeNode() {

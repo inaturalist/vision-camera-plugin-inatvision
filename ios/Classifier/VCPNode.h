@@ -20,6 +20,7 @@
 @property(weak) VCPNode* parent;
 @property NSMutableArray<VCPNode*>* children;
 
+/// Nil for a line without a taxon id or a rank level, or with a malformed number.
 - (instancetype)initWithHeaders:(NSArray<NSString*>*)headers line:(NSString*)line;
 - (void)addChild:(VCPNode*)child;
 - (NSDictionary*)asDict;

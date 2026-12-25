@@ -160,15 +160,6 @@ const scoresArbitrary = (leafThresholds) => {
 // ---------------------------------------------------------------------------
 // Comparison
 
-// Where the platforms are known to differ. Each of these hides one difference
-// from the comparison. Remove it when the platforms agree.
-const knownDifferences = {
-  // With a cutoff of 0, taxa with a score of 0 are kept. In the common
-  // ancestor mode iOS then also returns those below a taxon without a score,
-  // Android does not.
-  withoutScore: (prediction) => prediction.score !== 0,
-};
-
 // Inputs on which the platforms are known to differ and which the generators
 // above leave out. Generate them when the platforms agree.
 //
@@ -221,10 +212,8 @@ function difference(testCase, android, ios) {
   let iosPredictions = ios.predictions;
   if (testCase.mode === 'ancestor') {
     // The common ancestor predictions come in no particular order
-    const compared = (predictions) =>
-      predictions.filter(knownDifferences.withoutScore).sort(byTaxonId);
-    androidPredictions = compared(androidPredictions);
-    iosPredictions = compared(iosPredictions);
+    androidPredictions = [...androidPredictions].sort(byTaxonId);
+    iosPredictions = [...iosPredictions].sort(byTaxonId);
   }
   if (!close(android.top, ios.top)) {
     return `top score: ${android.top} on Android, ${ios.top} on iOS`;

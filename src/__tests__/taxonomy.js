@@ -59,6 +59,7 @@ const cases = [
   { mode: 'ancestor', ...scores, ...belowCutoff },
   { mode: 'nearby', geo: scores.geo },
   { mode: 'best', ...scores, combined: [0, 0, 0] },
+  { mode: 'ancestor', ...scores, combined: [0, 0, 0] },
 ];
 
 const life = {
@@ -174,6 +175,7 @@ const expected = [
       scored(speciesC, 0, 0, 0.75),
     ],
   },
+  { top: 0, predictions: [] },
   { top: 0, predictions: [] },
 ];
 

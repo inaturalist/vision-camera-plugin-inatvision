@@ -19,8 +19,6 @@
 @property NSArray* leaves;
 @property VCPNode* life;
 @property float taxonomyRollupCutoff;
-@property float excludedLeafCombinedScoresSum;
-@property float excludedLeafVisionScoresSum;
 @end
 
 // The number as a 32 bit float, as the scores are computed. Nil stays nil.
@@ -317,9 +315,6 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
         aggregatedGeoScores[node.taxonId] = nil;
       }
       aggregatedGeoThresholds[node.taxonId] = node.geoThreshold;
-    } else {
-      self.excludedLeafCombinedScoresSum += combinedScore.floatValue;
-      self.excludedLeafVisionScoresSum += visionScore.floatValue;
     }
   }
   return @{
@@ -331,23 +326,27 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
 }
 
 - (NSDictionary*)aggregateAndNormalizeScores:(MLMultiArray*)classification visionScores:(MLMultiArray*)visionScores geoScores:(MLMultiArray*)geoScores {
-  // Reset the sum of removed leaf scores
-  self.excludedLeafCombinedScoresSum = 0.0;
-  self.excludedLeafVisionScoresSum = 0.0;
   NSDictionary* aggregatedScores = [self aggregateScores:classification visionScores:visionScores geoScores:geoScores currentNode:self.life];
   NSDictionary* aggregatedCombinedScores = aggregatedScores[@"aggregatedCombinedScores"];
   NSDictionary* aggregatedVisionScores = aggregatedScores[@"aggregatedVisionScores"];
-  // Re-normalize combined scores with the sum of the remaining leaf scores
+  NSNumber* remainingCombinedScore = aggregatedCombinedScores[self.life.taxonId];
+  NSNumber* remainingVisionScore = aggregatedVisionScores[self.life.taxonId];
+  // Without Life, all remaining scores are 0
+  if (remainingCombinedScore == nil) {
+    return aggregatedScores;
+  }
+  // Re-normalize with the sum of all remaining leaf scores, which is the score of Life.
+  // Not with 1 - the sum of the excluded ones: the scores add up to 1 only roughly, and
+  // when little is left the rounding error is as large as the result.
   NSMutableDictionary* normalizedCombinedScores = [NSMutableDictionary dictionaryWithCapacity:aggregatedCombinedScores.count];
   for (NSNumber* taxonId in aggregatedCombinedScores.allKeys) {
     NSNumber* score = aggregatedCombinedScores[taxonId];
-    normalizedCombinedScores[taxonId] = @(score.floatValue / (1.0 - self.excludedLeafCombinedScoresSum));
+    normalizedCombinedScores[taxonId] = @(score.floatValue / remainingCombinedScore.floatValue);
   }
-  // Re-normalize vision scores with the sum of the remaining leaf scores
   NSMutableDictionary* normalizedVisionScores = [NSMutableDictionary dictionaryWithCapacity:aggregatedVisionScores.count];
   for (NSNumber* taxonId in aggregatedVisionScores.allKeys) {
     NSNumber* score = aggregatedVisionScores[taxonId];
-    normalizedVisionScores[taxonId] = @(score.floatValue / (1.0 - self.excludedLeafVisionScoresSum));
+    normalizedVisionScores[taxonId] = @(score.floatValue / remainingVisionScore.floatValue);
   }
 
   return @{

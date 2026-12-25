@@ -109,16 +109,25 @@ export function handleResult(
     ),
   };
 
-  // Store the result, and forget those with another filter
-  const storedResults = stored
-    .getBlocking()
-    .filter((storedResult) => hasSameFilter(storedResult.options, options));
-  storedResults.push(result);
   const maxNumStoredResults = options.numStoredResults ?? 5;
-  while (storedResults.length > maxNumStoredResults) {
-    storedResults.shift();
+  let storedResults: StoredResult[];
+  // Locked from the read to the write: a resetStoredResults on the JS thread in
+  // between would be overwritten. Not setBlocking with a function, which stays
+  // locked when something throws.
+  stored.lock();
+  try {
+    // Store the result, and forget those with another filter
+    storedResults = stored
+      .getBlocking()
+      .filter((storedResult) => hasSameFilter(storedResult.options, options));
+    storedResults.push(result);
+    while (storedResults.length > maxNumStoredResults) {
+      storedResults.shift();
+    }
+    stored.setBlocking(storedResults);
+  } finally {
+    stored.unlock();
   }
-  stored.setBlocking(storedResults);
 
   let current = result;
 

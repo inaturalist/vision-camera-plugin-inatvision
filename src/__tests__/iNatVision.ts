@@ -1,8 +1,11 @@
 import type { Frame } from 'react-native-vision-camera';
+import type { Synchronizable } from 'react-native-worklets';
 
 import { factory } from '../factory';
 import { createInatVisionModel } from '../index';
 import type { InatVisionModel, Location, Options } from '../index';
+import { handleResult } from '../predictFrame';
+import type { StoredResult } from '../predictFrame';
 import { createMockedModel, modelOptions } from './helpers/mockModel';
 
 // The mocked native model never reads the frame
@@ -269,6 +272,70 @@ describe('handleResult', () => {
     const result = model.predict(mockFrame, { numStoredResults: 1 });
 
     expect(result.topLeafCombinedScore).toBeUndefined();
+  });
+});
+
+// The frame worklet and the JS thread share the stored results
+describe('handleResult with another thread', () => {
+  // The other thread resets the results right after they are read, or as soon
+  // as they are unlocked
+  function resetAfterRead(initial: StoredResult[]) {
+    let value = initial;
+    let isLocked = false;
+    let isResetWaiting = false;
+    const reset = () => {
+      isResetWaiting = isLocked;
+      if (!isLocked) {
+        value = [];
+      }
+    };
+    const stored = {
+      getBlocking: () => {
+        const read = value;
+        reset();
+        return read;
+      },
+      setBlocking: (next: StoredResult[]) => {
+        value = next;
+      },
+      lock: () => {
+        isLocked = true;
+      },
+      unlock: () => {
+        isLocked = false;
+        if (isResetWaiting) {
+          reset();
+        }
+      },
+    } as unknown as Synchronizable<StoredResult[]>;
+    return { stored, current: () => value, isLocked: () => isLocked };
+  }
+
+  const older: StoredResult = {
+    options: {},
+    predictions: [],
+    timestamp: 0,
+    bestBranchLeafScore: 0.9,
+  };
+
+  it('does not bring back results that were reset while it stores one', () => {
+    const { stored, current } = resetAfterRead([older]);
+
+    handleResult(mockNativeResult(0.1), {}, stored);
+
+    expect(current()).not.toContain(older);
+  });
+
+  it('unlocks the results when storing one throws', () => {
+    const { stored, isLocked } = resetAfterRead([older]);
+    stored.setBlocking = () => {
+      throw new Error('not stored');
+    };
+
+    expect(() => handleResult(mockNativeResult(0.1), {}, stored)).toThrow(
+      'not stored',
+    );
+    expect(isLocked()).toBe(false);
   });
 });
 

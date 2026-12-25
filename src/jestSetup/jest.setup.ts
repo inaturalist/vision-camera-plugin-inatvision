@@ -20,6 +20,9 @@ jest.mock('react-native-worklets', () => ({
       setBlocking: (next: unknown) => {
         value = next;
       },
+      // The tests have a single thread
+      lock: () => undefined,
+      unlock: () => undefined,
     };
   },
 }));

@@ -80,6 +80,7 @@ in case of vulnerabilities.
 - `model.predict` throws for a `numStoredResults` that is not a non-negative integer. A negative number made the frame processor loop forever, and `NaN` or `Infinity` made it store every frame
 - `cropRatio` throws for `NaN` and for values that are not numbers, such as `'0.5'`. These passed validation and reached the native side
 - A `location` with a latitude outside -90 to 90 or a longitude outside -180 to 180 throws. Such coordinates were silently wrapped around the globe, and infinite ones failed with an H3 error
+- `model.resetStoredResults()` while a frame is predicted no longer has the results from before the reset come back
 
 ### Removed
 

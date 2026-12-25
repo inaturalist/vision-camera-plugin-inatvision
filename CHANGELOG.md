@@ -52,6 +52,7 @@ in case of vulnerabilities.
 - Predictions have the same shape on Android and iOS. `rank` is the name of the `rank_level` on every prediction: iOS left it out for images and locations. `geo_score` is `null` only when no geomodel was used: iOS returned a geo score of exactly 0 as `null`
 - Breaking: stored frame results belong to a model. `model.resetStoredResults()` replaces `resetStoredResults()`
 - Breaking: on a frame, `useGeomodel: true` throws for a `location` without a finite `elevation` and for a model created without a `geomodelPath`. iOS used an elevation of 0 before, Android crashed
+- Android: a frame is converted from YUV to RGB directly, and only the center square that is predicted on. Before, the whole frame was compressed to a JPEG and decoded again, which took about five times as long and added compression artifacts. Scores of frames can differ slightly from earlier versions
 - Android: `cropRatio` and `negativeFilter` apply to the frame they are passed with. Leaving them out used the value of the previous frame before
 - Breaking (types only): `version` is typed as `ModelVersion` (`'2.30' | 'small_2'`) instead of `string`
 - Breaking (types only): `useGeomodel: true` requires `location` in the option types (`GeomodelOptions`). It was already required at runtime

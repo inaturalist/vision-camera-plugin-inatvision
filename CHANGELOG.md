@@ -83,6 +83,7 @@ in case of vulnerabilities.
 - `getCellLocation` throws for such a `location` too. It returned a valid location somewhere else, which `model.predict` then accepted
 - `model.predict` returns the best of the stored frames after their age penalty. With several older frames it could return one that a frame before it beat
 - `model.resetStoredResults()` while a frame is predicted no longer has the results from before the reset come back
+- `commonAncestor`: a taxon with a `geo_threshold` of 0 is expected nearby, as in `predictLocation`. It counted as a taxon without a threshold
 
 ### Removed
 

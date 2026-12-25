@@ -189,4 +189,24 @@ describe('commonAncestorFromAggregatedScores', () => {
       commonAncestorFromAggregatedScores([genus, nearbyFamily], undefined),
     ).toBe(nearbyFamily);
   });
+
+  it.each([
+    { geo_score: 0.5, geo_threshold: 0 },
+    { geo_score: 0, geo_threshold: 0 },
+  ])(
+    'expects a taxon nearby with a geo score of $geo_score and a threshold of $geo_threshold',
+    (geo) => {
+      const farGenus = prediction({
+        rank_level: 20,
+        score: 0.9,
+        geo_score: 0.1,
+        geo_threshold: 0.2,
+      });
+      const nearbyFamily = prediction({ rank_level: 30, score: 0.9, ...geo });
+
+      expect(
+        commonAncestorFromAggregatedScores([farGenus, nearbyFamily], undefined),
+      ).toBe(nearbyFamily);
+    },
+  );
 });

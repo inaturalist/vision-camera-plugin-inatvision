@@ -20,7 +20,9 @@ const rankType = () =>
   );
 
 const isExpectedNearby = (p: NativePrediction) =>
-  !!p.geo_score && !!p.geo_threshold && p.geo_score >= p.geo_threshold;
+  p.geo_score !== null &&
+  p.geo_threshold !== undefined &&
+  p.geo_score >= p.geo_threshold;
 
 const hasAllowedRank = (
   p: NativePrediction,

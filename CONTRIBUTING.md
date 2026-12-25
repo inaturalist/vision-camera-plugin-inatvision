@@ -153,6 +153,7 @@ The `package.json` file contains various scripts for common tasks:
 - `yarn pods`: install CocoaPods for the example app.
 - `yarn add-example-model`: download the model files for the example app (`--platform android|ios`).
 - `yarn example test:harness:ios` / `yarn example test:harness:android`: run the on-device tests.
+- `yarn example test:observations:ios` / `yarn example test:observations:android`: download photos of observations, run the on-device tests of the observations suite, and delete the photos again. Use this to [check a new model](example/__tests__/README.md#checking-a-new-model).
 
 ### Sending a pull request
 

@@ -96,6 +96,18 @@ export function commonAncestorFromPredictions<T extends NativePrediction>(
   );
 }
 
+/**
+ * Whether the geomodel expects the taxon nearby. 0 is a score and a threshold
+ * like any other, as on the native side.
+ */
+function isExpectedNearby(prediction: NativePrediction): boolean {
+  return (
+    typeof prediction.geo_score === 'number' &&
+    typeof prediction.geo_threshold === 'number' &&
+    prediction.geo_score >= prediction.geo_threshold
+  );
+}
+
 const commonAncestorScoreThreshold = 0.78;
 const commonAncestorRankLevelMin = 20;
 const commonAncestorRankLevelMax = 33;
@@ -106,11 +118,8 @@ export function commonAncestorFromAggregatedScores<T extends NativePrediction>(
   // As in the vision API:
   // # if using combined scores to aggregate, and there are taxa expected nearby,
   // # then add a query filter to only look at nearby taxa as common ancestor candidates
-  const filterForNearby = predictions.some(
-    (prediction) =>
-      prediction.geo_score &&
-      prediction.geo_threshold &&
-      prediction.geo_score >= prediction.geo_threshold,
+  const filterForNearby = predictions.some((prediction) =>
+    isExpectedNearby(prediction),
   );
   // Filter and sort candidates
   const commonAncestorCandidates = predictions
@@ -123,10 +132,7 @@ export function commonAncestorFromAggregatedScores<T extends NativePrediction>(
           : commonAncestorRankType !== COMMON_ANCESTOR_RANK_TYPE.UNRESTRICTED
             ? prediction.rank_level <= commonAncestorRankLevelMax
             : true) &&
-        (!filterForNearby ||
-          (prediction.geo_score &&
-            prediction.geo_threshold &&
-            prediction.geo_score >= prediction.geo_threshold)),
+        (!filterForNearby || isExpectedNearby(prediction)),
     )
     .sort((a, b) => a.rank_level - b.rank_level);
   const commonAncestor = commonAncestorCandidates[0];

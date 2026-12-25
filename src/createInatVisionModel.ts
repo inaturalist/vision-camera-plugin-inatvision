@@ -2,17 +2,14 @@ import type { Frame } from 'react-native-vision-camera';
 import { createSynchronizable } from 'react-native-worklets';
 
 import { factory } from './factory';
+import { toNativePrediction } from './formatPredictions';
 import { lookUpLocation } from './lookUpLocation';
 import {
   handleImageResult,
   nativeImageOptions,
   withCellLocation,
 } from './predictImage';
-import {
-  handleResult,
-  nativeFrameOptions,
-  toNativePrediction,
-} from './predictFrame';
+import { handleResult, nativeFrameOptions } from './predictFrame';
 import type { StoredResult } from './predictFrame';
 import type { InatVisionModel } from './specs/InatVisionModel';
 import type { ModelOptions } from './specs/ModelOptions';

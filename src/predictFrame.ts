@@ -1,13 +1,11 @@
 import type { Synchronizable } from 'react-native-worklets';
 
-import { scalePrediction, scaleTopLeafCombinedScore } from './scalePrediction';
+import { formatBestBranch, toNativePrediction } from './formatPredictions';
+import { scaleTopLeafCombinedScore } from './scalePrediction';
 import type { NativeFrameOptions } from './specs/NativeFrameOptions';
 import type { NativePrediction } from './specs/NativePrediction';
 import type { NativeResult } from './specs/NativeResult';
-import type { NativeTaxonPrediction } from './specs/NativeTaxonPrediction';
 import type { Options } from './specs/Options';
-import { mapLevelToRank } from './specs/Rank';
-import type { RANK_LEVEL } from './specs/Rank';
 import type { Result } from './specs/Result';
 
 /**
@@ -22,23 +20,6 @@ export interface StoredResult extends Omit<Result, 'predictions'> {
    * with only a kingdom would beat one with a species.
    */
   bestBranchLeafScore: number;
-}
-
-/**
- * A prediction of the native side with the name of its rank. The native side
- * sends only the rank level.
- */
-export function toNativePrediction(
-  prediction: NativeTaxonPrediction,
-): NativePrediction {
-  'worklet';
-  const rankLevel = prediction.rank_level as RANK_LEVEL;
-  return {
-    ...prediction,
-    rank_level: rankLevel,
-    geo_score: prediction.geo_score ?? null,
-    rank: mapLevelToRank[rankLevel],
-  };
 }
 
 /**
@@ -162,17 +143,11 @@ export function handleResult(
   }
 
   const best = selectBestResult(storedResults, result, maxNumStoredResults);
-
-  const predictions = best.predictions
-    // only KPCOFGS ranks qualify as "top" predictions
-    // in the iNat taxonomy, KPCOFGS ranks are 70,60,50,40,30,20,10
-    .filter((prediction) => prediction.rank_level % 10 === 0)
-    .map((prediction) => scalePrediction(prediction));
   return {
     options: best.options,
     timestamp: best.timestamp,
     timeElapsed: best.timeElapsed,
-    predictions,
+    predictions: formatBestBranch(best.predictions),
     topLeafCombinedScore: scaleTopLeafCombinedScore(best.topLeafCombinedScore),
   };
 }

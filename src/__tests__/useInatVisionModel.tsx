@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { Activity, StrictMode } from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ReactTestRenderer } from 'react-test-renderer';
 
@@ -243,6 +243,41 @@ describe('useInatVisionModel', () => {
     await first.resolve();
     expect(currentState()).toEqual(loading);
     expect(first.dispose).toHaveBeenCalledTimes(1);
+
+    await second.resolve();
+    expect(currentState()?.state).toBe('ready');
+    expect(second.dispose).not.toHaveBeenCalled();
+  });
+
+  it('does not return a disposed model when it is shown again', async () => {
+    const renderActivity = (mode: 'visible' | 'hidden') =>
+      act(async () => {
+        const element = (
+          <Activity mode={mode}>
+            <TestComponent options={modelOptions} />
+          </Activity>
+        );
+        if (renderer) {
+          renderer.update(element);
+        } else {
+          renderer = create(element);
+        }
+      });
+    const first = mockNextLoad();
+    await renderActivity('visible');
+    await first.resolve();
+    const disposed = currentState()?.model;
+    expect(disposed).toBeDefined();
+
+    // Runs the cleanup of the effect, but keeps the state
+    await renderActivity('hidden');
+    expect(first.dispose).toHaveBeenCalledTimes(1);
+    renders = [];
+    const second = mockNextLoad();
+    await renderActivity('visible');
+
+    expect(renders.map(({ result }) => result.model)).not.toContain(disposed);
+    expect(currentState()).toEqual(loading);
 
     await second.resolve();
     expect(currentState()?.state).toBe('ready');

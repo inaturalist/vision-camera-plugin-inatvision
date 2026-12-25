@@ -45,6 +45,7 @@ Dispose every frame, also while the model is loading and when `predict` throws. 
   ```
 
   Invalid options reject the promise, they no longer throw before one is returned. `useGeomodel: true` rejects for a model created without a `geomodelPath`.
+
 - `getPredictionsForLocation(options)` is `model.predictLocation({ location })`, on a model created with a `geomodelPath`:
 
   ```diff
@@ -53,6 +54,7 @@ Dispose every frame, also while the model is loading and when `predict` throws. 
   ```
 
   An invalid location rejects the promise, it no longer throws before one is returned. `result.options` holds only the `location` that was predicted for.
+
 - `addLogListener` returns a subscription, as the listeners of VisionCamera do. `removeLogListener()` is gone:
 
   ```diff
@@ -63,6 +65,7 @@ Dispose every frame, also while the model is loading and when `predict` throws. 
   ```
 
   A second `addLogListener` adds a listener, it no longer replaces the first.
+
 - The option types changed with it: `OptionsForLocation` has only `location`, `OptionsForImage` and `GeomodelOptions` have no `version` and no paths, `Options` has no `version`, `modelPath`, `taxonomyPath` and `geomodelPath`, `ModelOptions` has them. `Options` and `OptionsForImage` have no `confidenceThreshold`, and `Options` has no `taxonomyRollupCutoff`.
 
 # Unreleased: stricter TypeScript types
@@ -80,9 +83,7 @@ Nothing of this changes at runtime. TypeScript code may need these changes:
 
 ```ts
 const geomodelOptions: GeomodelOptions =
-  useGeomodel && location
-    ? { useGeomodel: true, location }
-    : {};
+  useGeomodel && location ? { useGeomodel: true, location } : {};
 const result = await model.predictImage({ uri, ...geomodelOptions });
 ```
 
@@ -109,12 +110,12 @@ Use the taxonomy CSV produced by `scripts/createTaxonomy.js` (`taxonomy_with_thr
 
 ## Peer dependency changes
 
-| Package | 6.x | 7.x |
-|---------|-----|-----|
-| `react-native-vision-camera` | `>=4.1.0` | `>=5.2.5 <5.2.6` |
-| Worklets | `react-native-worklets-core` | `react-native-worklets` |
-| Nitro | — | `react-native-nitro-modules >=0.37.2` (required for frames) |
-| Node.js | `>=20` | `>=22.11.0` |
+| Package                      | 6.x                          | 7.x                                                         |
+| ---------------------------- | ---------------------------- | ----------------------------------------------------------- |
+| `react-native-vision-camera` | `>=4.1.0`                    | `>=5.2.5 <5.2.6`                                            |
+| Worklets                     | `react-native-worklets-core` | `react-native-worklets`                                     |
+| Nitro                        | —                            | `react-native-nitro-modules >=0.37.2` (required for frames) |
+| Node.js                      | `>=20`                       | `>=22.11.0`                                                 |
 
 Also install `react-native-vision-camera-worklets` alongside Vision Camera 5.
 
@@ -150,7 +151,7 @@ const frameProcessor = useFrameProcessor((frame) => {
   runOnJS(setPredictions)(result.predictions);
 }, []);
 
-<Camera frameProcessor={frameProcessor} />
+<Camera frameProcessor={frameProcessor} />;
 ```
 
 **After (7.0 / Vision Camera 5):**
@@ -174,7 +175,7 @@ const frameOutput = useFrameOutput({
   },
 });
 
-<Camera outputs={[frameOutput]} />
+<Camera outputs={[frameOutput]} />;
 ```
 
 Key differences:

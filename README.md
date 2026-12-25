@@ -15,6 +15,7 @@ A [VisionCamera](https://github.com/margelo/react-native-vision-camera) Frame Pr
 ```
 
 2. Install the plugin:
+
 ```sh
 npm install
 cd ios && pod install
@@ -72,20 +73,25 @@ function Camera() {
 ```ts
 import { createInatVisionModel } from 'vision-camera-plugin-inatvision';
 
-const model = await createInatVisionModel({ version: '2.30', modelPath, taxonomyPath, geomodelPath });
+const model = await createInatVisionModel({
+  version: '2.30',
+  modelPath,
+  taxonomyPath,
+  geomodelPath,
+});
 // ...
 model.dispose();
 ```
 
 A model has these methods:
 
-| Method | Returns | |
-|--------|---------|---|
-| `predict(frame, options?)` | `Result` | Predicts on a camera frame. A worklet. Returns the best of the last `numStoredResults` frames. |
-| `predictImage({ uri, ...options })` | `Promise<ResultForImage>` | Predicts on an image file. With `mode: MODE.COMMON_ANCESTOR` the result has the top leaf taxa and their `commonAncestor`. |
-| `predictLocation({ location })` | `Promise<ResultForLocation>` | The taxa the geomodel expects at a location. |
-| `resetStoredResults()` | | Forgets the frame results `predict` has stored. |
-| `dispose()` | | Releases the model files. Predicting afterwards throws or rejects. |
+| Method                              | Returns                      |                                                                                                                           |
+| ----------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `predict(frame, options?)`          | `Result`                     | Predicts on a camera frame. A worklet. Returns the best of the last `numStoredResults` frames.                            |
+| `predictImage({ uri, ...options })` | `Promise<ResultForImage>`    | Predicts on an image file. With `mode: MODE.COMMON_ANCESTOR` the result has the top leaf taxa and their `commonAncestor`. |
+| `predictLocation({ location })`     | `Promise<ResultForLocation>` | The taxa the geomodel expects at a location.                                                                              |
+| `resetStoredResults()`              |                              | Forgets the frame results `predict` has stored.                                                                           |
+| `dispose()`                         |                              | Releases the model files. Predicting afterwards throws or rejects.                                                        |
 
 To combine the vision scores with the geomodel, create the model with a `geomodelPath` and pass `useGeomodel: true` and a `location`. It can be switched per call. A frame needs a location with an `elevation`, which `getCellLocation` looks up:
 

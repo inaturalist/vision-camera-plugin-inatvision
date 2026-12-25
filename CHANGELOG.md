@@ -86,7 +86,7 @@ in case of vulnerabilities.
 - Breaking: the `confidenceThreshold` option of frames and images. The native side only returns taxa of the best branch that score above 70, the previous default for images. Frames returned every taxon of the best branch by default. See MIGRATION.md
 - Breaking: the `taxonomyRollupCutoff` option of frames. The cutoff is always the top combined score * 0.001, as it was by default
 - Support for cv models 1.0, 2.3, 2.4, 2.13 and 2.20. Only `2.30` and `small_2` (the example model) are accepted for `version`
-- 32-bit x86 Android (emulators) from the default `reactNativeArchitectures` of the library and the example app, ahead of LiteRT 2, which has no x86 build
+- 32-bit x86 Android (emulators) from the default `reactNativeArchitectures` of the library and the example app. Only old emulators use it
 
 ## [8.0.0] - 2026-12-15
 

@@ -131,6 +131,17 @@ describe('predict', () => {
     });
   });
 
+  it.each([undefined, null])(
+    'passes no filter for a filterByTaxonId of %p',
+    (filterByTaxonId) => {
+      predictFrame.mockReturnValue(mockNativeResult(0.5));
+
+      model.predict(mockFrame, { filterByTaxonId });
+
+      expect(predictFrame.mock.calls[0][1].filterByTaxonId).toBeUndefined();
+    },
+  );
+
   it('takes no options', () => {
     predictFrame.mockReturnValue(mockNativeResult(0.5));
 
@@ -293,6 +304,28 @@ describe('numStoredResults', () => {
     // The score belongs to the frame the predictions come from
     expect(result.topLeafCombinedScore).toBe(45);
   });
+
+  // With 5 stored results, a frame counts 12.5 % less for every newer one: the
+  // frame with 0.5 counts as 0.4375
+  it.each([
+    { current: 0.4, expected: 50 },
+    { current: 0.45, expected: 45 },
+  ])(
+    'returns the score $expected when a frame with $current follows one with 0.5',
+    ({ current, expected }) => {
+      predictFrame
+        .mockReturnValueOnce(mockNativeResult(0.1))
+        .mockReturnValueOnce(mockNativeResult(0.5))
+        .mockReturnValueOnce(mockNativeResult(current));
+      const options = { numStoredResults: 5 };
+
+      model.predict(mockFrame, options);
+      model.predict(mockFrame, options);
+      const result = model.predict(mockFrame, options);
+
+      expect(result.predictions[0]?.score).toBe(expected);
+    },
+  );
 
   // The native side leaves out the taxa at or below the threshold
   it('returns a frame with a species before a more certain one without', () => {

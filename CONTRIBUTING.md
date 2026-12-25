@@ -98,7 +98,6 @@ To edit the Objective-C or Swift files, open `example/ios/VisionCameraPluginInat
 
 To edit the Java or Kotlin files, open `example/android` in Android studio and find the source files at `vision-camera-plugin-inatvision` under `Android`.
 
-
 ### Commit message convention
 
 We follow the [conventional commits specification](https://www.conventionalcommits.org/en) for our commit messages:

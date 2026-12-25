@@ -1,30 +1,47 @@
 # Changelog
+
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Types of changes
+
 ### Added
+
 for new features.
+
 ### Changed
+
 for changes in existing functionality.
+
 ### Deprecated
+
 for soon-to-be removed features.
+
 ### Removed
+
 for now removed features.
+
 ### Fixed
+
 for any bug fixes.
+
 ### Security
+
 in case of vulnerabilities.
 
 ## [Unreleased] - YYYY-MM-DD
+
 ### Added
+
 - `createInatVisionModel` and the `useInatVisionModel` hook load the model files once and return an `InatVisionModel`. Its `dispose()` releases them
 - `topLeafCombinedScore` on results of frame and image predictions
 - Exported the types `Options`, `OptionsForImage`, `OptionsForLocation`, `RANK` and `RANK_LEVEL`
 - `NativePrediction` type for predictions with unscaled scores. `scalePrediction`, `limitLeafPredictionsThatIncludeHumans`, `commonAncestorFromPredictions` and `commonAncestorFromAggregatedScores` accept it
+
 ### Changed
+
 - Updated example app and dev dependencies to React Native 0.86.3
 - Android: the library is compiled for Java 17 instead of 1.8
 - The `exports` entry that points at `src/` uses the condition `vision-camera-plugin-inatvision-source` instead of `source`
@@ -39,7 +56,9 @@ in case of vulnerabilities.
 - Breaking (types only): `version` is typed as `ModelVersion` (`'2.30' | 'small_2'`) instead of `string`
 - Breaking (types only): `useGeomodel: true` requires `location` in the option types (`GeomodelOptions`). It was already required at runtime
 - Breaking (types only): predicting a location resolves with the new `ResultForLocation` type instead of `Result`. It never had a `timestamp`, and its predictions are `NativePrediction`s without `combined_score` whose `geo_score` is a fraction of 1. The values returned are unchanged
+
 ### Fixed
+
 - The same error messages on Android and iOS: `Failed to load the vision model at <path>`, `Failed to load the taxonomy at <path>`, `Failed to load the geomodel at <path>` and `Could not read the image at <uri>`. Android reported a failed model as `Android version is too old - needs to be at least 6.0`
 - iOS: a taxonomy file that is missing, unreadable or without taxa rejects the creation of the model. It stopped the app in debug builds and was ignored in release builds
 - A malformed taxonomy file rejects the creation of the model, for example with a taxon without a `taxon_id`, a parent that is not in the file, the id of Life (48460) or leaf ids that are not 0 to the number of leaves. Predicting with it stopped the app on iOS and returned no predictions on Android
@@ -61,51 +80,80 @@ in case of vulnerabilities.
 - `model.predict` throws for a `numStoredResults` that is not a non-negative integer. A negative number made the frame processor loop forever, and `NaN` or `Infinity` made it store every frame
 - `cropRatio` throws for `NaN` and for values that are not numbers, such as `'0.5'`. These passed validation and reached the native side
 - A `location` with a latitude outside -90 to 90 or a longitude outside -180 to 180 throws. Such coordinates were silently wrapped around the globe, and infinite ones failed with an H3 error
+
 ### Removed
+
 - Breaking: the `confidenceThreshold` option of frames and images. The native side only returns taxa of the best branch that score above 70, the previous default for images. Frames returned every taxon of the best branch by default. See MIGRATION.md
 - Breaking: the `taxonomyRollupCutoff` option of frames. The cutoff is always the top combined score * 0.001, as it was by default
 - Support for cv models 1.0, 2.3, 2.4, 2.13 and 2.20. Only `2.30` and `small_2` (the example model) are accepted for `version`
-- 32-bit x86 Android (emulators) from the default `reactNativeArchitectures` of the library and the example app, ahead of LiteRT 2, which has no x86 build
+- 32-bit x86 Android (emulators) from the default `reactNativeArchitectures` of the library and the example app. Only old emulators use it
+
 ## [8.0.0] - 2026-12-15
+
 ### Changed
+
 - Updated example app and dev dependencies to React Native 0.85.3
 - Updated to VisionCamera 5.2.5, Nitro 0.37.2 and NitroImage 0.15.2
 - Breaking: iOS now reads the same `taxonomy.csv` file as Android, `taxonomyPath` must point to the .csv file instead of `taxonomy.json` on iOS
+
 ## [7.0.0] - 2026-09-06
+
 ### Added
+
 - Nitro hybrid frame processor for Vision Camera 5
 - `getCellLocation` helper for geomodel use with the frame processor
+
 ### Changed
+
 - Breaking: Migrated to Vision Camera 5 (`useFrameOutput` instead of `useFrameProcessor`)
 - Breaking: Replaced `react-native-worklets-core` with `react-native-worklets`
 - Breaking: Added `react-native-nitro-modules` peer dependency for the frame processor path
 - Breaking: Node.js >= 22.11.0 required
+
 ### Removed
+
 - Vision Camera 4 frame processor plugin registration
 - `react-native-worklets-core` peer dependency
+
 ## [6.0.0] - 2026-07-08
+
 ### Changed
+
 - Breaking: Changed to use LiteRT instead of tensorflow-lite on Android. Set version with `litertVersion` property instead of `tensorflowVersion`.
 - Updated peer dependencies to latest versions.
 - Fixed: Model being put into memory twice in one session on iOS
+
 ## [5.3.0] - 2025-08-29
+
 ### Changed
+
 - Updated react-native-vision-camera dependency to >= v4.1.0 this includes native handling of camera orientation
+
 ### Removed
+
 - patchedOrientationAndroid property
 - Custom INatVisionError class
+
 ## [5.2.0] - 2025-03-09
+
 ### Removed
+
 - Two properties (`iconic_class_id` and `spatial_class_id`) from `Prediction` and taxonomy file
+
 ## [5.1.0] - 2025-03-09
+
 ### Added
+
 - Support for cv model 2.20
+
 ## [5.0.0] - 2025-02-28
+
 ### Added
+
 - Common ancestor calculation for predictions from image file
 - iOS now also returns ancestor_ids for predictions
+
 ### Changed
+
 - Breaking: Prediction scores are now in range of 0-100
 - Prediction from image file now uses top score * 0.001 as threshold for filtering before aggregating scores up the taxonomic tree
-
-

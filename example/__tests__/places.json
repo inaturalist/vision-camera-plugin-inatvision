@@ -1,0 +1,172 @@
+[
+  {
+    "place": "San Francisco",
+    "location": {
+      "latitude": 37.77,
+      "longitude": -122.42
+    },
+    "species": [
+      {
+        "taxonId": 36204,
+        "name": "Sceloporus occidentalis"
+      },
+      {
+        "taxonId": 53348,
+        "name": "Aesculus californica"
+      }
+    ]
+  },
+  {
+    "place": "New York",
+    "location": {
+      "latitude": 40.78,
+      "longitude": -73.97
+    },
+    "species": [
+      {
+        "taxonId": 46217,
+        "name": "Tamias striatus"
+      },
+      {
+        "taxonId": 27186,
+        "name": "Plethodon cinereus"
+      }
+    ]
+  },
+  {
+    "place": "La Selva, Costa Rica",
+    "location": {
+      "latitude": 10.43,
+      "longitude": -84.0
+    },
+    "species": [
+      {
+        "taxonId": 18796,
+        "name": "Ramphastos sulfuratus"
+      },
+      {
+        "taxonId": 66278,
+        "name": "Oophaga pumilio"
+      }
+    ]
+  },
+  {
+    "place": "Rio de Janeiro",
+    "location": {
+      "latitude": -22.95,
+      "longitude": -43.2
+    },
+    "species": [
+      {
+        "taxonId": 10055,
+        "name": "Ramphocelus bresilius"
+      },
+      {
+        "taxonId": 12738,
+        "name": "Turdus rufiventris"
+      }
+    ]
+  },
+  {
+    "place": "London",
+    "location": {
+      "latitude": 51.5,
+      "longitude": -0.13
+    },
+    "species": [
+      {
+        "taxonId": 13094,
+        "name": "Erithacus rubecula"
+      },
+      {
+        "taxonId": 144849,
+        "name": "Cyanistes caeruleus"
+      }
+    ]
+  },
+  {
+    "place": "Skukuza, Kruger National Park",
+    "location": {
+      "latitude": -24.99,
+      "longitude": 31.59
+    },
+    "species": [
+      {
+        "taxonId": 42278,
+        "name": "Aepyceros melampus"
+      },
+      {
+        "taxonId": 5479,
+        "name": "Tockus leucomelas"
+      }
+    ]
+  },
+  {
+    "place": "Bengaluru",
+    "location": {
+      "latitude": 12.97,
+      "longitude": 77.59
+    },
+    "species": [
+      {
+        "taxonId": 45938,
+        "name": "Funambulus palmarum"
+      },
+      {
+        "taxonId": 4993,
+        "name": "Ardeola grayii"
+      }
+    ]
+  },
+  {
+    "place": "Tokyo",
+    "location": {
+      "latitude": 35.68,
+      "longitude": 139.75
+    },
+    "species": [
+      {
+        "taxonId": 144910,
+        "name": "Hypsipetes amaurotis"
+      },
+      {
+        "taxonId": 792952,
+        "name": "Yungipicus kizuki"
+      }
+    ]
+  },
+  {
+    "place": "Sydney",
+    "location": {
+      "latitude": -33.87,
+      "longitude": 151.21
+    },
+    "species": [
+      {
+        "taxonId": 146186,
+        "name": "Intellagama lesueurii"
+      },
+      {
+        "taxonId": 12231,
+        "name": "Manorina melanocephala"
+      }
+    ]
+  },
+  {
+    "place": "Wellington",
+    "location": {
+      "latitude": -41.29,
+      "longitude": 174.78
+    },
+    "species": [
+      {
+        "taxonId": 12580,
+        "name": "Prosthemadera novaeseelandiae"
+      },
+      {
+        "taxonId": 404899,
+        "name": "Piper excelsum"
+      }
+    ]
+  }
+]

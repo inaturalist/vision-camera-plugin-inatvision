@@ -1,0 +1,101 @@
+[
+  {
+    "id": 137834274,
+    "group": "plant",
+    "taxonId": 61977,
+    "name": "Orobanche hederae",
+    "exampleModel": false,
+    "location": {
+      "latitude": 37.87,
+      "longitude": -122.27
+    }
+  },
+  {
+    "id": 3485073,
+    "group": "plant",
+    "taxonId": 47911,
+    "name": "Asclepias syriaca",
+    "exampleModel": true,
+    "location": {
+      "latitude": 39.98,
+      "longitude": -90.38
+    }
+  },
+  {
+    "id": 4953316,
+    "group": "insect",
+    "taxonId": 246082,
+    "name": "Chrysocale principalis",
+    "exampleModel": false,
+    "location": {
+      "latitude": 19.56,
+      "longitude": -100.3
+    }
+  },
+  {
+    "id": 140247122,
+    "group": "insect",
+    "taxonId": 48662,
+    "name": "Danaus plexippus",
+    "exampleModel": false,
+    "location": {
+      "latitude": 36.71,
+      "longitude": -4.55
+    }
+  },
+  {
+    "id": 2643958,
+    "group": "bird",
+    "taxonId": 4763,
+    "name": "Sarcoramphus papa",
+    "exampleModel": false,
+    "location": {
+      "latitude": 10.69,
+      "longitude": -84.18
+    }
+  },
+  {
+    "id": 68803218,
+    "group": "bird",
+    "taxonId": 4756,
+    "name": "Cathartes aura",
+    "exampleModel": true,
+    "location": {
+      "latitude": 35.64,
+      "longitude": -121.19
+    }
+  },
+  {
+    "id": 16046036,
+    "group": "mammal",
+    "taxonId": 41967,
+    "name": "Panthera tigris",
+    "exampleModel": false,
+    "location": {
+      "latitude": 19.89,
+      "longitude": 78.51
+    }
+  },
+  {
+    "id": 32460005,
+    "group": "fish",
+    "taxonId": 111716,
+    "name": "Rhinomuraena quaesita",
+    "exampleModel": false,
+    "location": {
+      "latitude": -8.28,
+      "longitude": 115.6
+    }
+  },
+  {
+    "id": 43340772,
+    "group": "fish",
+    "taxonId": 354395,
+    "name": "Boleophthalmus pectinirostris",
+    "exampleModel": false,
+    "location": {
+      "latitude": 22.5,
+      "longitude": 114.03
+    }
+  }
+]

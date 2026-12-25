@@ -56,7 +56,10 @@ const permissions = selectedRunner === 'android';
 
 const isCI = process.env.CI === 'true';
 const bundleStartTimeout = isCI ? 90000 : 15000;
-const bridgeTimeout = isCI ? 120000 : 45000;
+// A file has to finish within this time. The observations suite needs about a
+// minute on Android with a full geomodel, which expects many species at a place.
+const bridgeTimeout =
+  isCI || process.env.HARNESS_OBSERVATIONS === 'true' ? 120000 : 45000;
 const maxAppRestarts = isCI ? 4 : 2;
 
 const androidDevice =

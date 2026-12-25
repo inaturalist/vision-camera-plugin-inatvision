@@ -9,22 +9,26 @@ import { CachesDirectoryPath, downloadFile } from '@dr.pogodin/react-native-fs';
 export const EXPECTED_TAXON_ID = 6930;
 
 /**
- * Copies the fixture image from the Metro dev server onto the device and
- * returns its `file://` URI, the format the native image loaders expect.
+ * Copies an image in the fixtures folder, by default the fixture image, from
+ * the Metro dev server onto the device and returns its `file://` URI, the
+ * format the native image loaders expect.
  *
  * In a debug build `Image.resolveAssetSource` resolves bundled assets to an
  * http URL on the Metro server, so no native project changes are needed.
+ * Metro serves the other files in the folder too, so an image that is not in
+ * git does not need a `require`, which would break the bundle without it.
  */
-export async function stageFixture(): Promise<string> {
+export async function stageFixture(name = 'fixture.jpg'): Promise<string> {
   const source = Image.resolveAssetSource(require('./fixtures/fixture.jpg'));
-  const toFile = `${CachesDirectoryPath}/harness-fixture.jpg`;
+  const fromUrl = source.uri.replace('fixture.jpg', name);
+  const toFile = `${CachesDirectoryPath}/harness-${name.replace('/', '-')}`;
   const { statusCode } = await downloadFile({
-    fromUrl: source.uri,
+    fromUrl,
     toFile,
   }).promise;
   if (statusCode !== 200) {
     throw new Error(
-      `Downloading fixture from ${source.uri} failed with status ${statusCode}`,
+      `Downloading fixture from ${fromUrl} failed with status ${statusCode}`,
     );
   }
   return `file://${toFile}`;

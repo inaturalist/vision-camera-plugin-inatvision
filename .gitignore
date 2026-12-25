@@ -94,3 +94,6 @@ android/generated
 
 # Harness CI debugging output (example/scripts/run-harness-android-ci.sh)
 harness-artifacts/
+
+# Photos of observations (example/scripts/test-observations.js)
+example/__tests__/fixtures/observations-*/

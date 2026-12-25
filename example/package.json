@@ -10,7 +10,9 @@
     "pods": "pod-install --quiet",
     "test:harness": "react-native-harness",
     "test:harness:android": "react-native-harness --harnessRunner android",
-    "test:harness:ios": "react-native-harness --harnessRunner ios"
+    "test:harness:ios": "react-native-harness --harnessRunner ios",
+    "test:observations:android": "node scripts/test-observations.js android",
+    "test:observations:ios": "node scripts/test-observations.js ios"
   },
   "dependencies": {
     "@dr.pogodin/react-native-fs": "2.38.2",

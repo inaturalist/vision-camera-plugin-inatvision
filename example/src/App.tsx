@@ -259,6 +259,8 @@ export default function App(): React.JSX.Element {
           .sort((a, b) => b.geo_score - a.geo_score)
           .slice(0, 100);
         setResult(filteredResults);
+        // Of an earlier image
+        setCommonAncestor(undefined);
         setViewStatus(VIEW_STATUS.RESULT);
       })
       .catch((err) => {

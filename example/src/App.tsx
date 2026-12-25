@@ -102,6 +102,7 @@ export default function App(): React.JSX.Element {
   // does not use useInatVisionModel
   const [model, setModel] = useState<InatVision.InatVisionModel>();
   useEffect(() => {
+    let isCanceled = false;
     const created = ensureModelFiles().then(() =>
       InatVision.createInatVisionModel({
         version: modelVersion,
@@ -112,6 +113,10 @@ export default function App(): React.JSX.Element {
     );
     created
       .then((createdModel) => {
+        // It is disposed when it finishes loading after the cleanup
+        if (isCanceled) {
+          return;
+        }
         console.log('CV Model, and geomodel, and taxonomy loaded.');
         setModel(createdModel);
       })
@@ -120,6 +125,9 @@ export default function App(): React.JSX.Element {
         Alert.alert('Model files not loaded');
       });
     return () => {
+      isCanceled = true;
+      // Fast Refresh runs the effect again and keeps the state
+      setModel(undefined);
       created.then(
         (createdModel) => createdModel.dispose(),
         () => undefined,

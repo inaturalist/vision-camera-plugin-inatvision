@@ -33,6 +33,7 @@ Dispose every frame, also while the model is loading and when `predict` throws. 
 
 - `useInatVisionModel` returns `{ state: 'loading' | 'ready' | 'error', model, error }`, loads a new model when an option changes and disposes the model when the component unmounts. Outside of a component use `await createInatVisionModel(options)` and call `model.dispose()` yourself.
 - The files have to exist when the model is created. A missing file fails there, not on the first frame.
+- `version` has to be `'2.30'` or `'small_2'` (the example model). The cv models 1.0, 2.3, 2.4, 2.13 and 2.20 are no longer supported: creating a model with one of them rejects. Ship the 2.30 model files with the app and pass `'2.30'`.
 - `geomodelPath` is optional. Without it, `useGeomodel: true` throws. With it, `useGeomodel` can still be switched per frame.
 - With `useGeomodel: true` the `location` needs an `elevation`: pass the result of `getCellLocation`.
 - `confidenceThreshold` and `taxonomyRollupCutoff` are gone. The threshold is always 70, which was the default for images. For frames the default was 0: leaving the option out returned every taxon of the best branch, now only those that score above 70. JavaScript code that still passes the options gets no error, they are ignored.

@@ -21,6 +21,33 @@
 @property float taxonomyRollupCutoff;
 @end
 
+// The scores of the taxa that are left after the cutoff, by taxon id. There are no
+// geo scores without a geomodel, and no geo threshold when neither the taxon nor a
+// leaf below it that is left has one.
+@interface VCPTaxonScores : NSObject
+@property(nonatomic, readonly) NSDictionary<NSNumber*, NSNumber*>* combined;
+@property(nonatomic, readonly) NSDictionary<NSNumber*, NSNumber*>* vision;
+@property(nonatomic, readonly) NSDictionary<NSNumber*, NSNumber*>* geo;
+@property(nonatomic, readonly) NSDictionary<NSNumber*, NSNumber*>* geoThresholds;
+@end
+
+@implementation VCPTaxonScores
+
+- (instancetype)initWithCombined:(NSDictionary<NSNumber*, NSNumber*>*)combined
+                          vision:(NSDictionary<NSNumber*, NSNumber*>*)vision
+                             geo:(NSDictionary<NSNumber*, NSNumber*>*)geo
+                   geoThresholds:(NSDictionary<NSNumber*, NSNumber*>*)geoThresholds {
+  if (self = [super init]) {
+    _combined = [combined copy];
+    _vision = [vision copy];
+    _geo = [geo copy];
+    _geoThresholds = [geoThresholds copy];
+  }
+  return self;
+}
+
+@end
+
 // The number as a 32 bit float, as the scores are computed. Nil stays nil.
 static NSNumber* VCPFloatNumber(NSNumber* number) {
   return number != nil ? @(number.floatValue) : nil;
@@ -215,21 +242,17 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
 }
 
 - (NSArray*)inflateCommonAncestorFromClassification:(MLMultiArray*)classification visionScores:(MLMultiArray*)visionScores geoScores:(MLMultiArray*)geoScores {
-  NSDictionary* aggregatedScores = [self aggregateAndNormalizeScores:classification visionScores:visionScores geoScores:geoScores];
-  NSDictionary* combinedScoresDict = aggregatedScores[@"aggregatedCombinedScores"];
-  NSDictionary* visionScoresDict = aggregatedScores[@"aggregatedVisionScores"];
-  NSDictionary* geoScoresDict = aggregatedScores[@"aggregatedGeoScores"];
-  NSDictionary* geoThresholdsDict = aggregatedScores[@"aggregatedGeoThresholds"];
+  VCPTaxonScores* scores = [self aggregateAndNormalizeScores:classification visionScores:visionScores geoScores:geoScores];
 #ifdef DEBUG
-  NSLog(@"Number of nodes in combinedScoresDict: %lu", (unsigned long)combinedScoresDict.count);
+  NSLog(@"Number of nodes in combinedScores: %lu", (unsigned long)scores.combined.count);
 #endif
   NSMutableArray* scoresArray = [NSMutableArray array];
-  for (NSNumber* taxonId in combinedScoresDict.allKeys) {
+  for (NSNumber* taxonId in scores.combined.allKeys) {
     VCPNode* node = self.nodesByTaxonId[taxonId];
-    NSNumber* combinedScore = combinedScoresDict[taxonId];
-    NSNumber* visionScore = visionScoresDict[taxonId];
-    NSNumber* geoScore = geoScoresDict[taxonId];
-    NSNumber* geoThreshold = geoThresholdsDict[taxonId];
+    NSNumber* combinedScore = scores.combined[taxonId];
+    NSNumber* visionScore = scores.vision[taxonId];
+    NSNumber* geoScore = scores.geo[taxonId];
+    NSNumber* geoThreshold = scores.geoThresholds[taxonId];
     node.geoThreshold = geoThreshold;
     VCPPrediction* prediction = [[VCPPrediction alloc] initWithNode:node
                                                               score:combinedScore.floatValue
@@ -241,14 +264,14 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
 }
 
 - (NSArray*)inflateTopBranchFromClassification:(MLMultiArray*)classification visionScores:(MLMultiArray*)visionScores geoScores:(MLMultiArray*)geoScores {
-  NSDictionary* aggregatedScores = [self aggregateAndNormalizeScores:classification visionScores:visionScores geoScores:geoScores];
-  return [self buildBestBranchFromScores:aggregatedScores];
+  VCPTaxonScores* scores = [self aggregateAndNormalizeScores:classification visionScores:visionScores geoScores:geoScores];
+  return [self buildBestBranchFromScores:scores];
 }
 
-- (NSDictionary*)aggregateScores:(MLMultiArray*)classification
-                    visionScores:(MLMultiArray*)visionScores
-                       geoScores:(MLMultiArray*)geoScores
-                     currentNode:(VCPNode*)node {
+- (VCPTaxonScores*)aggregateScores:(MLMultiArray*)classification
+                      visionScores:(MLMultiArray*)visionScores
+                         geoScores:(MLMultiArray*)geoScores
+                       currentNode:(VCPNode*)node {
   NSMutableDictionary* aggregatedCombinedScores = [NSMutableDictionary dictionary];
   NSMutableDictionary* aggregatedVisionScores = [NSMutableDictionary dictionary];
   NSMutableDictionary* aggregatedGeoScores = [NSMutableDictionary dictionary];
@@ -260,25 +283,21 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
     float thisGeoScore = 0.0f;
     float thisGeoThreshold = INFINITY;
     for (VCPNode* child in node.children) {
-      NSDictionary* childScores = [self aggregateScores:classification visionScores:visionScores geoScores:geoScores currentNode:child];
-      NSDictionary* aggregatedChildCombinedScores = childScores[@"aggregatedCombinedScores"];
-      NSNumber* childCombinedScore = aggregatedChildCombinedScores[child.taxonId];
+      VCPTaxonScores* childScores = [self aggregateScores:classification visionScores:visionScores geoScores:geoScores currentNode:child];
+      NSNumber* childCombinedScore = childScores.combined[child.taxonId];
       // Without a score, all leaves of the child are below the cutoff or have a score of 0
       if (childCombinedScore != nil && [childCombinedScore floatValue] >= self.taxonomyRollupCutoff) {
-        [aggregatedCombinedScores addEntriesFromDictionary:aggregatedChildCombinedScores];
+        [aggregatedCombinedScores addEntriesFromDictionary:childScores.combined];
         thisCombinedScore += [childCombinedScore floatValue];
-        NSDictionary* aggregatedChildVisionScores = childScores[@"aggregatedVisionScores"];
-        [aggregatedVisionScores addEntriesFromDictionary:aggregatedChildVisionScores];
-        thisVisionScore += [aggregatedChildVisionScores[child.taxonId] floatValue];
+        [aggregatedVisionScores addEntriesFromDictionary:childScores.vision];
+        thisVisionScore += [childScores.vision[child.taxonId] floatValue];
         if (hasGeoScores) {
-          NSDictionary* aggregatedChildGeoScores = childScores[@"aggregatedGeoScores"];
-          [aggregatedGeoScores addEntriesFromDictionary:aggregatedChildGeoScores];
+          [aggregatedGeoScores addEntriesFromDictionary:childScores.geo];
           // Aggregated geo score is the max of descendant geo scores
-          thisGeoScore = MAX(thisGeoScore, [aggregatedChildGeoScores[child.taxonId] floatValue]);
+          thisGeoScore = MAX(thisGeoScore, [childScores.geo[child.taxonId] floatValue]);
         }
-        NSDictionary* aggregatedChildGeoThresholds = childScores[@"aggregatedGeoThresholds"];
-        [aggregatedGeoThresholds addEntriesFromDictionary:aggregatedChildGeoThresholds];
-        NSNumber* childGeoThreshold = aggregatedChildGeoThresholds[child.taxonId];
+        [aggregatedGeoThresholds addEntriesFromDictionary:childScores.geoThresholds];
+        NSNumber* childGeoThreshold = childScores.geoThresholds[child.taxonId];
         if (childGeoThreshold != nil) {
           // Aggregated geo_threshold is the min of descendant geo_thresholds
           thisGeoThreshold = MIN(thisGeoThreshold, [childGeoThreshold floatValue]);
@@ -318,67 +337,54 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
       aggregatedGeoThresholds[node.taxonId] = node.geoThreshold;
     }
   }
-  return @{
-    @"aggregatedCombinedScores" : [aggregatedCombinedScores copy],
-    @"aggregatedVisionScores" : [aggregatedVisionScores copy],
-    @"aggregatedGeoScores" : [aggregatedGeoScores copy],
-    @"aggregatedGeoThresholds" : [aggregatedGeoThresholds copy]
-  };
+  return [[VCPTaxonScores alloc] initWithCombined:aggregatedCombinedScores
+                                           vision:aggregatedVisionScores
+                                              geo:aggregatedGeoScores
+                                    geoThresholds:aggregatedGeoThresholds];
 }
 
-- (NSDictionary*)aggregateAndNormalizeScores:(MLMultiArray*)classification visionScores:(MLMultiArray*)visionScores geoScores:(MLMultiArray*)geoScores {
-  NSDictionary* aggregatedScores = [self aggregateScores:classification visionScores:visionScores geoScores:geoScores currentNode:self.life];
-  NSDictionary* aggregatedCombinedScores = aggregatedScores[@"aggregatedCombinedScores"];
-  NSDictionary* aggregatedVisionScores = aggregatedScores[@"aggregatedVisionScores"];
-  NSNumber* remainingCombinedScore = aggregatedCombinedScores[self.life.taxonId];
-  NSNumber* remainingVisionScore = aggregatedVisionScores[self.life.taxonId];
+- (VCPTaxonScores*)aggregateAndNormalizeScores:(MLMultiArray*)classification visionScores:(MLMultiArray*)visionScores geoScores:(MLMultiArray*)geoScores {
+  VCPTaxonScores* scores = [self aggregateScores:classification visionScores:visionScores geoScores:geoScores currentNode:self.life];
+  NSNumber* remainingCombinedScore = scores.combined[self.life.taxonId];
+  NSNumber* remainingVisionScore = scores.vision[self.life.taxonId];
   // Without Life, all remaining scores are 0
   if (remainingCombinedScore == nil) {
-    return aggregatedScores;
+    return scores;
   }
   // Re-normalize with the sum of all remaining leaf scores, which is the score of Life.
   // Not with 1 - the sum of the excluded ones: the scores add up to 1 only roughly, and
   // when little is left the rounding error is as large as the result.
-  NSMutableDictionary* normalizedCombinedScores = [NSMutableDictionary dictionaryWithCapacity:aggregatedCombinedScores.count];
-  for (NSNumber* taxonId in aggregatedCombinedScores.allKeys) {
-    NSNumber* score = aggregatedCombinedScores[taxonId];
+  NSMutableDictionary* normalizedCombinedScores = [NSMutableDictionary dictionaryWithCapacity:scores.combined.count];
+  for (NSNumber* taxonId in scores.combined.allKeys) {
+    NSNumber* score = scores.combined[taxonId];
     normalizedCombinedScores[taxonId] = @(score.floatValue / remainingCombinedScore.floatValue);
   }
-  NSMutableDictionary* normalizedVisionScores = [NSMutableDictionary dictionaryWithCapacity:aggregatedVisionScores.count];
-  for (NSNumber* taxonId in aggregatedVisionScores.allKeys) {
-    NSNumber* score = aggregatedVisionScores[taxonId];
+  NSMutableDictionary* normalizedVisionScores = [NSMutableDictionary dictionaryWithCapacity:scores.vision.count];
+  for (NSNumber* taxonId in scores.vision.allKeys) {
+    NSNumber* score = scores.vision[taxonId];
     normalizedVisionScores[taxonId] = @(score.floatValue / remainingVisionScore.floatValue);
   }
 
-  return @{
-    @"aggregatedCombinedScores" : [normalizedCombinedScores copy],
-    @"aggregatedVisionScores" : [normalizedVisionScores copy],
-    @"aggregatedGeoScores" : aggregatedScores[@"aggregatedGeoScores"],
-    @"aggregatedGeoThresholds" : aggregatedScores[@"aggregatedGeoThresholds"]
-  };
+  return [[VCPTaxonScores alloc] initWithCombined:normalizedCombinedScores vision:normalizedVisionScores geo:scores.geo geoThresholds:scores.geoThresholds];
 }
 
-- (NSArray*)buildBestBranchFromScores:(NSDictionary*)allScoresDict {
+- (NSArray*)buildBestBranchFromScores:(VCPTaxonScores*)scores {
   NSMutableArray* bestBranch = [NSMutableArray array];
 
-  NSDictionary* combinedScores = allScoresDict[@"aggregatedCombinedScores"];
-  NSDictionary* visionScores = allScoresDict[@"aggregatedVisionScores"];
-  NSDictionary* geoScores = allScoresDict[@"aggregatedGeoScores"];
-  NSDictionary* geoThresholds = allScoresDict[@"aggregatedGeoThresholds"];
 #ifdef DEBUG
-  NSLog(@"Number of nodes in combinedScores: %lu", (unsigned long)combinedScores.count);
+  NSLog(@"Number of nodes in combinedScores: %lu", (unsigned long)scores.combined.count);
 #endif
 
   // start from life
   VCPNode* currentNode = self.life;
-  NSNumber* lifeCombinedScore = combinedScores[currentNode.taxonId];
+  NSNumber* lifeCombinedScore = scores.combined[currentNode.taxonId];
   // Every leaf is below the cutoff
   if (lifeCombinedScore == nil) {
     return @[];
   }
-  NSNumber* lifeVisionScore = visionScores[currentNode.taxonId];
-  NSNumber* lifeGeoScore = geoScores[currentNode.taxonId];
-  NSNumber* lifeGeoThreshold = geoThresholds[currentNode.taxonId];
+  NSNumber* lifeVisionScore = scores.vision[currentNode.taxonId];
+  NSNumber* lifeGeoScore = scores.geo[currentNode.taxonId];
+  NSNumber* lifeGeoThreshold = scores.geoThresholds[currentNode.taxonId];
   currentNode.geoThreshold = lifeGeoThreshold;
   VCPPrediction* lifePrediction = [[VCPPrediction alloc] initWithNode:currentNode
                                                                 score:lifeCombinedScore.floatValue
@@ -393,7 +399,7 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
     VCPNode* bestChild = nil;
     float bestChildScore = -1;
     for (VCPNode* child in currentNodeChildren) {
-      float childScore = [combinedScores[child.taxonId] floatValue];
+      float childScore = [scores.combined[child.taxonId] floatValue];
       if (childScore > bestChildScore) {
         bestChildScore = childScore;
         bestChild = child;
@@ -401,9 +407,9 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
     }
 
     if (bestChild) {
-      NSNumber* bestChildVisionScore = visionScores[bestChild.taxonId];
-      NSNumber* bestChildGeoScore = geoScores[bestChild.taxonId];
-      NSNumber* bestChildGeoThreshold = geoThresholds[bestChild.taxonId];
+      NSNumber* bestChildVisionScore = scores.vision[bestChild.taxonId];
+      NSNumber* bestChildGeoScore = scores.geo[bestChild.taxonId];
+      NSNumber* bestChildGeoThreshold = scores.geoThresholds[bestChild.taxonId];
       bestChild.geoThreshold = bestChildGeoThreshold;
       VCPPrediction* bestChildPrediction = [[VCPPrediction alloc] initWithNode:bestChild
                                                                          score:bestChildScore

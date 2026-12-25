@@ -109,7 +109,7 @@ const normalized = (values) => {
 /**
  * Scores for a model with one leaf per entry of leafThresholds: vision scores
  * that add up to 1 with a few high ones, geo scores of which some are exactly 0
- * and some just below or above the geo threshold of their leaf, and combined
+ * and some just below, at or above the geo threshold of their leaf, and combined
  * scores that are their normalized product, as in the app.
  */
 const scoresArbitrary = (leafThresholds) => {
@@ -124,9 +124,8 @@ const scoresArbitrary = (leafThresholds) => {
         fc.oneof(
           { weight: 4, arbitrary: uniform(0, 1) },
           fc.constant(0),
-          // A fraction of the geo threshold instead. Not the threshold itself,
-          // see the inputs that are left out, further down.
-          fc.constantFrom(-0.999, -1.001),
+          // A fraction of the geo threshold instead
+          fc.constantFrom(-0.999, -1, -1.001),
         ),
       ),
       sharpness: fc.integer({ min: 1, max: 12 }),
@@ -159,13 +158,6 @@ const scoresArbitrary = (leafThresholds) => {
 
 // ---------------------------------------------------------------------------
 // Comparison
-
-// Inputs on which the platforms are known to differ and which the generators
-// above leave out. Generate them when the platforms agree.
-//
-// - A geo score that is the 32 bit float closest to its geo threshold. iOS
-//   compares both as floats and expects the taxon nearby. Android compares
-//   with the threshold as a double, and does not when the float is below it.
 
 const tolerance = 1e-5;
 const close = (a, b) =>

@@ -237,8 +237,8 @@ public class Taxonomy {
 
             // If geoScore is higher than geoThreshold it means the taxon is "expected nearby"
             if (leaf.geoThreshold != null) {
-                Double threshold = leaf.geoThreshold;
-                if (geoScore >= threshold) {
+                // Compared as 32 bit floats, as on iOS. The float closest to the threshold can be below it.
+                if (geoScore >= leaf.geoThreshold.floatValue()) {
                     scores.add(prediction);
                 } else {
                     filteredOutScores.add(prediction);

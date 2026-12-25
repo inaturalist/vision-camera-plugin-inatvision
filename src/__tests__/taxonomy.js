@@ -306,6 +306,25 @@ describe.each(platforms)('native taxonomy on $name', (platform) => {
     );
   });
 
+  // The scores are 32 bit floats, and the one closest to 0.7 is below it
+  platform.test(
+    'expects a taxon nearby with a geo score of exactly its threshold',
+    () => {
+      const file = path.join(dir, 'threshold.csv');
+      const thresholdCases = path.join(dir, 'threshold-cases.txt');
+      writeTaxonomy(file, withRow(11, { geoThreshold: 0.7 }));
+      writeCases(thresholdCases, [{ mode: 'nearby', geo: [0, 0.7, 0] }]);
+
+      const [{ predictions }] = run([[file, thresholdCases]])[0];
+
+      // Species c has no threshold
+      expect(predictions.map(({ name }) => name)).toEqual([
+        'Species b',
+        'Species c',
+      ]);
+    },
+  );
+
   platform.test('does not load a malformed taxonomy', () => {
     const names = Object.keys(malformed);
     const files = names.map((name, index) => {

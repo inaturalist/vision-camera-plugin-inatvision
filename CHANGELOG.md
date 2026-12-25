@@ -55,6 +55,7 @@ in case of vulnerabilities.
 - A frame is no longer answered with the result of an earlier frame that had another `filterByTaxonId` or `negativeFilter`. It could have taxa the filter excludes
 - `filterByTaxonId` throws for a string that is not a taxon id. Android filtered by taxon 0
 - Android: with a `filterByTaxonId` that leaves only taxa with low scores, all scores of the frame could be off by the same factor. Life now scores 100%, and the other taxa have their share of what is left. Without a filter, scores on both platforms can change slightly, because they are divided by the sum of the scores that are left instead of by 1 minus the excluded scores
+- Android: `predictLocation` returns a taxon with a geo score of exactly its `geo_threshold`, as on iOS. Rounding could leave it out
 - Using a model after `dispose()` throws `This model has been disposed.`, or rejects with it for an image or a location
 - iOS: with `useCommonAncestor`, the native predictions contained an empty object instead of Life. Life is now a candidate as on Android, so with `commonAncestorRankType` `MAJOR` or `UNRESTRICTED` it can be returned as the common ancestor
 - `model.predict` throws for a `numStoredResults` that is not a non-negative integer. A negative number made the frame processor loop forever, and `NaN` or `Infinity` made it store every frame

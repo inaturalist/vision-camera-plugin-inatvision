@@ -211,8 +211,7 @@ public class Taxonomy {
             Float geoScore = scores.geo.get(key);
             Double geoThreshold = scores.geoThresholds.get(key);
             Node node = mNodeByKey.get(key);
-            node.geoThreshold = geoThreshold;
-            Prediction prediction = new Prediction(node, combinedScore, visionScore, geoScore);
+            Prediction prediction = new Prediction(node, combinedScore, visionScore, geoScore, geoThreshold);
             predictions.add(prediction);
           }
           return predictions;
@@ -229,7 +228,7 @@ public class Taxonomy {
         for (Node leaf : mLeaves) {
             // We did not implement batch processing here, so we only have one result
             float geoScore = results[0][Integer.valueOf(leaf.leafId)];
-            Prediction prediction = new Prediction(leaf, 0, 0, geoScore);
+            Prediction prediction = new Prediction(leaf, 0, 0, geoScore, leaf.geoThreshold);
 
             // If geoScore is higher than geoThreshold it means the taxon is "expected nearby"
             if (leaf.geoThreshold != null) {
@@ -390,8 +389,8 @@ public class Taxonomy {
         float lifeCombinedScore = scores.combined.get(currentNode.key);
         float lifeVisionScore = scores.vision.get(currentNode.key);
         Float lifeGeoScore = scores.geo.get(currentNode.key);
-        currentNode.geoThreshold = scores.geoThresholds.get(currentNode.key);
-        Prediction lifePrediction = new Prediction(currentNode, lifeCombinedScore, lifeVisionScore, lifeGeoScore);
+        Double lifeGeoThreshold = scores.geoThresholds.get(currentNode.key);
+        Prediction lifePrediction = new Prediction(currentNode, lifeCombinedScore, lifeVisionScore, lifeGeoScore, lifeGeoThreshold);
         bestBranch.add(lifePrediction);
 
         List<Node> currentNodeChildren = currentNode.children;
@@ -416,8 +415,8 @@ public class Taxonomy {
             }
             float bestChildVisionScore = scores.vision.get(bestChild.key);
             Float bestChildGeoScore = scores.geo.get(bestChild.key);
-            bestChild.geoThreshold = scores.geoThresholds.get(bestChild.key);
-            Prediction bestChildPrediction = new Prediction(bestChild, bestChildScore, bestChildVisionScore, bestChildGeoScore);
+            Double bestChildGeoThreshold = scores.geoThresholds.get(bestChild.key);
+            Prediction bestChildPrediction = new Prediction(bestChild, bestChildScore, bestChildVisionScore, bestChildGeoScore, bestChildGeoThreshold);
             bestBranch.add(bestChildPrediction);
 
             currentNode = bestChild;
@@ -439,8 +438,8 @@ public class Taxonomy {
             result.put("score", prediction.score);
             result.put("vision_score", prediction.visionScore);
             result.put("geo_score", prediction.geoScore);
-            if ((prediction.node.geoThreshold != null)) {
-              result.put("geo_threshold", prediction.node.geoThreshold);
+            if (prediction.geoThreshold != null) {
+              result.put("geo_threshold", prediction.geoThreshold);
             }
             result.put("rank_level", (double) prediction.node.rank);
             if ((prediction.node.leafId != null) && (prediction.node.leafId.length() > 0)) {

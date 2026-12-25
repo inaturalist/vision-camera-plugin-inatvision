@@ -204,7 +204,11 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
 
   for (VCPNode* leaf in self.leaves) {
     NSNumber* geoScore = [classification objectAtIndexedSubscript:leaf.leafId.integerValue];
-    VCPPrediction* prediction = [[VCPPrediction alloc] initWithNode:leaf score:0 visionScore:0 geoScore:VCPFloatNumber(geoScore)];
+    VCPPrediction* prediction = [[VCPPrediction alloc] initWithNode:leaf
+                                                              score:0
+                                                        visionScore:0
+                                                           geoScore:VCPFloatNumber(geoScore)
+                                                       geoThreshold:leaf.geoThreshold];
     // If geoScore is higher than geoThreshold it means the taxon is "expected nearby"
     if (leaf.geoThreshold) {
       if (geoScore.floatValue >= leaf.geoThreshold.floatValue) {
@@ -253,11 +257,11 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
     NSNumber* visionScore = scores.vision[taxonId];
     NSNumber* geoScore = scores.geo[taxonId];
     NSNumber* geoThreshold = scores.geoThresholds[taxonId];
-    node.geoThreshold = geoThreshold;
     VCPPrediction* prediction = [[VCPPrediction alloc] initWithNode:node
                                                               score:combinedScore.floatValue
                                                         visionScore:visionScore.floatValue
-                                                           geoScore:VCPFloatNumber(geoScore)];
+                                                           geoScore:VCPFloatNumber(geoScore)
+                                                       geoThreshold:geoThreshold];
     [scoresArray addObject:prediction];
   }
   return [NSArray arrayWithArray:scoresArray];
@@ -385,11 +389,11 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
   NSNumber* lifeVisionScore = scores.vision[currentNode.taxonId];
   NSNumber* lifeGeoScore = scores.geo[currentNode.taxonId];
   NSNumber* lifeGeoThreshold = scores.geoThresholds[currentNode.taxonId];
-  currentNode.geoThreshold = lifeGeoThreshold;
   VCPPrediction* lifePrediction = [[VCPPrediction alloc] initWithNode:currentNode
                                                                 score:lifeCombinedScore.floatValue
                                                           visionScore:lifeVisionScore.floatValue
-                                                             geoScore:VCPFloatNumber(lifeGeoScore)];
+                                                             geoScore:VCPFloatNumber(lifeGeoScore)
+                                                         geoThreshold:lifeGeoThreshold];
   [bestBranch addObject:lifePrediction];
 
   NSArray* currentNodeChildren = currentNode.children;
@@ -410,11 +414,11 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
       NSNumber* bestChildVisionScore = scores.vision[bestChild.taxonId];
       NSNumber* bestChildGeoScore = scores.geo[bestChild.taxonId];
       NSNumber* bestChildGeoThreshold = scores.geoThresholds[bestChild.taxonId];
-      bestChild.geoThreshold = bestChildGeoThreshold;
       VCPPrediction* bestChildPrediction = [[VCPPrediction alloc] initWithNode:bestChild
                                                                          score:bestChildScore
                                                                    visionScore:bestChildVisionScore.floatValue
-                                                                      geoScore:VCPFloatNumber(bestChildGeoScore)];
+                                                                      geoScore:VCPFloatNumber(bestChildGeoScore)
+                                                                  geoThreshold:bestChildGeoThreshold];
       [bestBranch addObject:bestChildPrediction];
     }
 

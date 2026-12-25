@@ -11,7 +11,7 @@
 #import <xlocale.h>
 
 @interface VCPNode ()
-
+@property(readwrite) NSNumber* geoThreshold;
 @end
 
 // The same values are malformed on Android.
@@ -141,9 +141,6 @@ static NSNumber* VCPParseNumber(NSString* value) {
   }
   if (self.name) {
     mutableDict[@"name"] = self.name;
-  }
-  if (self.geoThreshold) {
-    mutableDict[@"geo_threshold"] = self.geoThreshold;
   }
 
   return [NSDictionary dictionaryWithDictionary:mutableDict];

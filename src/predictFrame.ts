@@ -85,6 +85,38 @@ function hasSameFilter(a: Options, b: Options): boolean {
 }
 
 /**
+ * The best of the stored results, which are ordered from old to new. A result
+ * counts less for every newer one, and the newer of two equal ones wins. Without
+ * or with only one stored result that is the current one.
+ */
+function selectBestResult(
+  storedResults: StoredResult[],
+  current: StoredResult,
+  maxNumStoredResults: number,
+): StoredResult {
+  'worklet';
+  if (maxNumStoredResults <= 1) {
+    return current;
+  }
+  let best = current;
+  let bestScore = current.bestBranchLeafScore;
+  const penaltyIncrement = 0.5 / (maxNumStoredResults - 1);
+  for (let i = storedResults.length - 1; i >= 0; i--) {
+    const candidate = storedResults[i];
+    if (!candidate) {
+      break;
+    }
+    const penalty = 1 - penaltyIncrement * (storedResults.length - 1 - i);
+    const candidateScore = candidate.bestBranchLeafScore * penalty;
+    if (candidateScore > bestScore) {
+      best = candidate;
+      bestScore = candidateScore;
+    }
+  }
+  return best;
+}
+
+/**
  * Stores the native result of a frame and returns the best of the stored
  * results, with only the top ranks and with scaled scores.
  */
@@ -129,40 +161,18 @@ export function handleResult(
     stored.unlock();
   }
 
-  let current = result;
+  const best = selectBestResult(storedResults, result, maxNumStoredResults);
 
-  if (maxNumStoredResults > 1) {
-    let currentScore = current.bestBranchLeafScore;
-
-    const penaltyIncrement = 0.5 / (maxNumStoredResults - 1);
-    // Select the best result from the stored results
-    for (let i = storedResults.length - 1; i >= 0; i--) {
-      const candidateResult = storedResults[i];
-      if (!candidateResult) {
-        break;
-      }
-      const penalty = 1 - penaltyIncrement * (storedResults.length - 1 - i);
-      const candidateScore = candidateResult.bestBranchLeafScore * penalty;
-
-      if (candidateScore > currentScore) {
-        current = candidateResult;
-        currentScore = candidateScore;
-      }
-    }
-  }
-
-  const predictions = current.predictions
+  const predictions = best.predictions
     // only KPCOFGS ranks qualify as "top" predictions
     // in the iNat taxonomy, KPCOFGS ranks are 70,60,50,40,30,20,10
     .filter((prediction) => prediction.rank_level % 10 === 0)
     .map((prediction) => scalePrediction(prediction));
   return {
-    options: current.options,
-    timestamp: current.timestamp,
-    timeElapsed: current.timeElapsed,
+    options: best.options,
+    timestamp: best.timestamp,
+    timeElapsed: best.timeElapsed,
     predictions,
-    topLeafCombinedScore: scaleTopLeafCombinedScore(
-      current.topLeafCombinedScore,
-    ),
+    topLeafCombinedScore: scaleTopLeafCombinedScore(best.topLeafCombinedScore),
   };
 }

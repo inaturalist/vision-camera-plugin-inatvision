@@ -68,7 +68,7 @@ export function handleImageResult(
     // From native we get all predictions (leaves and ancestors) that have
     // score > top score * 0.001, score & vision score is normalized
     const leafPredictions = result.predictions
-      .filter((p) => p?.leaf_id !== undefined)
+      .filter((p) => p.leaf_id !== undefined)
       .sort((a, b) => b.score - a.score);
     // max 100 (s > ts * 0.001), not normalized, leaf only
     const top100Leaves = leafPredictions.slice(0, 100);

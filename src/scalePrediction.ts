@@ -20,10 +20,7 @@ export function scalePrediction(p: NativePrediction): Prediction {
   if (prediction.geo_score !== null) {
     prediction.geo_score = prediction.geo_score * 100;
   }
-  if (
-    prediction?.geo_threshold !== null &&
-    prediction?.geo_threshold !== undefined
-  ) {
+  if (prediction.geo_threshold !== undefined) {
     prediction.geo_threshold = prediction.geo_threshold * 100;
   }
   return prediction;

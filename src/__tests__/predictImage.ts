@@ -93,6 +93,21 @@ describe('predictImage result handling', () => {
     uri: 'testUri',
   };
 
+  it('returns only the KPCOFGS ranks of the best branch', async () => {
+    predictImage.mockResolvedValue({
+      predictions: [70, 57, 20, 10, 5].map((rankLevel) => ({
+        rank_level: rankLevel,
+        score: 0.8,
+        vision_score: 0.8,
+        taxon_id: rankLevel,
+      })),
+    });
+
+    const result = await model.predictImage(baseOptions);
+
+    expect(result.predictions.map((p) => p.rank_level)).toEqual([70, 20, 10]);
+  });
+
   it('propagates native promise rejections', async () => {
     const nativeError = new Error('native failure');
     predictImage.mockRejectedValue(nativeError);
@@ -244,6 +259,97 @@ describe('predictImage result handling', () => {
   });
 });
 
+describe('predictImage in common ancestor mode', () => {
+  const HUMAN_TAXON_ID = 43584;
+  const options: OptionsForImage = {
+    uri: 'testUri',
+    mode: MODE.COMMON_ANCESTOR,
+  };
+
+  const ancestor = (taxonId: number, rankLevel: number) => ({
+    name: `Ancestor ${taxonId}`,
+    rank_level: rankLevel,
+    score: 1,
+    vision_score: 1,
+    taxon_id: taxonId,
+    ancestor_ids: [],
+  });
+  const leaf = (
+    taxonId: number,
+    score: number,
+    ancestorIds: number[] = [],
+  ) => ({
+    name: `Species ${taxonId}`,
+    rank_level: 10,
+    score,
+    vision_score: score,
+    taxon_id: taxonId,
+    leaf_id: taxonId,
+    ancestor_ids: ancestorIds,
+  });
+  // Taxon 1 has the highest score
+  const leaves = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      leaf(index + 1, (count - index) / 1000),
+    );
+
+  it('returns the 10 leaves with the highest scores, the highest first', async () => {
+    // In no particular order, as from native
+    const [first, second, ...others] = leaves(12);
+    predictImage.mockResolvedValue({
+      predictions: [...others, second, ancestor(100, 20), first],
+    });
+
+    const result = await model.predictImage(options);
+
+    expect(result.predictions.map((p) => p.taxon_id)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    ]);
+  });
+
+  it('finds the common ancestor of the 15 leaves with the highest scores', async () => {
+    const [family, genus, otherGenus] = [30, 20, 21];
+    predictImage.mockResolvedValue({
+      predictions: [
+        ancestor(family, 30),
+        ancestor(genus, 20),
+        ancestor(otherGenus, 20),
+        ...Array.from({ length: 15 }, (_, index) =>
+          leaf(100 + index, 0.05, [family, genus]),
+        ),
+        // Enough to make it the family if they counted
+        ...Array.from({ length: 6 }, (_, index) =>
+          leaf(200 + index, 0.04, [family, otherGenus]),
+        ),
+      ],
+    });
+
+    const result = await model.predictImage(options);
+
+    expect(result.commonAncestor?.taxon_id).toBe(genus);
+  });
+
+  it.each([
+    { place: 100, count: 0 },
+    { place: 101, count: 10 },
+  ])(
+    'returns $count leaves with humans in place $place',
+    async ({ place, count }) => {
+      predictImage.mockResolvedValue({
+        predictions: leaves(101).map((prediction) =>
+          prediction.taxon_id === place
+            ? { ...prediction, taxon_id: HUMAN_TAXON_ID }
+            : prediction,
+        ),
+      });
+
+      const result = await model.predictImage(options);
+
+      expect(result.predictions).toHaveLength(count);
+    },
+  );
+});
+
 describe('predictImage with the geomodel', () => {
   const location = { latitude: 54, longitude: -18 };
   const options: OptionsForImage = {
@@ -278,6 +384,14 @@ describe('predictImage with the geomodel', () => {
     expect(predictImage).toHaveBeenCalledWith(
       expect.objectContaining({ location: undefined }),
     );
+  });
+
+  it('returns the location as it was given without useGeomodel', async () => {
+    const withoutGeomodel: OptionsForImage = { uri: 'testUri', location };
+
+    const result = await model.predictImage(withoutGeomodel);
+
+    expect(result.options).toEqual(withoutGeomodel);
   });
 
   it('rejects for a model without a geomodel', async () => {

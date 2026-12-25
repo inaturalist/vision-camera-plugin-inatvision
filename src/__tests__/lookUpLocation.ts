@@ -1,3 +1,4 @@
+import { getCellLocation } from '../index';
 import { lookUpLocation } from '../lookUpLocation';
 
 describe('lookUpLocation', () => {
@@ -18,5 +19,13 @@ describe('lookUpLocation', () => {
     });
 
     expect(result.elevation).toBe(-32768.0);
+  });
+});
+
+describe('getCellLocation', () => {
+  it('returns the cell centroid and its elevation', () => {
+    const location = { latitude: 54, longitude: -18 };
+
+    expect(getCellLocation(location)).toEqual(lookUpLocation(location));
   });
 });

@@ -109,7 +109,7 @@ We follow the [conventional commits specification](https://www.conventionalcommi
 - `test`: adding or updating tests, e.g. add integration tests using detox.
 - `chore`: tooling changes, e.g. change CI config.
 
-Our pre-commit hooks verify that your commit message matches this format when committing.
+Nothing checks the messages when committing, but the release notes are made from them.
 
 ### Linting and tests
 
@@ -117,7 +117,23 @@ Our pre-commit hooks verify that your commit message matches this format when co
 
 We use [TypeScript](https://www.typescriptlang.org/) for type checking, [ESLint](https://eslint.org/) with [Prettier](https://prettier.io/) for linting and formatting the code, and [Jest](https://jestjs.io/) for testing.
 
-Our pre-commit hooks verify that the linter and tests pass when committing.
+There are no commit hooks. CI runs these checks on every pull request, so run them before you push.
+
+### Which files and checks go together
+
+Some rules are in more than one place. Change these files together, and run the checks next to them in addition to `yarn lint`, `yarn typecheck` and `yarn test`:
+
+| When you change                                                                                                                       | Also                                                                                     | Check                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| How results are processed in `src/`: `predictFrame.ts`, `predictImage.ts`, `formatPredictions.ts`, `scalePrediction.ts`               | Everything a frame uses has to be a worklet. The unit tests do not notice when it is not | On-device tests on Android, which run the frame processor                                                             |
+| The specs in `src/specs/`                                                                                                             | Both native sides, and `nitrogen/generated` with `yarn nitrogen`                         | Debug builds of both platforms                                                                                        |
+| The taxonomy: `Taxonomy.java`, `Node.java`, `Prediction.java` or `VCPTaxonomy.m`, `VCPNode.m`, `VCPPrediction.m`                      | The same file of the other platform. The expected scores stay the same                   | On macOS, after `yarn add-example-model`: `TAXONOMY_EXAMPLE_REQUIRED=1 yarn test taxonomy`. Then the on-device tests  |
+| How frames and images are scored: `HybridNativeModel.kt`, `ImageClassifier.java` or `VCPInatVisionModel.m`, `HybridNativeModel.swift` | The confidence threshold, the error messages and their order on the other platform       | On-device tests on both platforms, with the same [`Baseline` lines](example/__tests__/README.md#the-baseline) as main |
+| Any native file                                                                                                                       |                                                                                          | `yarn lint-kotlin`, `yarn lint-swift` and `yarn lint-cpp`, and Android Lint                                           |
+
+The on-device tests do not cover the frame processor on iOS, because the simulator has no camera. Try a change to it on an iPhone.
+
+[On-device tests](#on-device-tests) has the commands for those, and [AGENTS.md](AGENTS.md) the one for Android Lint and the reasons for these rules.
 
 ### Publishing to npm
 
@@ -162,7 +178,6 @@ The `package.json` file contains various scripts for common tasks:
 When you're sending a pull request:
 
 - Prefer small pull requests focused on one change.
-- Verify that linters and tests are passing.
+- Verify that linters and tests are passing, and the [checks for the files you changed](#which-files-and-checks-go-together).
 - Review the documentation to make sure it looks good.
-- Follow the pull request template when opening a pull request.
 - For pull requests that change the API or implementation, discuss with maintainers first by opening an issue.

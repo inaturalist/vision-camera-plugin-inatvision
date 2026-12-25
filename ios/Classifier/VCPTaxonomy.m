@@ -263,7 +263,8 @@ static NSNumber* VCPFloatNumber(NSNumber* number) {
       NSDictionary* childScores = [self aggregateScores:classification visionScores:visionScores geoScores:geoScores currentNode:child];
       NSDictionary* aggregatedChildCombinedScores = childScores[@"aggregatedCombinedScores"];
       NSNumber* childCombinedScore = aggregatedChildCombinedScores[child.taxonId];
-      if ([childCombinedScore floatValue] >= self.taxonomyRollupCutoff) {
+      // Without a score, all leaves of the child are below the cutoff or have a score of 0
+      if (childCombinedScore != nil && [childCombinedScore floatValue] >= self.taxonomyRollupCutoff) {
         [aggregatedCombinedScores addEntriesFromDictionary:aggregatedChildCombinedScores];
         thisCombinedScore += [childCombinedScore floatValue];
         NSDictionary* aggregatedChildVisionScores = childScores[@"aggregatedVisionScores"];

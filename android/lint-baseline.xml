@@ -12,15 +12,4 @@
             column="43"/>
     </issue>
 
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 21"
-        errorLine1="  @RequiresApi(VERSION_CODES.LOLLIPOP)"
-        errorLine2="  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/visioncameraplugininatvision/BitmapUtils.java"
-            line="69"
-            column="3"/>
-    </issue>
-
 </issues>

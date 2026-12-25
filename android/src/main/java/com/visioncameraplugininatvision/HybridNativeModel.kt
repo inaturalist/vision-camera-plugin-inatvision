@@ -25,6 +25,9 @@ class HybridNativeModel(
   private var imageClassifier: ImageClassifier? = null
   private var geoClassifier: GeoClassifier? = null
 
+  /** Only used by predictFrame, which is synchronized. */
+  private val yuvConverter = YuvConverter()
+
   init {
     // In the same order and with the same messages as on iOS
     requireReadable(options.modelPath, "vision model")
@@ -104,18 +107,13 @@ class HybridNativeModel(
       classifier.setGeomodelScores(null)
     }
 
-    val original =
-      BitmapUtils.getBitmap(frame.toImage())
-        ?: throw RuntimeException("Could not read the image of the frame")
-    val input = BitmapUtils.cropCenterAndScale(original, options.cropRatio ?: 1.0, ImageClassifier.DIM_IMG_SIZE_X)
+    val input =
+      BitmapUtils.cropCenterAndScale(frame.toImage(), yuvConverter, options.cropRatio ?: 1.0, ImageClassifier.DIM_IMG_SIZE_X)
     val bestBranch =
       try {
         classifier.classifyBitmap(input, false)
       } finally {
-        if (input !== original) {
-          input.recycle()
-        }
-        original.recycle()
+        input.recycle()
       } ?: throw RuntimeException("Could not read the image of the frame")
     val topLeafCombinedScore = classifier.topLeafCombinedScore
 

@@ -28,4 +28,15 @@ describe('getCellLocation', () => {
 
     expect(getCellLocation(location)).toEqual(lookUpLocation(location));
   });
+
+  // The lookup returns a valid location on the other side of the pole for it,
+  // which predict then accepted
+  it.each([
+    { latitude: 95, longitude: 0 },
+    { latitude: 0, longitude: 190 },
+  ])('throws for $latitude, $longitude', (location) => {
+    expect(() => getCellLocation(location)).toThrow(
+      'location must have a latitude between -90 and 90 and a longitude between -180 and 180.',
+    );
+  });
 });

@@ -135,6 +135,28 @@ describe('inatVision over a sequence of frames', () => {
       }),
     ));
 
+  it('returns the best of the stored frames after their age penalties', () =>
+    fc.assert(
+      fc.property(nativeFrames(), frameOptions(), (frames, extra) => {
+        const options = { ...baseOptions, ...extra };
+        const numStoredResults = options.numStoredResults ?? 5;
+        // 0 and 1 always return the current frame
+        fc.pre(numStoredResults > 1);
+
+        runFrames(frames, options).forEach((result, index) => {
+          const penalized = (frameIndex: number) =>
+            leafScore(frames[frameIndex]!) *
+            (1 - (0.5 / (numStoredResults - 1)) * (index - frameIndex));
+          const oldest = Math.max(0, index - numStoredResults + 1);
+          for (let i = oldest; i <= index; i++) {
+            expect(penalized(result.timeElapsed ?? -1)).toBeGreaterThanOrEqual(
+              penalized(i),
+            );
+          }
+        });
+      }),
+    ));
+
   it('returns the previous frame exactly when it beats the current one after its penalty', () =>
     fc.assert(
       fc.property(

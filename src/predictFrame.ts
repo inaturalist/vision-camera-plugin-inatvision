@@ -141,11 +141,10 @@ export function handleResult(
       if (!candidateResult) {
         break;
       }
-      const candidateScore = candidateResult.bestBranchLeafScore;
-
       const penalty = 1 - penaltyIncrement * (storedResults.length - 1 - i);
+      const candidateScore = candidateResult.bestBranchLeafScore * penalty;
 
-      if (candidateScore * penalty > currentScore) {
+      if (candidateScore > currentScore) {
         current = candidateResult;
         currentScore = candidateScore;
       }

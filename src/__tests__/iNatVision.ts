@@ -394,6 +394,20 @@ describe('numStoredResults', () => {
     },
   );
 
+  // The last frame leaves 0.375 of the first and 0.35 of the second
+  it('returns the best of several older frames after their penalties', () => {
+    predictFrame
+      .mockReturnValueOnce(mockNativeResult(0.5))
+      .mockReturnValueOnce(mockNativeResult(0.4))
+      .mockReturnValueOnce(mockNativeResult(0.1));
+
+    model.predict(mockFrame);
+    model.predict(mockFrame);
+    const result = model.predict(mockFrame);
+
+    expect(result.predictions[0]?.score).toBe(50);
+  });
+
   // The native side leaves out the taxa at or below the threshold
   it('returns a frame with a species before a more certain one without', () => {
     const kingdom = {

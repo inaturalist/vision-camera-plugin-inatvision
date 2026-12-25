@@ -1,4 +1,5 @@
 import {
+  commonAncestorFromAggregatedScores,
   commonAncestorFromPredictions,
   limitLeafPredictionsThatIncludeHumans,
   scalePrediction,
@@ -84,6 +85,13 @@ describe('limitLeafPredictionsThatIncludeHumans', () => {
     expect(limitLeafPredictionsThatIncludeHumans([human, other])).toEqual([]);
   });
 
+  it('returns an empty array when humans lead by exactly the margin', () => {
+    const human = prediction({ taxon_id: HUMAN_TAXON_ID, score: 0.75 });
+    const other = prediction({ taxon_id: 2, score: 0.5 });
+
+    expect(limitLeafPredictionsThatIncludeHumans([human, other])).toEqual([]);
+  });
+
   it('returns an empty array when humans are not the top prediction', () => {
     const other = prediction({ taxon_id: 2, score: 0.9 });
     const human = prediction({ taxon_id: HUMAN_TAXON_ID, score: 0.5 });
@@ -133,7 +141,52 @@ describe('commonAncestorFromPredictions', () => {
     ).toEqual({ ...family, score: 1 });
   });
 
+  it('counts a leaf with exactly 1 % of the highest score', () => {
+    const top = { ...leafA, score: 1 };
+    const atCutoff = { ...leafB, score: 0.01, ancestor_ids: [30] };
+
+    expect(
+      commonAncestorFromPredictions(all, [top, atCutoff], undefined),
+    ).toEqual({ ...genus, score: 1 / 1.01 });
+  });
+
   it('returns undefined without leaves', () => {
     expect(commonAncestorFromPredictions(all, [], undefined)).toBeUndefined();
+  });
+});
+
+describe('commonAncestorFromAggregatedScores', () => {
+  it('returns no taxon with exactly the score threshold', () => {
+    const genus = prediction({ rank_level: 20, score: 0.78 });
+
+    expect(
+      commonAncestorFromAggregatedScores([genus], undefined),
+    ).toBeUndefined();
+  });
+
+  it('returns a superfamily, but nothing above it', () => {
+    const superfamily = prediction({ rank_level: 33, score: 0.9 });
+    const zoosubsection = prediction({ rank_level: 33.5, score: 0.9 });
+
+    expect(commonAncestorFromAggregatedScores([superfamily], undefined)).toBe(
+      superfamily,
+    );
+    expect(
+      commonAncestorFromAggregatedScores([zoosubsection], undefined),
+    ).toBeUndefined();
+  });
+
+  it('expects a taxon nearby with a geo score of exactly its threshold', () => {
+    const genus = prediction({ rank_level: 20, score: 0.9 });
+    const nearbyFamily = prediction({
+      rank_level: 30,
+      score: 0.9,
+      geo_score: 0.25,
+      geo_threshold: 0.25,
+    });
+
+    expect(
+      commonAncestorFromAggregatedScores([genus, nearbyFamily], undefined),
+    ).toBe(nearbyFamily);
   });
 });

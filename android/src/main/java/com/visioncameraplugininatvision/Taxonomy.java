@@ -7,7 +7,6 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
@@ -191,16 +190,14 @@ public class Taxonomy {
     }
 
     public List<Prediction> predict(float[] combinedScores, float[] visionScores, float[] geoScores, Boolean commonAncestorMode) {
-        // Make a copy of results
-        float[] cSCopy = combinedScores.clone();
-        // Make sure results is sorted by score
-        Arrays.sort(cSCopy);
-        // Get result with the highest score
-        float topCombinedScore = cSCopy[cSCopy.length - 1];
+        // Get the highest score
+        float topCombinedScore = Float.NEGATIVE_INFINITY;
+        for (float score : combinedScores) {
+            topCombinedScore = Math.max(topCombinedScore, score);
+        }
         mTopCombinedScore = topCombinedScore;
         float scoreRatioCutoff = 0.001f;
         mTaxonomyRollupCutoff = topCombinedScore * scoreRatioCutoff;
-        cSCopy = null;
 
         Map<String, Map> aggregatedScores = aggregateAndNormalizeScores(combinedScores, visionScores, geoScores);
         if (commonAncestorMode) {

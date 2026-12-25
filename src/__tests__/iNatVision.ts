@@ -408,6 +408,54 @@ describe('numStoredResults', () => {
     expect(result.predictions[0]?.score).toBe(50);
   });
 
+  // The penalties and scores are exact in binary, so these are exact ties:
+  // 0.5 * 0.875 is 0.4375, and 0.875 * 0.75 is 0.75 * 0.875
+  it.each([
+    { scores: [0.5, 0.4375], newer: 1, expected: 43.75 },
+    { scores: [0.875, 0.75, 0.125], newer: 1, expected: 75 },
+  ])(
+    'returns the newer frame when $scores tie after their penalties',
+    ({ scores, newer, expected }) => {
+      scores.forEach((score) =>
+        predictFrame.mockReturnValueOnce(mockNativeResult(score)),
+      );
+
+      const results = scores.map((_, index) =>
+        model.predict(mockFrame, {
+          numStoredResults: 5,
+          cropRatio: (index + 1) / 4,
+        }),
+      );
+      const result = results[results.length - 1]!;
+
+      expect(result.predictions[0]?.score).toBe(expected);
+      expect(result.topLeafCombinedScore).toBe(expected / 2);
+      expect(result.options.cropRatio).toBe((newer + 1) / 4);
+    },
+  );
+
+  it('returns the options and times of the frame the predictions come from', () => {
+    jest.useFakeTimers();
+    try {
+      predictFrame
+        .mockReturnValueOnce({ ...mockNativeResult(0.9), timeElapsed: 2 })
+        .mockReturnValueOnce({ ...mockNativeResult(0.1), timeElapsed: 3 });
+
+      jest.setSystemTime(1000);
+      model.predict(mockFrame, { cropRatio: 0.5 });
+      jest.setSystemTime(2000);
+      const result = model.predict(mockFrame, { cropRatio: 0.75 });
+
+      expect(result).toMatchObject({
+        options: { cropRatio: 0.5 },
+        timestamp: 1000,
+        timeElapsed: 2,
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   // The native side leaves out the taxa at or below the threshold
   it('returns a frame with a species before a more certain one without', () => {
     const kingdom = {

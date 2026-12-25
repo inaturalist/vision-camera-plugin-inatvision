@@ -179,6 +179,71 @@ const expected = [
   { top: 0, predictions: [] },
 ];
 
+// One taxonomy is used for many calls. Which leaves are above the cutoff changes
+// the geo threshold of their ancestors, but only for the same call.
+const weak = 2 ** -12;
+const changingLeaves = [
+  { combined: [0.5, 0.25, 0.25], vision: [0.25, 0.5, 0.25] },
+  // Without species a, the lowest threshold is that of species b
+  { combined: [weak, 0.75, 0.25], vision: [0.5, 0.25, 0.25] },
+  // Species c has no threshold
+  { combined: [weak, weak, 0.5], vision: [0.5, 0.25, 0.25] },
+  { combined: [0.5, 0.25, 0.25], vision: [0.25, 0.5, 0.25] },
+];
+const allLeavesLeft = {
+  best: [
+    scored(life, 1, 1, 0.75, 0.25),
+    scored(animalia, 1, 1, 0.75, 0.25),
+    scored(genusOne, 0.75, 0.75, 0.5, 0.25),
+    scored(speciesA, 0.5, 0.25, 0.5, 0.25),
+  ],
+  ancestor: [
+    scored(animalia, 1, 1, 0.75, 0.25),
+    scored(genusOne, 0.75, 0.75, 0.5, 0.25),
+    scored(genusTwo, 0.25, 0.25, 0.75),
+    scored(speciesA, 0.5, 0.25, 0.5, 0.25),
+    scored(speciesB, 0.25, 0.5, 0.125, 0.5),
+    scored(speciesC, 0.25, 0.25, 0.75),
+    scored(life, 1, 1, 0.75, 0.25),
+  ],
+};
+const withoutSpeciesA = {
+  best: [
+    scored(life, 1, 1, 0.75, 0.5),
+    scored(animalia, 1, 1, 0.75, 0.5),
+    scored(genusOne, 0.75, 0.5, 0.125, 0.5),
+    scored(speciesB, 0.75, 0.5, 0.125, 0.5),
+  ],
+  ancestor: [
+    scored(animalia, 1, 1, 0.75, 0.5),
+    scored(genusOne, 0.75, 0.5, 0.125, 0.5),
+    scored(genusTwo, 0.25, 0.5, 0.75),
+    scored(speciesB, 0.75, 0.5, 0.125, 0.5),
+    scored(speciesC, 0.25, 0.5, 0.75),
+    scored(life, 1, 1, 0.75, 0.5),
+  ],
+};
+const onlySpeciesC = {
+  best: [
+    scored(life, 1, 1, 0.75),
+    scored(animalia, 1, 1, 0.75),
+    scored(genusTwo, 1, 1, 0.75),
+    scored(speciesC, 1, 1, 0.75),
+  ],
+  ancestor: [
+    scored(animalia, 1, 1, 0.75),
+    scored(genusTwo, 1, 1, 0.75),
+    scored(speciesC, 1, 1, 0.75),
+    scored(life, 1, 1, 0.75),
+  ],
+};
+const expectedChanging = [
+  { top: 0.5, leaves: allLeavesLeft },
+  { top: 0.75, leaves: withoutSpeciesA },
+  { top: 0.5, leaves: onlySpeciesC },
+  { top: 0.5, leaves: allLeavesLeft },
+];
+
 // The filter options are Android only
 const filterCases = [
   // No taxon of the taxonomy
@@ -263,9 +328,9 @@ const malformed = {
 // A prediction without a taxon comes last
 const byTaxonId = (a, b) => (a.taxon_id ?? Infinity) - (b.taxon_id ?? Infinity);
 // The common ancestor predictions come in no particular order
-const sorted = (results) =>
+const sorted = (results, testCases = cases) =>
   results.map((result, index) =>
-    cases[index].mode === 'ancestor'
+    testCases[index].mode === 'ancestor'
       ? { ...result, predictions: [...result.predictions].sort(byTaxonId) }
       : result,
   );
@@ -304,6 +369,64 @@ describe.each(platforms)('native taxonomy on $name', (platform) => {
     expect(sorted(run([[taxonomyPath, casesPath]])[0])).toEqual(
       sorted(expected),
     );
+  });
+
+  ['best', 'ancestor'].forEach((mode) => {
+    platform.test(
+      `finds the geo thresholds of every call anew in the mode ${mode}`,
+      () => {
+        const file = path.join(dir, `changing-${mode}.txt`);
+        const changingCases = [
+          ...changingLeaves.map((leaves) => ({ mode, ...scores, ...leaves })),
+          // Expected nearby from the thresholds in the file, as before
+          { mode: 'nearby', geo: scores.geo },
+        ];
+        writeCases(file, changingCases);
+
+        const results = run([[taxonomyPath, file]])[0];
+
+        expect(sorted(results, changingCases)).toEqual(
+          sorted(
+            [
+              ...expectedChanging.map(({ top, leaves }) => ({
+                top,
+                predictions: leaves[mode],
+              })),
+              {
+                predictions: [
+                  scored(speciesA, 0, 0, 0.5, 0.25),
+                  scored(speciesC, 0, 0, 0.75),
+                ],
+              },
+            ],
+            changingCases,
+          ),
+        );
+      },
+    );
+  });
+
+  platform.test('returns a geo threshold of 0, unlike a missing one', () => {
+    const file = path.join(dir, 'zero-threshold.csv');
+    const zeroCases = path.join(dir, 'zero-threshold-cases.txt');
+    writeTaxonomy(file, withRow(10, { geoThreshold: 0 }));
+    writeCases(zeroCases, [
+      { mode: 'best', ...scores },
+      { mode: 'nearby', geo: [0, 0, 0] },
+    ]);
+
+    const [best, nearby] = run([[file, zeroCases]])[0];
+
+    expect(best.predictions).toEqual([
+      scored(life, 1, 1, 0.75, 0),
+      scored(animalia, 1, 1, 0.75, 0),
+      scored(genusOne, 0.75, 0.75, 0.5, 0),
+      scored(speciesA, 0.5, 0.25, 0.5, 0),
+    ]);
+    expect(nearby.predictions).toEqual([
+      scored(speciesA, 0, 0, 0, 0),
+      scored(speciesC, 0, 0, 0),
+    ]);
   });
 
   // The scores are 32 bit floats, and the one closest to 0.7 is below it

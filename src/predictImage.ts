@@ -2,6 +2,7 @@ import {
   commonAncestorFromPredictions,
   limitLeafPredictionsThatIncludeHumans,
 } from './commonAncestor';
+import { formatBestBranch } from './formatPredictions';
 import { lookUpLocation } from './lookUpLocation';
 import { scalePrediction, scaleTopLeafCombinedScore } from './scalePrediction';
 import { MODE } from './specs/Mode';
@@ -97,15 +98,9 @@ export function handleImageResult(
     });
   }
 
-  const predictions = result.predictions
-    // only KPCOFGS ranks qualify as "top" predictions
-    // in the iNat taxonomy, KPCOFGS ranks are 70,60,50,40,30,20,10
-    .filter((prediction) => prediction.rank_level % 10 === 0)
-    .map((prediction) => scalePrediction(prediction));
-
   return {
     ...result,
-    predictions,
+    predictions: formatBestBranch(result.predictions),
     topLeafCombinedScore: scaleTopLeafCombinedScore(
       result.topLeafCombinedScore,
     ),

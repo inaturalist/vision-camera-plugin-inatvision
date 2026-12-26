@@ -125,6 +125,57 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
   return message == nil;
 }
 
+/// Everything after the vision model, for a frame or an image: checks and combines
+/// the scores and finds the taxa. Without `commonAncestor` these are the taxa of the
+/// best branch above the confidence threshold. `bestBranchLeafScore`, which only
+/// frames have, is the score of its leaf also when that is not above it.
+- (nullable NSDictionary*)resultForVisionScores:(MLMultiArray*)visionScores
+                                 geomodelScores:(nullable MLMultiArray*)geomodelScores
+                                 commonAncestor:(BOOL)commonAncestor
+                        withBestBranchLeafScore:(BOOL)withBestBranchLeafScore
+                                      startDate:(NSDate*)startDate
+                                          error:(NSError**)error {
+  if (![self checkScores:visionScores ofModel:@"vision model" error:error]) {
+    return nil;
+  }
+
+  // Combine vision scores with geomodel scores
+  MLMultiArray* results = visionScores;
+  if (geomodelScores != nil) {
+    results = VCPCombineScores(visionScores, geomodelScores, error);
+    if (results == nil) {
+      return nil;
+    }
+  }
+
+  // Highest combined score of any leaf, before the taxonomy applies its cutoff
+  // and re-normalization
+  float topLeafCombinedScore = [self.taxonomy deriveTopScoreRatioCutoff:results];
+
+  NSMutableArray* predictions = [NSMutableArray array];
+  NSArray<VCPPrediction*>* taxa = commonAncestor
+                                      ? [self.taxonomy inflateCommonAncestorFromClassification:results visionScores:visionScores geoScores:geomodelScores]
+                                      : [self.taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelScores];
+  for (VCPPrediction* prediction in taxa) {
+    // The common ancestor is found among all taxa
+    if (commonAncestor || prediction.score > VCPConfidenceThreshold) {
+      [predictions addObject:[prediction asDict]];
+    }
+  }
+
+  NSTimeInterval timeElapsed = [[NSDate date] timeIntervalSinceDate:startDate];
+
+  NSMutableDictionary* result = [@{
+    @"predictions" : predictions,
+    @"topLeafCombinedScore" : @(topLeafCombinedScore),
+    @"timeElapsed" : @(timeElapsed),
+  } mutableCopy];
+  if (withBestBranchLeafScore && taxa.count > 0) {
+    result[@"bestBranchLeafScore"] = @(taxa.lastObject.score);
+  }
+  return result;
+}
+
 - (nullable NSDictionary*)predictPixelBuffer:(CVPixelBufferRef)pixelBuffer
                                     latitude:(nullable NSNumber*)latitude
                                    longitude:(nullable NSNumber*)longitude
@@ -149,41 +200,7 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
     }
     return nil;
   }
-  if (![self checkScores:visionScores ofModel:@"vision model" error:error]) {
-    return nil;
-  }
-
-  MLMultiArray* results = visionScores;
-  if (geomodelPreds != nil) {
-    results = VCPCombineScores(visionScores, geomodelPreds, error);
-    if (results == nil) {
-      return nil;
-    }
-  }
-
-  // Highest combined score of any leaf, before the taxonomy applies its cutoff
-  // and re-normalization
-  float topLeafCombinedScore = [self.taxonomy deriveTopScoreRatioCutoff:results];
-
-  NSMutableArray* predictions = [NSMutableArray array];
-  NSArray<VCPPrediction*>* bestBranch = [self.taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
-  for (VCPPrediction* prediction in bestBranch) {
-    if (prediction.score > VCPConfidenceThreshold) {
-      [predictions addObject:[prediction asDict]];
-    }
-  }
-
-  NSTimeInterval timeElapsed = [[NSDate date] timeIntervalSinceDate:startDate];
-
-  NSMutableDictionary* result = [@{
-    @"predictions" : predictions,
-    @"topLeafCombinedScore" : @(topLeafCombinedScore),
-    @"timeElapsed" : @(timeElapsed),
-  } mutableCopy];
-  if (bestBranch.count > 0) {
-    result[@"bestBranchLeafScore"] = @(bestBranch.lastObject.score);
-  }
-  return result;
+  return [self resultForVisionScores:visionScores geomodelScores:geomodelPreds commonAncestor:NO withBestBranchLeafScore:YES startDate:startDate error:error];
 }
 
 - (nullable NSDictionary*)predictImageAtUri:(NSString*)uri
@@ -276,40 +293,12 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
     }
     return nil;
   }
-  if (![self checkScores:visionScores ofModel:@"vision model" error:error]) {
-    return nil;
-  }
-
-  // Combine vision scores with geomodel scores
-  MLMultiArray* results = visionScores;
-  if (geomodelPreds != nil) {
-    results = VCPCombineScores(visionScores, geomodelPreds, error);
-    if (results == nil) {
-      return nil;
-    }
-  }
-
-  // Highest combined score of any leaf, before the taxonomy applies its cutoff
-  // and re-normalization
-  float topLeafCombinedScore = [self.taxonomy deriveTopScoreRatioCutoff:results];
-
-  NSMutableArray* predictions = [NSMutableArray array];
-  NSArray* taxa = commonAncestor ? [self.taxonomy inflateCommonAncestorFromClassification:results visionScores:visionScores geoScores:geomodelPreds]
-                                 : [self.taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelPreds];
-  for (VCPPrediction* prediction in taxa) {
-    // The common ancestor is found among all taxa
-    if (commonAncestor || prediction.score > VCPConfidenceThreshold) {
-      [predictions addObject:[prediction asDict]];
-    }
-  }
-
-  NSTimeInterval timeElapsed = [[NSDate date] timeIntervalSinceDate:startDate];
-
-  return @{
-    @"predictions" : predictions,
-    @"topLeafCombinedScore" : @(topLeafCombinedScore),
-    @"timeElapsed" : @(timeElapsed),
-  };
+  return [self resultForVisionScores:visionScores
+                      geomodelScores:geomodelPreds
+                      commonAncestor:commonAncestor
+             withBestBranchLeafScore:NO
+                           startDate:startDate
+                               error:error];
 }
 
 - (nullable NSDictionary*)predictLocationWithLatitude:(double)latitude longitude:(double)longitude elevation:(double)elevation error:(NSError**)error {

@@ -1,5 +1,6 @@
 package com.visioncameraplugininatvision
 
+import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.camera.core.ExperimentalGetImage
@@ -83,6 +84,77 @@ class HybridNativeModel(
     }
   }
 
+  private fun requireImageClassifier(): ImageClassifier = imageClassifier ?: throw RuntimeException("This model has been disposed.")
+
+  private fun requireGeoClassifier(): GeoClassifier =
+    geoClassifier
+      ?: throw RuntimeException("Geomodel scoring requested but the model was created without a geomodelPath")
+
+  /**
+   * Sets the scores of the geomodel at the location for the next classification, or none without a
+   * location.
+   */
+  private fun setGeomodelScores(
+    classifier: ImageClassifier,
+    location: NativeLocation?,
+  ) {
+    val scores =
+      location?.let { requireGeoClassifier().predictionsForLocation(it.latitude, it.longitude, it.elevation) }
+    classifier.setGeomodelScores(scores)
+  }
+
+  /**
+   * Classifies what [crop] returns for a crop ratio and a size, and recycles it.
+   *
+   * @throws RuntimeException with the message [unreadable] when the vision model fails
+   */
+  private fun classify(
+    classifier: ImageClassifier,
+    cropRatio: Double?,
+    commonAncestor: Boolean,
+    unreadable: String,
+    crop: (cropRatio: Double, size: Int) -> Bitmap,
+  ): List<Prediction> {
+    val input = crop(cropRatio ?: 1.0, ImageClassifier.DIM_IMG_SIZE_X)
+    return try {
+      classifier.classifyBitmap(input, commonAncestor)
+    } finally {
+      input.recycle()
+    } ?: throw RuntimeException(unreadable)
+  }
+
+  /**
+   * The result of the last classification of a frame or an image. [taxa] are the taxa of the best
+   * branch, or all taxa for the common ancestor, which is found among all of them.
+   */
+  private fun classificationResult(
+    classifier: ImageClassifier,
+    taxa: List<Prediction>,
+    commonAncestor: Boolean,
+    bestBranchLeafScore: Double?,
+    startTime: Long,
+  ): NativeResult =
+    nativeResult(
+      predictions = if (commonAncestor) taxa else taxa.filter { it.score > CONFIDENCE_THRESHOLD },
+      topLeafCombinedScore = classifier.topLeafCombinedScore?.toDouble(),
+      bestBranchLeafScore = bestBranchLeafScore,
+      startTime = startTime,
+    )
+
+  private fun nativeResult(
+    predictions: List<Prediction>,
+    topLeafCombinedScore: Double?,
+    bestBranchLeafScore: Double?,
+    startTime: Long,
+  ): NativeResult =
+    NativeResult(
+      predictions = predictions.mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
+      topLeafCombinedScore = topLeafCombinedScore,
+      bestBranchLeafScore = bestBranchLeafScore,
+      // Time elapsed on the native side; in seconds
+      timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
+    )
+
   @OptIn(ExperimentalGetImage::class)
   @Synchronized
   override fun predictFrame(
@@ -90,43 +162,28 @@ class HybridNativeModel(
     options: NativeFrameOptions,
   ): NativeResult {
     val startTime = SystemClock.uptimeMillis()
-    val classifier = imageClassifier ?: throw RuntimeException("This model has been disposed.")
+    val classifier = requireImageClassifier()
 
     classifier.setFilterByTaxonId(options.filterByTaxonId?.toInt())
     classifier.setNegativeFilter(options.negativeFilter ?: false)
+    setGeomodelScores(classifier, options.location)
 
-    val location = options.location
-    if (location != null) {
-      val geo =
-        geoClassifier
-          ?: throw RuntimeException("Geomodel scoring requested but the model was created without a geomodelPath")
-      classifier.setGeomodelScores(
-        geo.predictionsForLocation(location.latitude, location.longitude, location.elevation),
-      )
-    } else {
-      classifier.setGeomodelScores(null)
-    }
-
-    val input =
-      BitmapUtils.cropCenterAndScale(frame.toImage(), yuvConverter, options.cropRatio ?: 1.0, ImageClassifier.DIM_IMG_SIZE_X)
     val bestBranch =
-      try {
-        classifier.classifyBitmap(input, false)
-      } finally {
-        input.recycle()
-      } ?: throw RuntimeException("Could not read the image of the frame")
-    val topLeafCombinedScore = classifier.topLeafCombinedScore
-
-    return NativeResult(
-      predictions =
-        bestBranch
-          .filter { it.score > CONFIDENCE_THRESHOLD }
-          .mapNotNull { it.toNativeTaxonPrediction() }
-          .toTypedArray(),
-      topLeafCombinedScore = topLeafCombinedScore?.toDouble(),
+      classify(
+        classifier,
+        options.cropRatio,
+        commonAncestor = false,
+        unreadable = "Could not read the image of the frame",
+      ) { cropRatio, size ->
+        BitmapUtils.cropCenterAndScale(frame.toImage(), yuvConverter, cropRatio, size)
+      }
+    return classificationResult(
+      classifier,
+      bestBranch,
+      commonAncestor = false,
+      // Also when it is too low for the leaf to be predicted
       bestBranchLeafScore = bestBranch.lastOrNull()?.score,
-      // Time elapsed on the native side; in seconds
-      timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
+      startTime = startTime,
     )
   }
 
@@ -134,48 +191,30 @@ class HybridNativeModel(
     Promise.async {
       synchronized(this@HybridNativeModel) {
         val startTime = SystemClock.uptimeMillis()
-        val classifier = imageClassifier ?: throw RuntimeException("This model has been disposed.")
+        val classifier = requireImageClassifier()
 
         // What a frame has set does not apply to an image
         classifier.setFilterByTaxonId(null)
         classifier.setNegativeFilter(false)
+        setGeomodelScores(classifier, options.location)
 
-        val location = options.location
-        if (location != null) {
-          val geo =
-            geoClassifier
-              ?: throw RuntimeException("Geomodel scoring requested but the model was created without a geomodelPath")
-          classifier.setGeomodelScores(
-            geo.predictionsForLocation(location.latitude, location.longitude, location.elevation),
-          )
-        } else {
-          classifier.setGeomodelScores(null)
-        }
-
-        val original =
-          BitmapUtils.decodeFile(options.uri)
-            ?: throw RuntimeException("Could not read the image at ${options.uri}")
-        val input = BitmapUtils.cropCenterAndScale(original, options.cropRatio ?: 1.0, ImageClassifier.DIM_IMG_SIZE_X)
+        val unreadable = "Could not read the image at ${options.uri}"
+        val original = BitmapUtils.decodeFile(options.uri) ?: throw RuntimeException(unreadable)
         val taxa =
-          try {
-            classifier.classifyBitmap(input, options.commonAncestor)
-          } finally {
+          classify(classifier, options.cropRatio, options.commonAncestor, unreadable) { cropRatio, size ->
+            val input = BitmapUtils.cropCenterAndScale(original, cropRatio, size)
+            // Returns the original when there is nothing to do
             if (input !== original) {
-              input.recycle()
+              original.recycle()
             }
-            original.recycle()
-          } ?: throw RuntimeException("Could not read the image at ${options.uri}")
-        val topLeafCombinedScore = classifier.topLeafCombinedScore
-        // The common ancestor is found among all taxa
-        val predictions =
-          if (options.commonAncestor) taxa else taxa.filter { it.score > CONFIDENCE_THRESHOLD }
-
-        NativeResult(
-          predictions = predictions.mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
-          topLeafCombinedScore = topLeafCombinedScore?.toDouble(),
+            input
+          }
+        classificationResult(
+          classifier,
+          taxa,
+          options.commonAncestor,
           bestBranchLeafScore = null,
-          // Time elapsed on the native side; in seconds
-          timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
+          startTime = startTime,
         )
       }
     }
@@ -184,19 +223,14 @@ class HybridNativeModel(
     Promise.async {
       synchronized(this@HybridNativeModel) {
         val startTime = SystemClock.uptimeMillis()
-        if (imageClassifier == null) {
-          throw RuntimeException("This model has been disposed.")
-        }
-        val geo =
-          geoClassifier
-            ?: throw RuntimeException("Geomodel scoring requested but the model was created without a geomodelPath")
-        val predictions = geo.expectedNearby(location.latitude, location.longitude, location.elevation)
-        NativeResult(
-          predictions = predictions.mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
+        requireImageClassifier()
+        val predictions =
+          requireGeoClassifier().expectedNearby(location.latitude, location.longitude, location.elevation)
+        nativeResult(
+          predictions,
           topLeafCombinedScore = null,
           bestBranchLeafScore = null,
-          // Time elapsed on the native side; in seconds
-          timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
+          startTime = startTime,
         )
       }
     }

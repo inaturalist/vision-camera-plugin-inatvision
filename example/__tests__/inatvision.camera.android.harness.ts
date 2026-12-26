@@ -25,7 +25,7 @@ import {
   taxonomyPath,
   testLocationEurope,
 } from '../src/modelFiles';
-import { EXPECTED_TAXON_ID } from './fixture';
+import { EXPECTED_TAXON_ID, stageFixture } from './fixture';
 import { deferred, withTimeout } from './test-utils';
 
 // Android only: the iOS Simulator has no camera.
@@ -316,6 +316,13 @@ describe('inatVision frame processor', () => {
     const withoutTaxa = results[5]!;
     expect(withoutTaxa.predictions).toEqual([]);
     expect(withoutTaxa.topLeafCombinedScore).toBeGreaterThan(0);
+
+    // The filter of the last frame, which leaves no taxon, does not apply to an
+    // image on the same model
+    const image = await model.predictImage({ uri: await stageFixture() });
+    expect(image.predictions.map(({ taxon_id }) => taxon_id)).toContain(
+      EXPECTED_TAXON_ID,
+    );
   });
 
   it('throws on a frame when the geomodel fails, and predicts without it', async () => {

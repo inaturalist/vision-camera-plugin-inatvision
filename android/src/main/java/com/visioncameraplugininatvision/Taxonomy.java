@@ -199,26 +199,21 @@ public class Taxonomy {
         float scoreRatioCutoff = 0.001f;
         mTaxonomyRollupCutoff = topCombinedScore * scoreRatioCutoff;
 
-        Map<String, Map> aggregatedScores = aggregateAndNormalizeScores(combinedScores, visionScores, geoScores);
+        TaxonScores scores = aggregateAndNormalizeScores(combinedScores, visionScores, geoScores);
         if (commonAncestorMode) {
-          Map<String, Float> aggregatedCombinedScores = aggregatedScores.get("aggregatedCombinedScores");
-          Map<String, Float> aggregatedVisionScores = aggregatedScores.get("aggregatedVisionScores");
-          Map<String, Float> aggregatedGeoScores = aggregatedScores.get("aggregatedGeoScores");
-          Map<String, Double> aggregatedGeoThresholds = aggregatedScores.get("aggregatedGeoThresholds");
           List<Prediction> predictions = new ArrayList<>();
-          for (String key : aggregatedCombinedScores.keySet()) {
-            float combinedScore = aggregatedCombinedScores.get(key);
-            float visionScore = aggregatedVisionScores.get(key);
-            Float geoScore = aggregatedGeoScores.get(key);
-            Double geoThreshold = aggregatedGeoThresholds.get(key);
+          for (String key : scores.combined.keySet()) {
+            float combinedScore = scores.combined.get(key);
+            float visionScore = scores.vision.get(key);
+            Float geoScore = scores.geo.get(key);
+            Double geoThreshold = scores.geoThresholds.get(key);
             Node node = mNodeByKey.get(key);
-            node.geoThreshold = geoThreshold;
-            Prediction prediction = new Prediction(node, combinedScore, visionScore, geoScore);
+            Prediction prediction = new Prediction(node, combinedScore, visionScore, geoScore, geoThreshold);
             predictions.add(prediction);
           }
           return predictions;
         } else {
-          List<Prediction> bestBranch = buildBestBranchFromScores(aggregatedScores);
+          List<Prediction> bestBranch = buildBestBranchFromScores(scores);
           return bestBranch;
         }
     }
@@ -230,7 +225,7 @@ public class Taxonomy {
         for (Node leaf : mLeaves) {
             // We did not implement batch processing here, so we only have one result
             float geoScore = results[0][Integer.valueOf(leaf.leafId)];
-            Prediction prediction = new Prediction(leaf, 0, 0, geoScore);
+            Prediction prediction = new Prediction(leaf, 0, 0, geoScore, leaf.geoThreshold);
 
             // If geoScore is higher than geoThreshold it means the taxon is "expected nearby"
             if (leaf.geoThreshold != null) {
@@ -252,38 +247,39 @@ public class Taxonomy {
         return scores;
     }
 
+    /**
+     * The scores of the taxa that are left after the filter and the cutoff, by taxon id. There are
+     * no geo scores without a geomodel, and the geo threshold is null when neither the taxon nor a
+     * leaf below it that is left has one.
+     */
+    private static final class TaxonScores {
+        final Map<String, Float> combined = new HashMap<>();
+        final Map<String, Float> vision = new HashMap<>();
+        final Map<String, Float> geo = new HashMap<>();
+        final Map<String, Double> geoThresholds = new HashMap<>();
+    }
+
     /** Aggregates scores for nodes, including non-leaf nodes (so each non-leaf node has a score of the sum of all its dependents) */
-    private Map<String, Map> aggregateAndNormalizeScores(float[] combinedScores, float[] visionScores, float[] geoScores) {
-        Map<String, Map> aggregatedScores = aggregateScores(combinedScores, visionScores, geoScores, mLifeNode);
-        Map<String, Float> aggregatedCombinedScores = aggregatedScores.get("aggregatedCombinedScores");
-        Map<String, Float> aggregatedVisionScores = aggregatedScores.get("aggregatedVisionScores");
+    private TaxonScores aggregateAndNormalizeScores(float[] combinedScores, float[] visionScores, float[] geoScores) {
+        TaxonScores scores = aggregateScores(combinedScores, visionScores, geoScores, mLifeNode);
         // Re-normalize with the sum of all remaining leaf scores, which is the score of Life.
         // Not with 1 - the sum of the excluded ones: the scores add up to 1 only roughly, and
         // when little is left the rounding error is as large as the result.
         // Without Life, all remaining scores are 0.
-        if (aggregatedCombinedScores.containsKey(mLifeNode.key)) {
-          float remainingCombinedScore = aggregatedCombinedScores.get(mLifeNode.key);
-          float remainingVisionScore = aggregatedVisionScores.get(mLifeNode.key);
-          aggregatedCombinedScores.replaceAll((key, score) -> score / remainingCombinedScore);
-          aggregatedVisionScores.replaceAll((key, score) -> score / remainingVisionScore);
+        if (scores.combined.containsKey(mLifeNode.key)) {
+          float remainingCombinedScore = scores.combined.get(mLifeNode.key);
+          float remainingVisionScore = scores.vision.get(mLifeNode.key);
+          scores.combined.replaceAll((key, score) -> score / remainingCombinedScore);
+          scores.vision.replaceAll((key, score) -> score / remainingVisionScore);
         }
-        Map<String, Map> scores = new HashMap<>();
-        scores.put("aggregatedCombinedScores", aggregatedCombinedScores);
-        scores.put("aggregatedVisionScores", aggregatedVisionScores);
-        scores.put("aggregatedGeoScores", aggregatedScores.get("aggregatedGeoScores"));
-        scores.put("aggregatedGeoThresholds", aggregatedScores.get("aggregatedGeoThresholds"));
         return scores;
     }
 
     /** Following: https://github.com/inaturalist/inatVisionAPI/blob/multiclass/inferrers/multi_class_inferrer.py#L136 */
-    private Map<String, Map> aggregateScores(float[] combinedScores, float[] visionScores, float[] geoScores, Node currentNode) {
+    private TaxonScores aggregateScores(float[] combinedScores, float[] visionScores, float[] geoScores, Node currentNode) {
         // we'll populate this and return it
-        Map<String, Map> aggregatedScores = new HashMap<>();
-        Map<String, Float> aggregatedCombinedScores = new HashMap<>();
-        Map<String, Float> aggregatedVisionScores = new HashMap<>();
+        TaxonScores scores = new TaxonScores();
         boolean hasGeoScores = geoScores != null;
-        Map<String, Float> aggregatedGeoScores = new HashMap<>();
-        Map<String, Double> aggregatedGeoThresholds = new HashMap<>();
 
         if (currentNode.children.size() > 0) {
             float thisScore = 0.0f;
@@ -291,45 +287,40 @@ public class Taxonomy {
             float thisGeoScore = 0.0f;
             double thisGeoThreshold = Double.POSITIVE_INFINITY;
             for (Node child : currentNode.children) {
-                Map<String, Map> childScores = aggregateScores(combinedScores, visionScores, geoScores, child);
-                Map<String, Float> aggregatedChildCombinedScores = childScores.get("aggregatedCombinedScores");
-                if (aggregatedChildCombinedScores.containsKey(child.key)) {
-                  float childCombinedScore = aggregatedChildCombinedScores.get(child.key);
+                TaxonScores childScores = aggregateScores(combinedScores, visionScores, geoScores, child);
+                if (childScores.combined.containsKey(child.key)) {
+                  float childCombinedScore = childScores.combined.get(child.key);
                   if (childCombinedScore >= mTaxonomyRollupCutoff) {
-                    aggregatedCombinedScores.putAll(aggregatedChildCombinedScores);
+                    scores.combined.putAll(childScores.combined);
                     thisScore += childCombinedScore;
-                    Map<String, Float> aggregatedChildVisionScores = childScores.get("aggregatedVisionScores");
-                    aggregatedVisionScores.putAll(aggregatedChildVisionScores);
-                    thisVisionScore += aggregatedChildVisionScores.get(child.key);
+                    scores.vision.putAll(childScores.vision);
+                    thisVisionScore += childScores.vision.get(child.key);
                     if (hasGeoScores) {
                       // Aggregated geo score is the max of descendant geo scores
-                      Map<String, Float> aggregatedChildGeoScores = childScores.get("aggregatedGeoScores");
-                      aggregatedGeoScores.putAll(aggregatedChildGeoScores);
-                      thisGeoScore = Math.max(thisGeoScore, aggregatedChildGeoScores.get(child.key));
+                      scores.geo.putAll(childScores.geo);
+                      thisGeoScore = Math.max(thisGeoScore, childScores.geo.get(child.key));
                     }
                     // Aggregated geo_threshold is the min of descendant geo_thresholds
-                    Map<String, Double> aggregatedChildGeoThresholds = childScores.get("aggregatedGeoThresholds");
-                    aggregatedGeoThresholds.putAll(aggregatedChildGeoThresholds);
-                    if (aggregatedChildGeoThresholds.containsKey(child.key)) {
-                      if (aggregatedChildGeoThresholds.get(child.key) != null) {
-                        thisGeoThreshold = Math.min(thisGeoThreshold, aggregatedChildGeoThresholds.get(child.key));
-                      }
+                    scores.geoThresholds.putAll(childScores.geoThresholds);
+                    Double childGeoThreshold = childScores.geoThresholds.get(child.key);
+                    if (childGeoThreshold != null) {
+                      thisGeoThreshold = Math.min(thisGeoThreshold, childGeoThreshold);
                     }
                   }
                 }
             }
             if (thisScore != 0.0f) {
-              aggregatedCombinedScores.put(currentNode.key, thisScore);
-              aggregatedVisionScores.put(currentNode.key, thisVisionScore);
+              scores.combined.put(currentNode.key, thisScore);
+              scores.vision.put(currentNode.key, thisVisionScore);
               if (hasGeoScores) {
-                aggregatedGeoScores.put(currentNode.key, thisGeoScore);
+                scores.geo.put(currentNode.key, thisGeoScore);
               } else {
-                aggregatedGeoScores.put(currentNode.key, null);
+                scores.geo.put(currentNode.key, null);
               }
               if (thisGeoThreshold != Double.POSITIVE_INFINITY) {
-                aggregatedGeoThresholds.put(currentNode.key, thisGeoThreshold);
+                scores.geoThresholds.put(currentNode.key, thisGeoThreshold);
               } else {
-                aggregatedGeoThresholds.put(currentNode.key, null);
+                scores.geoThresholds.put(currentNode.key, null);
               }
             }
         } else {
@@ -349,24 +340,19 @@ public class Taxonomy {
             float combinedScore = combinedScores[Integer.valueOf(currentNode.leafId)];
             float visionScore = visionScores[Integer.valueOf(currentNode.leafId)];
             if (!filterOut && combinedScore >= mTaxonomyRollupCutoff) {
-              aggregatedCombinedScores.put(currentNode.key, combinedScore);
-              aggregatedVisionScores.put(currentNode.key, visionScore);
+              scores.combined.put(currentNode.key, combinedScore);
+              scores.vision.put(currentNode.key, visionScore);
               if (hasGeoScores) {
                 float geoScore = geoScores[Integer.parseInt(currentNode.leafId)];
-                aggregatedGeoScores.put(currentNode.key, geoScore);
+                scores.geo.put(currentNode.key, geoScore);
               } else {
-                aggregatedGeoScores.put(currentNode.key, null);
+                scores.geo.put(currentNode.key, null);
               }
-              aggregatedGeoThresholds.put(currentNode.key, currentNode.geoThreshold);
+              scores.geoThresholds.put(currentNode.key, currentNode.geoThreshold);
             }
         }
 
-        // Return a map with the three aggregated scores
-        aggregatedScores.put("aggregatedCombinedScores", aggregatedCombinedScores);
-        aggregatedScores.put("aggregatedVisionScores", aggregatedVisionScores);
-        aggregatedScores.put("aggregatedGeoScores", aggregatedGeoScores);
-        aggregatedScores.put("aggregatedGeoThresholds", aggregatedGeoThresholds);
-        return aggregatedScores;
+        return scores;
     }
 
     /** Returns whether or not this taxon node has an ancestor with a specified taxon ID */
@@ -384,28 +370,24 @@ public class Taxonomy {
 
 
     /** Finds the best branch from all result scores. Empty when no leaf is left to predict. */
-    private List<Prediction> buildBestBranchFromScores(Map<String, Map> scores) {
+    private List<Prediction> buildBestBranchFromScores(TaxonScores scores) {
         List<Prediction> bestBranch = new ArrayList<>();
 
-        Map<String, Float> combinedScores = scores.get("aggregatedCombinedScores");
-        Map<String, Float> visionScores = scores.get("aggregatedVisionScores");
-        Map<String, Float> geoScores = scores.get("aggregatedGeoScores");
-        Map<String, Double> geoThresholds = scores.get("aggregatedGeoThresholds");
-        Timber.tag(TAG).d("Number of nodes in combinedScores: " + combinedScores.size());
+        Timber.tag(TAG).d("Number of nodes in combinedScores: " + scores.combined.size());
 
         // Start from life
         Node currentNode = mLifeNode;
 
         // Every leaf is filtered out or below the cutoff
-        if (!combinedScores.containsKey(currentNode.key)) {
+        if (!scores.combined.containsKey(currentNode.key)) {
             return bestBranch;
         }
 
-        float lifeCombinedScore = combinedScores.get(currentNode.key);
-        float lifeVisionScore = visionScores.get(currentNode.key);
-        Float lifeGeoScore = geoScores.get(currentNode.key);
-        currentNode.geoThreshold = geoThresholds.get(currentNode.key);
-        Prediction lifePrediction = new Prediction(currentNode, lifeCombinedScore, lifeVisionScore, lifeGeoScore);
+        float lifeCombinedScore = scores.combined.get(currentNode.key);
+        float lifeVisionScore = scores.vision.get(currentNode.key);
+        Float lifeGeoScore = scores.geo.get(currentNode.key);
+        Double lifeGeoThreshold = scores.geoThresholds.get(currentNode.key);
+        Prediction lifePrediction = new Prediction(currentNode, lifeCombinedScore, lifeVisionScore, lifeGeoScore, lifeGeoThreshold);
         bestBranch.add(lifePrediction);
 
         List<Node> currentNodeChildren = currentNode.children;
@@ -416,8 +398,8 @@ public class Taxonomy {
             Node bestChild = null;
             float bestChildScore = -1;
             for (Node child : currentNodeChildren) {
-              if (combinedScores.containsKey(child.key)) {
-                float childScore = combinedScores.get(child.key);
+              if (scores.combined.containsKey(child.key)) {
+                float childScore = scores.combined.get(child.key);
                 if (childScore > bestChildScore) {
                   bestChildScore = childScore;
                   bestChild = child;
@@ -428,10 +410,10 @@ public class Taxonomy {
             if (bestChild == null) {
                 break;
             }
-            float bestChildVisionScore = visionScores.get(bestChild.key);
-            Float bestChildGeoScore = geoScores.get(bestChild.key);
-            bestChild.geoThreshold = geoThresholds.get(bestChild.key);
-            Prediction bestChildPrediction = new Prediction(bestChild, bestChildScore, bestChildVisionScore, bestChildGeoScore);
+            float bestChildVisionScore = scores.vision.get(bestChild.key);
+            Float bestChildGeoScore = scores.geo.get(bestChild.key);
+            Double bestChildGeoThreshold = scores.geoThresholds.get(bestChild.key);
+            Prediction bestChildPrediction = new Prediction(bestChild, bestChildScore, bestChildVisionScore, bestChildGeoScore, bestChildGeoThreshold);
             bestBranch.add(bestChildPrediction);
 
             currentNode = bestChild;
@@ -453,8 +435,8 @@ public class Taxonomy {
             result.put("score", prediction.score);
             result.put("vision_score", prediction.visionScore);
             result.put("geo_score", prediction.geoScore);
-            if ((prediction.node.geoThreshold != null)) {
-              result.put("geo_threshold", prediction.node.geoThreshold);
+            if (prediction.geoThreshold != null) {
+              result.put("geo_threshold", prediction.geoThreshold);
             }
             result.put("rank_level", (double) prediction.node.rank);
             if ((prediction.node.leafId != null) && (prediction.node.leafId.length() > 0)) {

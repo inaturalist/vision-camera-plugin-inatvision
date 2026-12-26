@@ -15,7 +15,8 @@ public class Node {
 
     public String leafId;
 
-    public Double geoThreshold;
+    /** As in the taxonomy file. The threshold of a prediction can be another one. */
+    public final Double geoThreshold;
 
     public transient Node parent;
 
@@ -65,15 +66,17 @@ public class Node {
           }
         }
 
+        Double geoThreshold = null;
         // Added by scripts/createTaxonomy.js from the geomodel thresholds file.
         // spatial_threshold, when still present, is not a threshold.
         if (headerList.contains("geo_threshold")) {
           int spatialThresholdIndex = headerList.indexOf("geo_threshold");
           String spatialThreshold = parts[spatialThresholdIndex];
           if (spatialThreshold.length() > 0) {
-            this.geoThreshold = parseNumber(spatialThreshold);
+            geoThreshold = parseNumber(spatialThreshold);
           }
         }
+        this.geoThreshold = geoThreshold;
 
         if (headerList.contains("name")) {
           int nameIndex = headerList.indexOf("name");
@@ -82,6 +85,7 @@ public class Node {
     }
 
     public Node() {
+        this.geoThreshold = null;
     }
 
     // Only digits, and not too large for an int

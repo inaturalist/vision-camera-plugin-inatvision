@@ -21,14 +21,14 @@ Currently synced to: **react-native-fs `b9b80c9`** (v2.40.0, React Native 0.86).
    If react-native-fs has no scaffolding reset for a version, use the React Native Upgrade Helper diff for the example app instead.
 
 3. Port the changes as one commit per concern (a Yarn bump, a Node bump, one group of related dependencies, one config file), keeping the deliberate differences listed below.
-4. Before every commit, verify:
-   - `yarn install --immutable`, `yarn lint` (output unchanged from before the change unless the commit intends otherwise), `yarn typecheck`, `yarn test`
-   - `yarn prepack`, then diff `lib/` against the previous build. Every difference must be explained by the commit.
+4. Before every commit, run `yarn install --immutable`, `yarn lint` (output unchanged from before the change unless the commit intends otherwise), `yarn typecheck` and `yarn test`. If a check fails, fix it within that commit or stop and ask. A tooling bump that forces a code change (for example, a prettier reformat) goes into its own commit before the bump.
+5. Once for the whole PR, before it is opened and again after changes that affect the result, verify:
+   - `yarn prepack`, then diff `lib/` against a build of main. Every difference must be explained by a commit.
    - For changes affecting the example app: release bundles for both platforms, iOS simulator and Android debug builds, and the on-device harness suites (`yarn example test:harness:ios` / `test:harness:android`)
 
-   If a check fails, fix it within that commit or stop and ask. A tooling bump that forces a code change (for example, a prettier reformat) goes into its own commit before the bump.
+   If one of these fails, bisect the commits and fix the one that caused it.
 
-5. Update the reference commit above in the same PR.
+6. Update the reference commit above in the same PR.
 
 ### Deliberate differences from react-native-fs
 

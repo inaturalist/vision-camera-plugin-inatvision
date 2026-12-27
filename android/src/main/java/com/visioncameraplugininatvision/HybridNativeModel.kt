@@ -14,7 +14,6 @@ import com.margelo.nitro.visioncameraplugininatvision.NativeModelOptions
 import com.margelo.nitro.visioncameraplugininatvision.NativeResult
 import com.visioncameraplugininatvision.extensions.toImage
 import com.visioncameraplugininatvision.extensions.toNativeTaxonPrediction
-import timber.log.Timber
 import java.io.File
 
 /**
@@ -35,14 +34,14 @@ class HybridNativeModel(
     requireReadable(options.taxonomyPath, "taxonomy")
     options.geomodelPath?.let { requireReadable(it, "geomodel") }
 
-    Timber.tag(TAG).d("Initializing classifier: ${options.modelPath} / ${options.taxonomyPath}")
+    Logger.d(TAG, "Initializing classifier: ${options.modelPath} / ${options.taxonomyPath}")
     // First, so a failure here leaves no classifier to close. Shared, because the taxonomy of a full
     // model takes tens of megabytes.
     val taxonomy = load(options.taxonomyPath, "taxonomy") { Taxonomy.fromFile(options.taxonomyPath) }
     imageClassifier =
       load(options.modelPath, "vision model") { ImageClassifier(options.modelPath, taxonomy) }
     options.geomodelPath?.let { geomodelPath ->
-      Timber.tag(TAG).d("Initializing geo classifier: $geomodelPath")
+      Logger.d(TAG, "Initializing geo classifier: $geomodelPath")
       try {
         geoClassifier = load(geomodelPath, "geomodel") { GeoClassifier(geomodelPath, taxonomy) }
       } catch (e: Throwable) {
@@ -70,10 +69,10 @@ class HybridNativeModel(
     try {
       return create()
     } catch (e: OutOfMemoryError) {
-      Timber.tag(TAG).w("Out of memory - Device not supported - $what failed to load - $e")
+      Logger.w(TAG, "Out of memory - Device not supported - $what failed to load - $e")
       throw RuntimeException("Out of memory")
     } catch (e: Exception) {
-      Timber.tag(TAG).w("The $what failed to load - $e")
+      Logger.w(TAG, "The $what failed to load - $e")
       throw RuntimeException("Failed to load the $what at $path")
     }
   }

@@ -2,7 +2,6 @@ package com.visioncameraplugininatvision;
 
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.util.Log;
 
 import org.tensorflow.lite.Interpreter;
 
@@ -14,12 +13,10 @@ import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
 import java.util.List;
 
-import timber.log.Timber;
-
 /** Classifies images with Tensorflow Lite. */
 public class ImageClassifier {
 
-    /** Tag for the {@link Log}. */
+    /** Tag for the {@link Logger}. */
     private static final String TAG = "ImageClassifier";
 
     /** Dimensions of inputs. */
@@ -88,7 +85,7 @@ public class ImageClassifier {
                 ByteBuffer.allocateDirect(
                         4 * DIM_BATCH_SIZE * DIM_IMG_SIZE_X * DIM_IMG_SIZE_Y * DIM_PIXEL_SIZE);
         imgData.order(ByteOrder.nativeOrder());
-        Timber.tag(TAG).d("Created a Tensorflow Lite Image Classifier.");
+        Logger.d(TAG, "Created a Tensorflow Lite Image Classifier.");
     }
 
     /**
@@ -100,11 +97,11 @@ public class ImageClassifier {
     public List<Prediction> classifyBitmap(Bitmap bitmap, Boolean commonAncestorMode) {
         mTopLeafCombinedScore = null;
         if (mTFlite == null) {
-            Timber.tag(TAG).e("Image classifier has not been initialized; Skipped.");
+            Logger.e(TAG, "Image classifier has not been initialized; Skipped.");
             return null;
         }
         if (bitmap == null) {
-            Timber.tag(TAG).e("Null input bitmap");
+            Logger.e(TAG, "Null input bitmap");
             return null;
         }
 
@@ -117,7 +114,7 @@ public class ImageClassifier {
             mTFlite.run(imgData, output);
             visionScores = output[0];
         } catch (Exception | OutOfMemoryError exc) {
-            Timber.tag(TAG).w("Vision model failed - " + exc);
+            Logger.w(TAG, "Vision model failed - " + exc);
             return null;
         }
         // In the same order and with the same messages as on iOS

@@ -13,8 +13,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import timber.log.Timber;
-
 /** Taxonomy data structure */
 public class Taxonomy {
     private static final String TAG = "Taxonomy";
@@ -38,7 +36,7 @@ public class Taxonomy {
 
     public void setFilterByTaxonId(Integer taxonId) {
         if (mFilterByTaxonId != taxonId) {
-            Timber.tag(TAG).d("setFilterByTaxonId: changing taxonID filter from " + mFilterByTaxonId + " to " + taxonId);
+            Logger.d(TAG, "setFilterByTaxonId: changing taxonID filter from " + mFilterByTaxonId + " to " + taxonId);
         }
         mFilterByTaxonId = taxonId;
     }
@@ -49,7 +47,7 @@ public class Taxonomy {
 
     public void setNegativeFilter(boolean negative) {
         if (mNegativeFilter != negative) {
-            Timber.tag(TAG).d("setNegativeFilter: changing negative filter from " + mNegativeFilter + " to " + negative);
+            Logger.d(TAG, "setNegativeFilter: changing negative filter from " + mNegativeFilter + " to " + negative);
         }
         mNegativeFilter = negative;
     }
@@ -241,8 +239,8 @@ public class Taxonomy {
         }
 
         // Log length of scores
-        Timber.tag(TAG).d("Length of scores: " + scores.size());
-        Timber.tag(TAG).d("Length of filteredOutScores: " + filteredOutScores.size());
+        Logger.d(TAG, "Length of scores: " + scores.size());
+        Logger.d(TAG, "Length of filteredOutScores: " + filteredOutScores.size());
 
         return scores;
     }
@@ -373,7 +371,7 @@ public class Taxonomy {
     private List<Prediction> buildBestBranchFromScores(TaxonScores scores) {
         List<Prediction> bestBranch = new ArrayList<>();
 
-        Timber.tag(TAG).d("Number of nodes in combinedScores: " + scores.combined.size());
+        Logger.d(TAG, "Number of nodes in combinedScores: " + scores.combined.size());
 
         // Start from life
         Node currentNode = mLifeNode;

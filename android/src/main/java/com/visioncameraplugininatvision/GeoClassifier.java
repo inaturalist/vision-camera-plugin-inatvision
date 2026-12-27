@@ -4,8 +4,6 @@ import static java.lang.Math.PI;
 import static java.lang.Math.cos;
 import static java.lang.Math.sin;
 
-import android.util.Log;
-
 import org.tensorflow.lite.Interpreter;
 
 import java.io.FileInputStream;
@@ -14,12 +12,10 @@ import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
 import java.util.List;
 
-import timber.log.Timber;
-
 /** Classifies locations (latitude, longitude, elevation) with Tensorflow Lite. */
 public class GeoClassifier {
 
-    /** Tag for the {@link Log}. */
+    /** Tag for the {@link Logger}. */
     private static final String TAG = "GeoClassifier";
 
     private final Taxonomy mTaxonomy;
@@ -41,7 +37,7 @@ public class GeoClassifier {
         mTaxonomy = taxonomy;
 
         mTFlite = new Interpreter(loadModelFile());
-        Timber.tag(TAG).d("Created a Tensorflow Lite Geomodel Classifier.");
+        Logger.d(TAG, "Created a Tensorflow Lite Geomodel Classifier.");
     }
 
     /*
@@ -94,7 +90,7 @@ public class GeoClassifier {
 
     private float[][] classify(double latitude, double longitude, double elevation) {
         if (mTFlite == null) {
-            Timber.tag(TAG).e("Geomodel classifier has not been initialized; Skipped.");
+            Logger.e(TAG, "Geomodel classifier has not been initialized; Skipped.");
             throw new RuntimeException("Could not predict with the geomodel");
         }
 
@@ -118,7 +114,7 @@ public class GeoClassifier {
             mTFlite.run(inputArray, outputArray);
             return outputArray;
         } catch (Exception | OutOfMemoryError exc) {
-            Timber.tag(TAG).w("Geomodel failed - " + exc);
+            Logger.w(TAG, "Geomodel failed - " + exc);
             throw new RuntimeException("Could not predict with the geomodel");
         }
     }

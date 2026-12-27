@@ -53,6 +53,7 @@ in case of vulnerabilities.
 - Breaking: stored frame results belong to a model. `model.resetStoredResults()` replaces `resetStoredResults()`
 - Breaking: on a frame, `useGeomodel: true` throws for a `location` without a finite `elevation` and for a model created without a `geomodelPath`. iOS used an elevation of 0 before, Android crashed
 - Android: a frame is converted from YUV to RGB directly, and only the center square that is predicted on. Before, the whole frame was compressed to a JPEG and decoded again, which took about five times as long and added compression artifacts. Scores of frames can differ slightly from earlier versions
+- Android: a model with a geomodel reads the taxonomy file once instead of twice. The second copy of the taxonomy of 2.30 took tens of megabytes of memory
 - Android: `cropRatio` and `negativeFilter` apply to the frame they are passed with. Leaving them out used the value of the previous frame before
 - Breaking (types only): `version` is typed as `ModelVersion` (`'2.30' | 'small_2'`) instead of `string`
 - Breaking (types only): `useGeomodel: true` requires `location` in the option types (`GeomodelOptions`). It was already required at runtime

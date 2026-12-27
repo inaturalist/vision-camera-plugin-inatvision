@@ -36,17 +36,15 @@ class HybridNativeModel(
     options.geomodelPath?.let { requireReadable(it, "geomodel") }
 
     Timber.tag(TAG).d("Initializing classifier: ${options.modelPath} / ${options.taxonomyPath}")
+    // First, so a failure here leaves no classifier to close. Shared, because the taxonomy of a full
+    // model takes tens of megabytes.
+    val taxonomy = load(options.taxonomyPath, "taxonomy") { Taxonomy.fromFile(options.taxonomyPath) }
     imageClassifier =
-      load(options.modelPath, "vision model", options.taxonomyPath) {
-        ImageClassifier(options.modelPath, options.taxonomyPath)
-      }
+      load(options.modelPath, "vision model") { ImageClassifier(options.modelPath, taxonomy) }
     options.geomodelPath?.let { geomodelPath ->
-      Timber.tag(TAG).d("Initializing geo classifier: $geomodelPath / ${options.taxonomyPath}")
+      Timber.tag(TAG).d("Initializing geo classifier: $geomodelPath")
       try {
-        geoClassifier =
-          load(geomodelPath, "geomodel", options.taxonomyPath) {
-            GeoClassifier(geomodelPath, options.taxonomyPath)
-          }
+        geoClassifier = load(geomodelPath, "geomodel") { GeoClassifier(geomodelPath, taxonomy) }
       } catch (e: Throwable) {
         // Do not leave the image classifier open when the model is not created
         imageClassifier?.close()
@@ -67,19 +65,15 @@ class HybridNativeModel(
   private fun <T> load(
     path: String,
     what: String,
-    taxonomyPath: String,
     create: () -> T,
   ): T {
     try {
       return create()
-    } catch (e: TaxonomyException) {
-      Timber.tag(TAG).w("Taxonomy failed to load - $e")
-      throw RuntimeException("Failed to load the taxonomy at $taxonomyPath")
     } catch (e: OutOfMemoryError) {
-      Timber.tag(TAG).w("Out of memory - Device not supported - classifier failed to load - $e")
+      Timber.tag(TAG).w("Out of memory - Device not supported - $what failed to load - $e")
       throw RuntimeException("Out of memory")
     } catch (e: Exception) {
-      Timber.tag(TAG).w("Classifier failed to load - $e")
+      Timber.tag(TAG).w("The $what failed to load - $e")
       throw RuntimeException("Failed to load the $what at $path")
     }
   }

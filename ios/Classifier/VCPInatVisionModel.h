@@ -15,11 +15,10 @@ NS_ASSUME_NONNULL_BEGIN
                                      error:(NSError**)error;
 
 /// Predicts on a frame. The location is used for the geomodel when all three of
-/// its values are given. Returns `predictions`, the taxa of the best branch above
-/// the confidence threshold, `topLeafCombinedScore`, `bestBranchLeafScore`, unless
-/// no taxon is left, and `timeElapsed`. Or nil with an error when the frame cannot
-/// be read, the geomodel fails, the scores of both models cannot be combined or
-/// the vision model does not belong to the taxonomy.
+/// its values are given. Returns `predictions`, the taxa of the best branch,
+/// `topLeafCombinedScore` and `timeElapsed`, or nil with an error when the frame
+/// cannot be read, the geomodel fails, the scores of both models cannot be combined
+/// or the vision model does not belong to the taxonomy.
 - (nullable NSDictionary*)predictPixelBuffer:(CVPixelBufferRef)pixelBuffer
                                     latitude:(nullable NSNumber*)latitude
                                    longitude:(nullable NSNumber*)longitude
@@ -28,10 +27,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Predicts on an image: a file path, a `file://` URL or a `ph://` photo library
 /// asset. Blocks until the image is read, so not for the main thread. Returns
-/// the same as for a frame without `bestBranchLeafScore`, with every taxon above
-/// the cutoff instead of the best branch when `commonAncestor` is set, or nil with
-/// an error when the image cannot be read, the geomodel fails, the scores of both
-/// models cannot be combined or the vision model does not belong to the taxonomy.
+/// the same as for a frame, with every taxon above the cutoff instead of the best
+/// branch when `commonAncestor` is set, or nil with an error when the image cannot
+/// be read, the geomodel fails, the scores of both models cannot be combined or the
+/// vision model does not belong to the taxonomy.
 - (nullable NSDictionary*)predictImageAtUri:(NSString*)uri
                                    latitude:(nullable NSNumber*)latitude
                                   longitude:(nullable NSNumber*)longitude

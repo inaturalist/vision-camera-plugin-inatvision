@@ -117,34 +117,14 @@ class HybridNativeModel(
     } ?: throw RuntimeException(unreadable)
   }
 
-  /**
-   * The result of the last classification of a frame or an image. [taxa] are the taxa of the best
-   * branch, or all taxa for the common ancestor, which is found among all of them.
-   */
-  private fun classificationResult(
-    classifier: ImageClassifier,
-    taxa: List<Prediction>,
-    commonAncestor: Boolean,
-    bestBranchLeafScore: Double?,
-    startTime: Long,
-  ): NativeResult =
-    nativeResult(
-      predictions = if (commonAncestor) taxa else taxa.filter { it.score > CONFIDENCE_THRESHOLD },
-      topLeafCombinedScore = classifier.topLeafCombinedScore?.toDouble(),
-      bestBranchLeafScore = bestBranchLeafScore,
-      startTime = startTime,
-    )
-
   private fun nativeResult(
     predictions: List<Prediction>,
     topLeafCombinedScore: Double?,
-    bestBranchLeafScore: Double?,
     startTime: Long,
   ): NativeResult =
     NativeResult(
       predictions = predictions.mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
       topLeafCombinedScore = topLeafCombinedScore,
-      bestBranchLeafScore = bestBranchLeafScore,
       // Time elapsed on the native side; in seconds
       timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
     )
@@ -171,14 +151,7 @@ class HybridNativeModel(
       ) { cropRatio, size ->
         BitmapUtils.cropCenterAndScale(frame.toImage(), yuvConverter, cropRatio, size)
       }
-    return classificationResult(
-      classifier,
-      bestBranch,
-      commonAncestor = false,
-      // Also when it is too low for the leaf to be predicted
-      bestBranchLeafScore = bestBranch.lastOrNull()?.score,
-      startTime = startTime,
-    )
+    return nativeResult(bestBranch, classifier.topLeafCombinedScore?.toDouble(), startTime)
   }
 
   override fun predictImage(options: NativeImageOptions): Promise<NativeResult> =
@@ -203,13 +176,7 @@ class HybridNativeModel(
             }
             input
           }
-        classificationResult(
-          classifier,
-          taxa,
-          options.commonAncestor,
-          bestBranchLeafScore = null,
-          startTime = startTime,
-        )
+        nativeResult(taxa, classifier.topLeafCombinedScore?.toDouble(), startTime)
       }
     }
 
@@ -220,12 +187,7 @@ class HybridNativeModel(
         requireImageClassifier()
         val predictions =
           requireGeoClassifier().expectedNearby(location.latitude, location.longitude, location.elevation)
-        nativeResult(
-          predictions,
-          topLeafCombinedScore = null,
-          bestBranchLeafScore = null,
-          startTime = startTime,
-        )
+        nativeResult(predictions, topLeafCombinedScore = null, startTime)
       }
     }
 
@@ -240,8 +202,5 @@ class HybridNativeModel(
 
   companion object {
     private const val TAG = "HybridNativeModel"
-
-    /** Taxa of the best branch need a higher score to be predicted. The same as on iOS. */
-    private const val CONFIDENCE_THRESHOLD = 0.7
   }
 }

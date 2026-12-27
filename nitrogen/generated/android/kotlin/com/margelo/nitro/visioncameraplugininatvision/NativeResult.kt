@@ -26,9 +26,6 @@ data class NativeResult(
   val topLeafCombinedScore: Double?,
   @DoNotStrip
   @Keep
-  val bestBranchLeafScore: Double?,
-  @DoNotStrip
-  @Keep
   val timeElapsed: Double
 ) {
   /* primary constructor */
@@ -38,7 +35,6 @@ data class NativeResult(
     if (other !is NativeResult) return false
     return Objects.deepEquals(this.predictions, other.predictions)
       && Objects.deepEquals(this.topLeafCombinedScore, other.topLeafCombinedScore)
-      && Objects.deepEquals(this.bestBranchLeafScore, other.bestBranchLeafScore)
       && Objects.deepEquals(this.timeElapsed, other.timeElapsed)
   }
 
@@ -46,7 +42,6 @@ data class NativeResult(
     return arrayOf<Any?>(
       predictions,
       topLeafCombinedScore,
-      bestBranchLeafScore,
       timeElapsed
     ).contentDeepHashCode()
   }
@@ -59,8 +54,8 @@ data class NativeResult(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(predictions: Array<NativeTaxonPrediction>, topLeafCombinedScore: Double?, bestBranchLeafScore: Double?, timeElapsed: Double): NativeResult {
-      return NativeResult(predictions, topLeafCombinedScore, bestBranchLeafScore, timeElapsed)
+    private fun fromCpp(predictions: Array<NativeTaxonPrediction>, topLeafCombinedScore: Double?, timeElapsed: Double): NativeResult {
+      return NativeResult(predictions, topLeafCombinedScore, timeElapsed)
     }
   }
 }

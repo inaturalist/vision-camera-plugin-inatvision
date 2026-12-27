@@ -13,13 +13,10 @@ import type { Result } from './specs/Result';
  * between frames. Scores are still unscaled.
  */
 export interface StoredResult extends Omit<Result, 'predictions'> {
-  predictions: NativePrediction[];
   /**
-   * What the stored results are compared by. Not the score of the last of the
-   * `predictions`: without those at or below the confidence threshold, a frame
-   * with only a kingdom would beat one with a species.
+   * The whole best branch, from Life to the leaf.
    */
-  bestBranchLeafScore: number;
+  predictions: NativePrediction[];
 }
 
 /**
@@ -66,6 +63,16 @@ function hasSameFilter(a: Options, b: Options): boolean {
 }
 
 /**
+ * What the stored results are compared by: the score of the leaf the best branch
+ * ends at, also when it is too low for the leaf to be returned. Otherwise a frame
+ * with only a kingdom would beat one with a species.
+ */
+function leafScore(result: StoredResult): number {
+  'worklet';
+  return result.predictions[result.predictions.length - 1]?.score ?? 0;
+}
+
+/**
  * The best of the stored results, which are ordered from old to new. A result
  * counts less for every newer one, and the newer of two equal ones wins. Without
  * or with only one stored result that is the current one.
@@ -80,7 +87,7 @@ function selectBestResult(
     return current;
   }
   let best = current;
-  let bestScore = current.bestBranchLeafScore;
+  let bestScore = leafScore(current);
   const penaltyIncrement = 0.5 / (maxNumStoredResults - 1);
   for (let i = storedResults.length - 1; i >= 0; i--) {
     const candidate = storedResults[i];
@@ -88,7 +95,7 @@ function selectBestResult(
       break;
     }
     const penalty = 1 - penaltyIncrement * (storedResults.length - 1 - i);
-    const candidateScore = candidate.bestBranchLeafScore * penalty;
+    const candidateScore = leafScore(candidate) * penalty;
     if (candidateScore > bestScore) {
       best = candidate;
       bestScore = candidateScore;
@@ -99,7 +106,8 @@ function selectBestResult(
 
 /**
  * Stores the native result of a frame and returns the best of the stored
- * results, with only the top ranks and with scaled scores.
+ * results, with only the top ranks above the confidence threshold and with
+ * scaled scores.
  */
 export function handleResult(
   nativeResult: NativeResult,
@@ -110,7 +118,6 @@ export function handleResult(
 
   const result: StoredResult = {
     topLeafCombinedScore: nativeResult.topLeafCombinedScore,
-    bestBranchLeafScore: nativeResult.bestBranchLeafScore ?? 0,
     timeElapsed: nativeResult.timeElapsed,
     // Add the options to the result
     options,

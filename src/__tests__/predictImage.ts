@@ -108,6 +108,21 @@ describe('predictImage result handling', () => {
     expect(result.predictions.map((p) => p.rank_level)).toEqual([70, 20, 10]);
   });
 
+  it('returns only the taxa of the best branch that score above 70', async () => {
+    predictImage.mockResolvedValue({
+      predictions: [0.9, 0.7000001, 0.7, 0.1].map((score, index) => ({
+        rank_level: 10,
+        score,
+        vision_score: score,
+        taxon_id: index,
+      })),
+    });
+
+    const result = await model.predictImage(baseOptions);
+
+    expect(result.predictions.map((p) => p.taxon_id)).toEqual([0, 1]);
+  });
+
   it('propagates native promise rejections', async () => {
     const nativeError = new Error('native failure');
     predictImage.mockRejectedValue(nativeError);
@@ -237,7 +252,6 @@ describe('predictImage result handling', () => {
       predictions: [],
       timeElapsed: 0,
       topLeafCombinedScore: 0.5,
-      bestBranchLeafScore: undefined,
     });
 
     const result = await model.predictImage(baseOptions);

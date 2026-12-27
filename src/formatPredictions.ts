@@ -8,6 +8,12 @@ import type { RANK_LEVEL } from './specs/Rank';
 // Shared by frames and images, so everything here has to be a worklet.
 
 /**
+ * Taxa of the best branch need a higher score to be returned. As a fraction of
+ * 1, like the scores of the native side.
+ */
+const CONFIDENCE_THRESHOLD = 0.7;
+
+/**
  * A prediction of the native side with the name of its rank. The native side
  * sends only the rank level.
  */
@@ -25,8 +31,9 @@ export function toNativePrediction(
 }
 
 /**
- * The taxa of the best branch as they are returned: only the top ranks, with
- * scaled scores. Expects unscaled ones and does not change them.
+ * The taxa of the best branch as they are returned: only the top ranks above the
+ * confidence threshold, with scaled scores. Expects unscaled ones and does not
+ * change them.
  */
 export function formatBestBranch(
   predictions: NativePrediction[],
@@ -36,7 +43,11 @@ export function formatBestBranch(
     predictions
       // only KPCOFGS ranks qualify as "top" predictions
       // in the iNat taxonomy, KPCOFGS ranks are 70,60,50,40,30,20,10
-      .filter((prediction) => prediction.rank_level % 10 === 0)
+      .filter(
+        (prediction) =>
+          prediction.rank_level % 10 === 0 &&
+          prediction.score > CONFIDENCE_THRESHOLD,
+      )
       .map((prediction) => scalePrediction(prediction))
   );
 }

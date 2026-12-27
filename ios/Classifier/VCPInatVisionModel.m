@@ -12,10 +12,6 @@
 #import "VCPTaxonomy.h"
 #import "VCPVisionModel.h"
 
-/// Taxa of the best branch need a higher score to be predicted. The same as on
-/// Android.
-static const double VCPConfidenceThreshold = 0.7;
-
 static NSError* VCPModelError(NSString* message) {
   return [NSError errorWithDomain:@"VisionCameraPluginInatVision" code:1 userInfo:@{NSLocalizedDescriptionKey : message}];
 }
@@ -127,12 +123,10 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
 
 /// Everything after the vision model, for a frame or an image: checks and combines
 /// the scores and finds the taxa. Without `commonAncestor` these are the taxa of the
-/// best branch above the confidence threshold. `bestBranchLeafScore`, which only
-/// frames have, is the score of its leaf also when that is not above it.
+/// best branch, from Life to its leaf.
 - (nullable NSDictionary*)resultForVisionScores:(MLMultiArray*)visionScores
                                  geomodelScores:(nullable MLMultiArray*)geomodelScores
                                  commonAncestor:(BOOL)commonAncestor
-                        withBestBranchLeafScore:(BOOL)withBestBranchLeafScore
                                       startDate:(NSDate*)startDate
                                           error:(NSError**)error {
   if (![self checkScores:visionScores ofModel:@"vision model" error:error]) {
@@ -157,23 +151,16 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
                                       ? [self.taxonomy inflateCommonAncestorFromClassification:results visionScores:visionScores geoScores:geomodelScores]
                                       : [self.taxonomy inflateTopBranchFromClassification:results visionScores:visionScores geoScores:geomodelScores];
   for (VCPPrediction* prediction in taxa) {
-    // The common ancestor is found among all taxa
-    if (commonAncestor || prediction.score > VCPConfidenceThreshold) {
-      [predictions addObject:[prediction asDict]];
-    }
+    [predictions addObject:[prediction asDict]];
   }
 
   NSTimeInterval timeElapsed = [[NSDate date] timeIntervalSinceDate:startDate];
 
-  NSMutableDictionary* result = [@{
+  return @{
     @"predictions" : predictions,
     @"topLeafCombinedScore" : @(topLeafCombinedScore),
     @"timeElapsed" : @(timeElapsed),
-  } mutableCopy];
-  if (withBestBranchLeafScore && taxa.count > 0) {
-    result[@"bestBranchLeafScore"] = @(taxa.lastObject.score);
-  }
-  return result;
+  };
 }
 
 - (nullable NSDictionary*)predictPixelBuffer:(CVPixelBufferRef)pixelBuffer
@@ -200,7 +187,7 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
     }
     return nil;
   }
-  return [self resultForVisionScores:visionScores geomodelScores:geomodelPreds commonAncestor:NO withBestBranchLeafScore:YES startDate:startDate error:error];
+  return [self resultForVisionScores:visionScores geomodelScores:geomodelPreds commonAncestor:NO startDate:startDate error:error];
 }
 
 - (nullable NSDictionary*)predictImageAtUri:(NSString*)uri
@@ -293,12 +280,7 @@ static MLMultiArray* _Nullable VCPCombineScores(MLMultiArray* visionScores, MLMu
     }
     return nil;
   }
-  return [self resultForVisionScores:visionScores
-                      geomodelScores:geomodelPreds
-                      commonAncestor:commonAncestor
-             withBestBranchLeafScore:NO
-                           startDate:startDate
-                               error:error];
+  return [self resultForVisionScores:visionScores geomodelScores:geomodelPreds commonAncestor:commonAncestor startDate:startDate error:error];
 }
 
 - (nullable NSDictionary*)predictLocationWithLatitude:(double)latitude longitude:(double)longitude elevation:(double)elevation error:(NSError**)error {

@@ -128,7 +128,6 @@ describe('inatVision frame processor', () => {
       expect(predictions.length).toBeGreaterThan(0);
       for (const prediction of predictions) {
         expect(prediction.rank_level % 10).toBe(0);
-        // The threshold is set on the native side
         expect(prediction.score).toBeGreaterThan(70);
       }
       // Scaled like prediction scores

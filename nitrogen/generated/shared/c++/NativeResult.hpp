@@ -44,12 +44,11 @@ namespace margelo::nitro::visioncameraplugininatvision {
   public:
     std::vector<NativeTaxonPrediction> predictions     SWIFT_PRIVATE;
     std::optional<double> topLeafCombinedScore     SWIFT_PRIVATE;
-    std::optional<double> bestBranchLeafScore     SWIFT_PRIVATE;
     double timeElapsed     SWIFT_PRIVATE;
 
   public:
     NativeResult() = default;
-    explicit NativeResult(std::vector<NativeTaxonPrediction> predictions, std::optional<double> topLeafCombinedScore, std::optional<double> bestBranchLeafScore, double timeElapsed): predictions(predictions), topLeafCombinedScore(topLeafCombinedScore), bestBranchLeafScore(bestBranchLeafScore), timeElapsed(timeElapsed) {}
+    explicit NativeResult(std::vector<NativeTaxonPrediction> predictions, std::optional<double> topLeafCombinedScore, double timeElapsed): predictions(predictions), topLeafCombinedScore(topLeafCombinedScore), timeElapsed(timeElapsed) {}
 
   public:
     friend bool operator==(const NativeResult& lhs, const NativeResult& rhs) = default;
@@ -67,7 +66,6 @@ namespace margelo::nitro {
       return margelo::nitro::visioncameraplugininatvision::NativeResult(
         JSIConverter<std::vector<margelo::nitro::visioncameraplugininatvision::NativeTaxonPrediction>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "predictions"))),
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "topLeafCombinedScore"))),
-        JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "bestBranchLeafScore"))),
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "timeElapsed")))
       );
     }
@@ -75,7 +73,6 @@ namespace margelo::nitro {
       jsi::Object obj(runtime);
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "predictions"), JSIConverter<std::vector<margelo::nitro::visioncameraplugininatvision::NativeTaxonPrediction>>::toJSI(runtime, arg.predictions));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "topLeafCombinedScore"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.topLeafCombinedScore));
-      obj.setProperty(runtime, PropNameIDCache::get(runtime, "bestBranchLeafScore"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.bestBranchLeafScore));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "timeElapsed"), JSIConverter<double>::toJSI(runtime, arg.timeElapsed));
       return obj;
     }
@@ -89,7 +86,6 @@ namespace margelo::nitro {
       }
       if (!JSIConverter<std::vector<margelo::nitro::visioncameraplugininatvision::NativeTaxonPrediction>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "predictions")))) return false;
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "topLeafCombinedScore")))) return false;
-      if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "bestBranchLeafScore")))) return false;
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "timeElapsed")))) return false;
       return true;
     }

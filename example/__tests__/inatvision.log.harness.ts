@@ -1,12 +1,7 @@
 import { Platform } from 'react-native';
 import { beforeAll, describe, expect, it } from 'react-native-harness';
 import * as InatVision from 'vision-camera-plugin-inatvision';
-import {
-  ensureModelFiles,
-  modelPath,
-  modelVersion,
-  taxonomyPath,
-} from '../src/modelFiles';
+import { ensureModelFiles, modelPath, taxonomyPath } from '../src/modelFiles';
 
 const wait = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -14,7 +9,6 @@ const wait = (ms: number) =>
 // Creating a model logs on Android
 const createAndDisposeModel = async () => {
   const model = await InatVision.createInatVisionModel({
-    version: modelVersion,
     modelPath,
     taxonomyPath,
   });

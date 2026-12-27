@@ -9,7 +9,6 @@ import {
   ensureModelFiles,
   geomodelPath,
   modelPath,
-  modelVersion,
   taxonomyPath,
 } from '../src/modelFiles';
 
@@ -20,7 +19,6 @@ describe('createInatVisionModel', () => {
 
   it('loads the vision model and the taxonomy', async () => {
     const options: InatVision.ModelOptions = {
-      version: modelVersion,
       modelPath,
       taxonomyPath,
     };
@@ -33,7 +31,6 @@ describe('createInatVisionModel', () => {
 
   it('loads the geomodel too', async () => {
     const model = await InatVision.createInatVisionModel({
-      version: modelVersion,
       modelPath,
       taxonomyPath,
       geomodelPath,
@@ -92,7 +89,6 @@ describe('createInatVisionModel', () => {
     it(`rejects for ${name}`, async () => {
       await expect(
         InatVision.createInatVisionModel({
-          version: modelVersion,
           modelPath,
           taxonomyPath,
           ...options,
@@ -116,7 +112,6 @@ describe('createInatVisionModel', () => {
       try {
         await expect(
           InatVision.createInatVisionModel({
-            version: modelVersion,
             modelPath,
             taxonomyPath: path,
           }),
@@ -129,7 +124,6 @@ describe('createInatVisionModel', () => {
 
   it('rejects predictions after it is disposed', async () => {
     const model = await InatVision.createInatVisionModel({
-      version: modelVersion,
       modelPath,
       taxonomyPath,
       geomodelPath,
@@ -147,7 +141,6 @@ describe('createInatVisionModel', () => {
 
   it('can be disposed twice', async () => {
     const model = await InatVision.createInatVisionModel({
-      version: modelVersion,
       modelPath,
       taxonomyPath,
     });

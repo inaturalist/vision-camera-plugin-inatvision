@@ -10,7 +10,6 @@ import {
   ensureModelFiles,
   geomodelPath,
   modelPath,
-  modelVersion,
   taxonomyPath,
   testLocationEurope,
 } from '../src/modelFiles';
@@ -36,7 +35,6 @@ describe('predictImage', () => {
     await ensureModelFiles();
     fixtureUri = await stageFixture();
     model = await InatVision.createInatVisionModel({
-      version: modelVersion,
       modelPath,
       taxonomyPath,
       geomodelPath,
@@ -240,7 +238,6 @@ describe('predictImage', () => {
 
   it('rejects useGeomodel for a model without a geomodel', async () => {
     const withoutGeomodel = await InatVision.createInatVisionModel({
-      version: modelVersion,
       modelPath,
       taxonomyPath,
     });

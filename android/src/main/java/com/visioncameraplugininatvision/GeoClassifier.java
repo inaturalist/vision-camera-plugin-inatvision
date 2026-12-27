@@ -24,7 +24,6 @@ public class GeoClassifier {
 
     private final Taxonomy mTaxonomy;
     private final String mModelFilename;
-    private final String mTaxonomyFilename;
 
     /** An instance of the driver class to run model inference with Tensorflow Lite. */
     private Interpreter mTFlite;
@@ -36,12 +35,10 @@ public class GeoClassifier {
     private double mCachedLongitude;
     private double mCachedElevation;
 
-    /** Initializes a {@code GeoClassifier}. */
-    public GeoClassifier(String modelPath, String taxonomyPath) throws IOException {
+    /** Initializes a {@code GeoClassifier}. It only reads the taxonomy, which it can share. */
+    public GeoClassifier(String modelPath, Taxonomy taxonomy) throws IOException {
         mModelFilename = modelPath;
-        mTaxonomyFilename = taxonomyPath;
-        // Read the taxonomy first, so a failure here leaves no interpreter to close
-        mTaxonomy = Taxonomy.fromFile(mTaxonomyFilename);
+        mTaxonomy = taxonomy;
 
         mTFlite = new Interpreter(loadModelFile());
         Timber.tag(TAG).d("Created a Tensorflow Lite Geomodel Classifier.");

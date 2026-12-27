@@ -2,7 +2,6 @@ import type { Frame } from 'react-native-vision-camera';
 import type { Synchronizable } from 'react-native-worklets';
 
 import { factory } from '../factory';
-import { createInatVisionModel } from '../index';
 import type { InatVisionModel, Location, Options } from '../index';
 import { handleResult } from '../predictFrame';
 import type { StoredResult } from '../predictFrame';
@@ -27,7 +26,6 @@ beforeEach(async () => {
 const mockNativeResult = (score: number) => ({
   timeElapsed: 0,
   topLeafCombinedScore: score / 2,
-  bestBranchLeafScore: score,
   predictions: [
     {
       name: 'Test species',
@@ -50,30 +48,7 @@ function runTwoFrames(numStoredResults: number) {
 }
 
 describe('createInatVisionModel', () => {
-  it('creates a model for a supported version', async () => {
-    await expect(createMockedModel({ version: 'small_2' })).resolves.toEqual(
-      expect.objectContaining({ model: expect.anything() }),
-    );
-  });
-
-  it('rejects when the version is not supported', async () => {
-    await expect(
-      // @ts-expect-error an unsupported version is a type error
-      createInatVisionModel({ ...modelOptions, version: '0.9' }),
-    ).rejects.toThrow('This model version is not supported.');
-  });
-
-  it.each(['1.0', '2.3', '2.4', '2.13', '2.20'])(
-    'rejects for the old model version %s',
-    async (version) => {
-      await expect(
-        // @ts-expect-error an unsupported version is a type error
-        createInatVisionModel({ ...modelOptions, version }),
-      ).rejects.toThrow('This model version is not supported.');
-    },
-  );
-
-  it('passes the paths, but not the version, to the native side', async () => {
+  it('passes the paths to the native side', async () => {
     await createMockedModel({ geomodelPath: '/geomodel' });
 
     expect(factory.createModel).toHaveBeenLastCalledWith({
@@ -146,7 +121,7 @@ describe('predict', () => {
   );
 
   it('takes no options', () => {
-    predictFrame.mockReturnValue(mockNativeResult(0.5));
+    predictFrame.mockReturnValue(mockNativeResult(0.9));
 
     expect(model.predict(mockFrame).predictions).toHaveLength(1);
   });
@@ -210,7 +185,7 @@ describe('predict', () => {
     model.predict(mockFrame);
     const result = other.model.predict(mockFrame);
 
-    expect(result.predictions[0]?.score).toBe(10);
+    expect(result.topLeafCombinedScore).toBe(5);
   });
 });
 
@@ -222,8 +197,8 @@ describe('handleResult', () => {
         {
           name: 'Family',
           rank_level: 30,
-          score: 0.2,
-          vision_score: 0.2,
+          score: 0.9,
+          vision_score: 0.9,
           taxon_id: 100,
           ancestor_ids: [],
         },
@@ -238,8 +213,8 @@ describe('handleResult', () => {
         {
           name: 'Subspecies',
           rank_level: 5,
-          score: 0.9,
-          vision_score: 0.9,
+          score: 0.75,
+          vision_score: 0.75,
           taxon_id: 300,
           ancestor_ids: [100, 200],
         },
@@ -253,9 +228,21 @@ describe('handleResult', () => {
     expect(result.predictions.map((p) => p.rank_level)).toEqual([30, 10]);
     expect(result.predictions[1]?.rank).toBe('species');
     expect(result.predictions[1]?.geo_score).toBeNull();
-    expect(result.predictions[0]?.score).toBe(20);
+    expect(result.predictions[0]?.score).toBe(90);
     expect(result.predictions[1]?.score).toBe(80);
   });
+
+  it.each([
+    { score: 0.7, count: 0 },
+    { score: 0.7000001, count: 1 },
+  ])(
+    'returns $count taxa for one with a score of $score',
+    ({ score, count }) => {
+      predictFrame.mockReturnValue(mockNativeResult(score));
+
+      expect(model.predict(mockFrame).predictions).toHaveLength(count);
+    },
+  );
 
   it('scales topLeafCombinedScore to 0–100', () => {
     predictFrame.mockReturnValue({
@@ -315,7 +302,6 @@ describe('handleResult with another thread', () => {
     options: {},
     predictions: [],
     timestamp: 0,
-    bestBranchLeafScore: 0.9,
   };
 
   it('does not bring back results that were reset while it stores one', () => {
@@ -358,7 +344,7 @@ describe('numStoredResults', () => {
     (numStoredResults) => {
       const result = runTwoFrames(numStoredResults);
 
-      expect(result.predictions[0]?.score).toBe(10);
+      expect(result.predictions).toEqual([]);
       expect(result.topLeafCombinedScore).toBe(5);
     },
   );
@@ -378,7 +364,7 @@ describe('numStoredResults', () => {
     { current: 0.4, expected: 50 },
     { current: 0.45, expected: 45 },
   ])(
-    'returns the score $expected when a frame with $current follows one with 0.5',
+    'returns the frame with $expected % when one with $current follows one with 0.5',
     ({ current, expected }) => {
       predictFrame
         .mockReturnValueOnce(mockNativeResult(0.1))
@@ -390,7 +376,7 @@ describe('numStoredResults', () => {
       model.predict(mockFrame, options);
       const result = model.predict(mockFrame, options);
 
-      expect(result.predictions[0]?.score).toBe(expected);
+      expect(result.topLeafCombinedScore).toBe(expected / 2);
     },
   );
 
@@ -405,7 +391,7 @@ describe('numStoredResults', () => {
     model.predict(mockFrame);
     const result = model.predict(mockFrame);
 
-    expect(result.predictions[0]?.score).toBe(50);
+    expect(result.topLeafCombinedScore).toBe(25);
   });
 
   // The penalties and scores are exact in binary, so these are exact ties:
@@ -428,7 +414,6 @@ describe('numStoredResults', () => {
       );
       const result = results[results.length - 1]!;
 
-      expect(result.predictions[0]?.score).toBe(expected);
       expect(result.topLeafCombinedScore).toBe(expected / 2);
       expect(result.options.cropRatio).toBe((newer + 1) / 4);
     },
@@ -456,7 +441,8 @@ describe('numStoredResults', () => {
     }
   });
 
-  // The native side leaves out the taxa at or below the threshold
+  // The species of the second frame is not returned, but the frames are compared
+  // by its score
   it('returns a frame with a species before a more certain one without', () => {
     const kingdom = {
       name: 'Kingdom',
@@ -478,24 +464,16 @@ describe('numStoredResults', () => {
       .mockReturnValueOnce({
         timeElapsed: 0,
         predictions: [kingdom, species],
-        bestBranchLeafScore: 0.75,
       })
       .mockReturnValueOnce({
         timeElapsed: 0,
-        predictions: [kingdom],
-        bestBranchLeafScore: 0.1,
+        predictions: [kingdom, { ...species, score: 0.1 }],
       });
 
     model.predict(mockFrame);
     const result = model.predict(mockFrame);
 
     expect(result.predictions.map((p) => p.taxon_id)).toEqual([1, 2]);
-  });
-
-  it('does not return the score the frames are compared by', () => {
-    predictFrame.mockReturnValue(mockNativeResult(0.9));
-
-    expect(model.predict(mockFrame)).not.toHaveProperty('bestBranchLeafScore');
   });
 
   it.each<[string, Options, Options]>([

@@ -121,7 +121,6 @@ describe('useInatVisionModel', () => {
   });
 
   it.each<Partial<ModelOptions>>([
-    { version: 'small_2' },
     { modelPath: '/other' },
     { taxonomyPath: '/other' },
     { geomodelPath: '/other' },

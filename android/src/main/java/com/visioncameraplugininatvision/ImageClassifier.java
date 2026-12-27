@@ -32,7 +32,6 @@ public class ImageClassifier {
 
     private final Taxonomy mTaxonomy;
     private final String mModelFilename;
-    private final String mTaxonomyFilename;
 
     /* Preallocated buffers for storing image data in. */
     private final int[] intValues = new int[DIM_IMG_SIZE_X * DIM_IMG_SIZE_Y];
@@ -79,12 +78,10 @@ public class ImageClassifier {
         mGeomodelScores = scores;
     }
 
-    /** Initializes an {@code ImageClassifier}. */
-    public ImageClassifier(String modelPath, String taxonomyPath) throws IOException {
+    /** Initializes an {@code ImageClassifier}. It sets the filter of the taxonomy. */
+    public ImageClassifier(String modelPath, Taxonomy taxonomy) throws IOException {
         mModelFilename = modelPath;
-        mTaxonomyFilename = taxonomyPath;
-        // Read the taxonomy first, so a failure here leaves no interpreter to close
-        mTaxonomy = Taxonomy.fromFile(mTaxonomyFilename);
+        mTaxonomy = taxonomy;
 
         mTFlite = new Interpreter(loadModelFile());
         imgData =

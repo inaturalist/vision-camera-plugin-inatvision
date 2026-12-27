@@ -43,7 +43,6 @@ import { useInatVisionModel } from 'vision-camera-plugin-inatvision';
 function Camera() {
   // Loads the files again when an option changes, disposes the model on unmount
   const { model, state, error } = useInatVisionModel({
-    version: '2.30',
     modelPath,
     taxonomyPath,
     geomodelPath, // optional
@@ -74,7 +73,6 @@ function Camera() {
 import { createInatVisionModel } from 'vision-camera-plugin-inatvision';
 
 const model = await createInatVisionModel({
-  version: '2.30',
   modelPath,
   taxonomyPath,
   geomodelPath,

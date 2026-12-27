@@ -27,13 +27,12 @@ beforeAll(async () => {
 interface NativeFrame {
   predictions: NativePrediction[];
   topLeafCombinedScore?: number;
-  bestBranchLeafScore?: number;
   // Holds the index of the frame, to tell which frame a result came from
   timeElapsed: number;
 }
 
-// Frames as native returns them. The score of the leaf is independent of the
-// predictions: the leaf is left out of them when its score is too low.
+// Frames as native returns them, except that the scores do not fall along the
+// branch. The last prediction is the leaf.
 const nativeFrames = () =>
   fc
     .array(
@@ -41,7 +40,6 @@ const nativeFrames = () =>
         {
           predictions: fc.array(nativePrediction(), { maxLength: 6 }),
           topLeafCombinedScore: score(),
-          bestBranchLeafScore: score(),
         },
         { requiredKeys: ['predictions'] },
       ),
@@ -70,7 +68,8 @@ function runFrames(frames: NativeFrame[], options: Options): Result[] {
 
 const structuredCopy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
-const leafScore = (frame: NativeFrame) => frame.bestBranchLeafScore ?? 0;
+const leafScore = (frame: NativeFrame) =>
+  frame.predictions[frame.predictions.length - 1]?.score ?? 0;
 
 // What the frame processor returns for a frame when that frame is chosen
 function expectedPredictions(frame: NativeFrame) {
@@ -80,7 +79,10 @@ function expectedPredictions(frame: NativeFrame) {
       // Always the name of the rank level, whatever the native side sent
       rank: mapLevelToRank[prediction.rank_level],
     }))
-    .filter((prediction) => prediction.rank_level % 10 === 0)
+    .filter(
+      (prediction) =>
+        prediction.rank_level % 10 === 0 && prediction.score > 0.7,
+    )
     .map((prediction) => scalePrediction(prediction));
 }
 
@@ -167,13 +169,11 @@ describe('inatVision over a sequence of frames', () => {
         fc.integer({ min: 2, max: 6 }),
         (prediction, previousScore, factor, numStoredResults) => {
           const previous = {
-            predictions: [prediction],
-            bestBranchLeafScore: previousScore,
+            predictions: [{ ...prediction, score: previousScore }],
             timeElapsed: 0,
           };
           const current = {
-            predictions: [prediction],
-            bestBranchLeafScore: previousScore * factor,
+            predictions: [{ ...prediction, score: previousScore * factor }],
             timeElapsed: 1,
           };
           const penalty = 1 - 0.5 / (numStoredResults - 1);
@@ -195,8 +195,10 @@ describe('inatVision over a sequence of frames', () => {
       fc.property(
         nativePrediction(),
         uniform(0.01, 1),
-        (prediction, bestBranchLeafScore) => {
-          const strong = { predictions: [prediction], bestBranchLeafScore };
+        (prediction, strongScore) => {
+          const strong = {
+            predictions: [{ ...prediction, score: strongScore }],
+          };
           const empty = { predictions: [] };
           const frames = [strong, empty, empty, empty, empty, empty].map(
             (frame, index) => ({ ...frame, timeElapsed: index }),
@@ -212,7 +214,7 @@ describe('inatVision over a sequence of frames', () => {
       ),
     ));
 
-  it('returns the major ranks of the chosen frame, scaled once', () =>
+  it('returns the major ranks above 70 of the chosen frame, scaled once', () =>
     fc.assert(
       fc.property(nativeFrames(), frameOptions(), (frames, extra) => {
         const options = { ...baseOptions, ...extra };

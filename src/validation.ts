@@ -1,10 +1,6 @@
 import type { Location } from './specs/Location';
-import type { ModelOptions } from './specs/ModelOptions';
-import type { ModelVersion } from './specs/ModelVersion';
 import type { Options } from './specs/Options';
 import type { OptionsForImage } from './specs/OptionsForImage';
-
-const supportedVersions: ModelVersion[] = ['2.30', 'small_2'];
 
 export function locationIsValid(location: Location): boolean {
   'worklet';
@@ -50,13 +46,6 @@ function isUnsetOrWithin(value: unknown, min: number, max: number): boolean {
   return typeof value === 'number' && value >= min && value <= max;
 }
 
-function versionIsValid(version: ModelVersion): boolean {
-  if (!supportedVersions.includes(version)) {
-    throw new Error('This model version is not supported.');
-  }
-  return true;
-}
-
 function optionsAreValid(options: Options | OptionsForImage): boolean {
   'worklet';
   // A crop to 0 leaves nothing to predict on
@@ -70,10 +59,6 @@ function optionsAreValid(options: Options | OptionsForImage): boolean {
     locationIsValid(options.location);
   }
   return true;
-}
-
-export function modelOptionsAreValid(options: ModelOptions): boolean {
-  return versionIsValid(options.version);
 }
 
 export function optionsAreValidForImage(options: OptionsForImage): boolean {

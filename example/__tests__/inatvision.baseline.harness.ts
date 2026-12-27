@@ -11,7 +11,6 @@ import {
   ensureModelFiles,
   geomodelPath,
   modelPath,
-  modelVersion,
   taxonomyPath,
   testLocationEurope,
 } from '../src/modelFiles';
@@ -699,7 +698,6 @@ describe('baseline scores', () => {
     await ensureModelFiles();
     fixtureUri = await stageFixture();
     model = await InatVision.createInatVisionModel({
-      version: modelVersion,
       modelPath,
       taxonomyPath,
       geomodelPath,

@@ -36,17 +36,15 @@ class HybridNativeModel(
     options.geomodelPath?.let { requireReadable(it, "geomodel") }
 
     Timber.tag(TAG).d("Initializing classifier: ${options.modelPath} / ${options.taxonomyPath}")
+    // First, so a failure here leaves no classifier to close. Shared, because the taxonomy of a full
+    // model takes tens of megabytes.
+    val taxonomy = load(options.taxonomyPath, "taxonomy") { Taxonomy.fromFile(options.taxonomyPath) }
     imageClassifier =
-      load(options.modelPath, "vision model", options.taxonomyPath) {
-        ImageClassifier(options.modelPath, options.taxonomyPath)
-      }
+      load(options.modelPath, "vision model") { ImageClassifier(options.modelPath, taxonomy) }
     options.geomodelPath?.let { geomodelPath ->
-      Timber.tag(TAG).d("Initializing geo classifier: $geomodelPath / ${options.taxonomyPath}")
+      Timber.tag(TAG).d("Initializing geo classifier: $geomodelPath")
       try {
-        geoClassifier =
-          load(geomodelPath, "geomodel", options.taxonomyPath) {
-            GeoClassifier(geomodelPath, options.taxonomyPath)
-          }
+        geoClassifier = load(geomodelPath, "geomodel") { GeoClassifier(geomodelPath, taxonomy) }
       } catch (e: Throwable) {
         // Do not leave the image classifier open when the model is not created
         imageClassifier?.close()
@@ -67,19 +65,15 @@ class HybridNativeModel(
   private fun <T> load(
     path: String,
     what: String,
-    taxonomyPath: String,
     create: () -> T,
   ): T {
     try {
       return create()
-    } catch (e: TaxonomyException) {
-      Timber.tag(TAG).w("Taxonomy failed to load - $e")
-      throw RuntimeException("Failed to load the taxonomy at $taxonomyPath")
     } catch (e: OutOfMemoryError) {
-      Timber.tag(TAG).w("Out of memory - Device not supported - classifier failed to load - $e")
+      Timber.tag(TAG).w("Out of memory - Device not supported - $what failed to load - $e")
       throw RuntimeException("Out of memory")
     } catch (e: Exception) {
-      Timber.tag(TAG).w("Classifier failed to load - $e")
+      Timber.tag(TAG).w("The $what failed to load - $e")
       throw RuntimeException("Failed to load the $what at $path")
     }
   }
@@ -123,34 +117,14 @@ class HybridNativeModel(
     } ?: throw RuntimeException(unreadable)
   }
 
-  /**
-   * The result of the last classification of a frame or an image. [taxa] are the taxa of the best
-   * branch, or all taxa for the common ancestor, which is found among all of them.
-   */
-  private fun classificationResult(
-    classifier: ImageClassifier,
-    taxa: List<Prediction>,
-    commonAncestor: Boolean,
-    bestBranchLeafScore: Double?,
-    startTime: Long,
-  ): NativeResult =
-    nativeResult(
-      predictions = if (commonAncestor) taxa else taxa.filter { it.score > CONFIDENCE_THRESHOLD },
-      topLeafCombinedScore = classifier.topLeafCombinedScore?.toDouble(),
-      bestBranchLeafScore = bestBranchLeafScore,
-      startTime = startTime,
-    )
-
   private fun nativeResult(
     predictions: List<Prediction>,
     topLeafCombinedScore: Double?,
-    bestBranchLeafScore: Double?,
     startTime: Long,
   ): NativeResult =
     NativeResult(
       predictions = predictions.mapNotNull { it.toNativeTaxonPrediction() }.toTypedArray(),
       topLeafCombinedScore = topLeafCombinedScore,
-      bestBranchLeafScore = bestBranchLeafScore,
       // Time elapsed on the native side; in seconds
       timeElapsed = (SystemClock.uptimeMillis() - startTime) / 1000.0,
     )
@@ -177,14 +151,7 @@ class HybridNativeModel(
       ) { cropRatio, size ->
         BitmapUtils.cropCenterAndScale(frame.toImage(), yuvConverter, cropRatio, size)
       }
-    return classificationResult(
-      classifier,
-      bestBranch,
-      commonAncestor = false,
-      // Also when it is too low for the leaf to be predicted
-      bestBranchLeafScore = bestBranch.lastOrNull()?.score,
-      startTime = startTime,
-    )
+    return nativeResult(bestBranch, classifier.topLeafCombinedScore?.toDouble(), startTime)
   }
 
   override fun predictImage(options: NativeImageOptions): Promise<NativeResult> =
@@ -209,13 +176,7 @@ class HybridNativeModel(
             }
             input
           }
-        classificationResult(
-          classifier,
-          taxa,
-          options.commonAncestor,
-          bestBranchLeafScore = null,
-          startTime = startTime,
-        )
+        nativeResult(taxa, classifier.topLeafCombinedScore?.toDouble(), startTime)
       }
     }
 
@@ -226,12 +187,7 @@ class HybridNativeModel(
         requireImageClassifier()
         val predictions =
           requireGeoClassifier().expectedNearby(location.latitude, location.longitude, location.elevation)
-        nativeResult(
-          predictions,
-          topLeafCombinedScore = null,
-          bestBranchLeafScore = null,
-          startTime = startTime,
-        )
+        nativeResult(predictions, topLeafCombinedScore = null, startTime)
       }
     }
 
@@ -246,8 +202,5 @@ class HybridNativeModel(
 
   companion object {
     private const val TAG = "HybridNativeModel"
-
-    /** Taxa of the best branch need a higher score to be predicted. The same as on iOS. */
-    private const val CONFIDENCE_THRESHOLD = 0.7
   }
 }

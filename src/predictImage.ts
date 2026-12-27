@@ -15,7 +15,7 @@ import type { ResultForImage } from './specs/ResultForImage';
 /**
  * What the native side returned for an image, with complete predictions,
  * unscaled: leaves and ancestors above the cutoff in the common ancestor mode,
- * otherwise the taxa of the best branch above the confidence threshold.
+ * otherwise all taxa of the best branch.
  */
 interface NativeResultForImage {
   predictions: NativePrediction[];

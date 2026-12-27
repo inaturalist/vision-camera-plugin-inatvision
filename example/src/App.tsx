@@ -25,7 +25,6 @@ import {
   ensureModelFiles,
   geomodelPath,
   modelPath,
-  modelVersion,
   taxonomyPath,
   testLocationAmerica,
   testLocationEurope,
@@ -105,7 +104,6 @@ export default function App(): React.JSX.Element {
     let isCanceled = false;
     const created = ensureModelFiles().then(() =>
       InatVision.createInatVisionModel({
-        version: modelVersion,
         modelPath,
         taxonomyPath,
         geomodelPath,

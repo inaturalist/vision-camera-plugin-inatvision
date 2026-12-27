@@ -15,8 +15,6 @@ const geomodelFilenameAndroid = 'INatGeomodel_Small_2_8bit.tflite';
 const modelFilenameIOS = 'INatVision_Small_2_fact256_8bit.mlmodelc';
 const geomodelFilenameIOS = 'INatGeomodel_Small_2_8bit.mlmodelc';
 
-export const modelVersion = 'small_2';
-
 export const modelPath =
   Platform.OS === 'ios'
     ? `${MainBundlePath}/${modelFilenameIOS}`

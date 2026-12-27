@@ -45,7 +45,7 @@ in case of vulnerabilities.
 - Updated example app and dev dependencies to React Native 0.86.3
 - Android: the library is compiled for Java 17 instead of 1.8
 - The `exports` entry that points at `src/` uses the condition `vision-camera-plugin-inatvision-source` instead of `source`
-- Breaking: frames are predicted with `model.predict(frame, options)` instead of `inatVision(frame, options)`. `version`, `modelPath`, `taxonomyPath` and `geomodelPath` are options of the model, no longer of every frame. See MIGRATION.md
+- Breaking: frames are predicted with `model.predict(frame, options)` instead of `inatVision(frame, options)`. `modelPath`, `taxonomyPath` and `geomodelPath` are options of the model, no longer of every frame. See MIGRATION.md
 - Breaking: `addLogListener(callback)` returns a subscription, and `subscription.remove()` replaces `removeLogListener()`. Adding a second listener no longer removes the first
 - Breaking: images are predicted with `model.predictImage(options)` instead of `getPredictionsForImage(options)`, without `version`, `modelPath`, `taxonomyPath` and `geomodelPath` in the options. Invalid options reject the promise instead of throwing. On Android the model files are no longer loaded for every image. See MIGRATION.md
 - Breaking: locations are predicted with `model.predictLocation({ location })` instead of `getPredictionsForLocation(options)`. The model has to be created with a `geomodelPath`. An invalid location rejects the promise instead of throwing, and `options` of the result holds only the `location`. The model files are no longer loaded on every call. See MIGRATION.md
@@ -53,8 +53,8 @@ in case of vulnerabilities.
 - Breaking: stored frame results belong to a model. `model.resetStoredResults()` replaces `resetStoredResults()`
 - Breaking: on a frame, `useGeomodel: true` throws for a `location` without a finite `elevation` and for a model created without a `geomodelPath`. iOS used an elevation of 0 before, Android crashed
 - Android: a frame is converted from YUV to RGB directly, and only the center square that is predicted on. Before, the whole frame was compressed to a JPEG and decoded again, which took about five times as long and added compression artifacts. Scores of frames can differ slightly from earlier versions
+- Android: a model with a geomodel reads the taxonomy file once instead of twice. The second copy of the taxonomy of 2.30 took tens of megabytes of memory
 - Android: `cropRatio` and `negativeFilter` apply to the frame they are passed with. Leaving them out used the value of the previous frame before
-- Breaking (types only): `version` is typed as `ModelVersion` (`'2.30' | 'small_2'`) instead of `string`
 - Breaking (types only): `useGeomodel: true` requires `location` in the option types (`GeomodelOptions`). It was already required at runtime
 - Breaking (types only): predicting a location resolves with the new `ResultForLocation` type instead of `Result`. It never had a `timestamp`, and its predictions are `NativePrediction`s without `combined_score` whose `geo_score` is a fraction of 1. The values returned are unchanged
 
@@ -88,9 +88,10 @@ in case of vulnerabilities.
 
 ### Removed
 
-- Breaking: the `confidenceThreshold` option of frames and images. The native side only returns taxa of the best branch that score above 70, the previous default for images. Frames returned every taxon of the best branch by default. See MIGRATION.md
+- Breaking: the `confidenceThreshold` option of frames and images. Only taxa of the best branch that score above 70 are returned, the previous default for images. Frames returned every taxon of the best branch by default. See MIGRATION.md
 - Breaking: the `taxonomyRollupCutoff` option of frames. The cutoff is always the top combined score * 0.001, as it was by default
-- Support for cv models 1.0, 2.3, 2.4, 2.13 and 2.20. Only `2.30` and `small_2` (the example model) are accepted for `version`
+- Breaking: the `version` option. It was only compared with a list of versions and never with the model file. See MIGRATION.md
+- Support for cv models 1.0, 2.3, 2.4, 2.13 and 2.20
 - 32-bit x86 Android (emulators) from the default `reactNativeArchitectures` of the library and the example app. Only old emulators use it
 
 ## [8.0.0] - 2026-12-15

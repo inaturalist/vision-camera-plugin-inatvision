@@ -1,9 +1,8 @@
 import * as fc from 'fast-check';
 
-import type { ModelOptions, Options, OptionsForImage } from '../index';
+import type { Options, OptionsForImage } from '../index';
 import {
   locationIsValid,
-  modelOptionsAreValid,
   optionsAreValidForFrame,
   optionsAreValidForImage,
 } from '../validation';
@@ -11,11 +10,6 @@ import { uniform } from './helpers/arbitraries';
 
 // fc.assert returns a promise: return it from the test, or failures are lost.
 
-const modelOptions = {
-  version: '2.30',
-  modelPath: '/model',
-  taxonomyPath: '/taxonomy',
-} as const;
 const imageOptions = { uri: '/image' };
 
 // Numbers from min to max: evenly spread ones, and unusual doubles
@@ -81,19 +75,6 @@ describe('option validation', () => {
               }),
             ),
           ).toBe(true);
-        },
-      ),
-    ));
-
-  it('rejects every version that is not supported', () =>
-    fc.assert(
-      fc.property(
-        fc.string().filter((v) => v !== '2.30' && v !== 'small_2'),
-        (version) => {
-          const message = 'This model version is not supported.';
-          expect(() =>
-            modelOptionsAreValid({ ...modelOptions, version } as ModelOptions),
-          ).toThrow(message);
         },
       ),
     ));

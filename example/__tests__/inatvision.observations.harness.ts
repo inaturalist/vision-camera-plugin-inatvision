@@ -12,7 +12,6 @@ import {
   ensureModelFiles,
   geomodelPath,
   modelPath,
-  modelVersion,
   taxonomyPath,
 } from '../src/modelFiles';
 import { stageFixture } from './fixture';
@@ -42,9 +41,6 @@ describe('the example model or a full model', () => {
     if (hasFullModel) {
       hasGeomodel = await exists(fullGeomodelPath);
       model = await InatVision.createInatVisionModel({
-        // Also for a newer model that the library does not support yet: the
-        // version is only checked in JS
-        version: '2.30',
         modelPath: fullModelPath,
         taxonomyPath: `${fullModelDir}/taxonomy.csv`,
         geomodelPath: hasGeomodel ? fullGeomodelPath : undefined,
@@ -53,7 +49,6 @@ describe('the example model or a full model', () => {
       hasGeomodel = true;
       await ensureModelFiles();
       model = await InatVision.createInatVisionModel({
-        version: modelVersion,
         modelPath,
         taxonomyPath,
         geomodelPath,

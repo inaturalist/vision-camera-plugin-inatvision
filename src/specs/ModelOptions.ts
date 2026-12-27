@@ -1,14 +1,7 @@
-import type { ModelVersion } from './ModelVersion';
-
 /**
  * The files a model is created from.
  */
 export interface ModelOptions {
-  /**
-   * The version of the model to use. Supported: `'2.30'` and `'small_2'`
-   * (the example model).
-   */
-  version: ModelVersion;
   /**
    * The path to the computer vision model file.
    */

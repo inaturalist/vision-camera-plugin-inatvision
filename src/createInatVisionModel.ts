@@ -21,7 +21,6 @@ import type { ResultForImage } from './specs/ResultForImage';
 import type { ResultForLocation } from './specs/ResultForLocation';
 import {
   locationIsValid,
-  modelOptionsAreValid,
   optionsAreValidForFrame,
   optionsAreValidForImage,
 } from './validation';
@@ -33,7 +32,6 @@ import {
 export async function createInatVisionModel(
   options: ModelOptions,
 ): Promise<InatVisionModel> {
-  modelOptionsAreValid(options);
   const hasGeomodel = options.geomodelPath !== undefined;
   const native = await factory.createModel({
     modelPath: options.modelPath,

@@ -16,7 +16,6 @@ import {
   ensureModelFiles,
   geomodelPath,
   modelPath,
-  modelVersion,
   taxonomyPath,
   testLocationAmerica,
   testLocationEurope,
@@ -35,7 +34,6 @@ describe('predictLocation', () => {
   beforeAll(async () => {
     await ensureModelFiles();
     model = await InatVision.createInatVisionModel({
-      version: modelVersion,
       modelPath,
       taxonomyPath,
       geomodelPath,
@@ -89,7 +87,6 @@ describe('predictLocation', () => {
 
   it('rejects for a model without a geomodel', async () => {
     const withoutGeomodel = await InatVision.createInatVisionModel({
-      version: modelVersion,
       modelPath,
       taxonomyPath,
     });
@@ -110,7 +107,6 @@ describe('a geomodel that fails', () => {
   beforeAll(async () => {
     await ensureModelFiles();
     model = await InatVision.createInatVisionModel({
-      version: modelVersion,
       modelPath,
       taxonomyPath,
       // Loads, but takes an image instead of a location
@@ -225,7 +221,6 @@ for (const { name, changeLeaves, message } of mismatches) {
       await ensureModelFiles();
       await writeTaxonomy(otherTaxonomyPath, changeLeaves);
       model = await InatVision.createInatVisionModel({
-        version: modelVersion,
         modelPath,
         taxonomyPath: otherTaxonomyPath,
         geomodelPath,

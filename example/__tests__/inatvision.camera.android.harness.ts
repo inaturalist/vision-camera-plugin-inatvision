@@ -21,7 +21,6 @@ import * as InatVision from 'vision-camera-plugin-inatvision';
 import {
   ensureModelFiles,
   modelPath,
-  modelVersion,
   taxonomyPath,
   testLocationEurope,
 } from '../src/modelFiles';
@@ -45,7 +44,6 @@ describe('inatVision frame processor', () => {
   beforeAll(async () => {
     await ensureModelFiles();
     model = await InatVision.createInatVisionModel({
-      version: modelVersion,
       modelPath,
       taxonomyPath,
     });
@@ -326,7 +324,6 @@ describe('inatVision frame processor', () => {
 
   it('throws on a frame when the geomodel fails, and predicts without it', async () => {
     const brokenModel = await InatVision.createInatVisionModel({
-      version: modelVersion,
       modelPath,
       taxonomyPath,
       // Loads, but takes an image instead of a location

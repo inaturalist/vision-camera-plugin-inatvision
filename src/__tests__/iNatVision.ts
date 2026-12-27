@@ -2,7 +2,6 @@ import type { Frame } from 'react-native-vision-camera';
 import type { Synchronizable } from 'react-native-worklets';
 
 import { factory } from '../factory';
-import { createInatVisionModel } from '../index';
 import type { InatVisionModel, Location, Options } from '../index';
 import { handleResult } from '../predictFrame';
 import type { StoredResult } from '../predictFrame';
@@ -49,30 +48,7 @@ function runTwoFrames(numStoredResults: number) {
 }
 
 describe('createInatVisionModel', () => {
-  it('creates a model for a supported version', async () => {
-    await expect(createMockedModel({ version: 'small_2' })).resolves.toEqual(
-      expect.objectContaining({ model: expect.anything() }),
-    );
-  });
-
-  it('rejects when the version is not supported', async () => {
-    await expect(
-      // @ts-expect-error an unsupported version is a type error
-      createInatVisionModel({ ...modelOptions, version: '0.9' }),
-    ).rejects.toThrow('This model version is not supported.');
-  });
-
-  it.each(['1.0', '2.3', '2.4', '2.13', '2.20'])(
-    'rejects for the old model version %s',
-    async (version) => {
-      await expect(
-        // @ts-expect-error an unsupported version is a type error
-        createInatVisionModel({ ...modelOptions, version }),
-      ).rejects.toThrow('This model version is not supported.');
-    },
-  );
-
-  it('passes the paths, but not the version, to the native side', async () => {
+  it('passes the paths to the native side', async () => {
     await createMockedModel({ geomodelPath: '/geomodel' });
 
     expect(factory.createModel).toHaveBeenLastCalledWith({

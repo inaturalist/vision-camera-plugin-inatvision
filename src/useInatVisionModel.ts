@@ -15,14 +15,13 @@ const loading: InatVisionModelState = {
  * A change of an option loads a new model.
  */
 export function useInatVisionModel({
-  version,
   modelPath,
   taxonomyPath,
   geomodelPath,
 }: ModelOptions): InatVisionModelState {
   const options = useMemo<ModelOptions>(
-    () => ({ version, modelPath, taxonomyPath, geomodelPath }),
-    [version, modelPath, taxonomyPath, geomodelPath],
+    () => ({ modelPath, taxonomyPath, geomodelPath }),
+    [modelPath, taxonomyPath, geomodelPath],
   );
   // With the options it was loaded with: the first render after a change of an
   // option still has the state of the previous model, which is about to be

@@ -9,7 +9,6 @@ import type {
   ListenerSubscription,
   MODE,
   ModelOptions,
-  ModelVersion,
   NativePrediction,
   Options,
   OptionsForImage,
@@ -120,7 +119,6 @@ export type PublicApiTypeChecks = [
     Equal<
       Required<ModelOptions>,
       {
-        version: ModelVersion;
         modelPath: string;
         taxonomyPath: string;
         geomodelPath: string;
@@ -129,8 +127,8 @@ export type PublicApiTypeChecks = [
   >,
   Expect<
     Equal<
-      Pick<ModelOptions, 'version' | 'modelPath' | 'taxonomyPath'>,
-      { version: ModelVersion; modelPath: string; taxonomyPath: string }
+      Pick<ModelOptions, 'modelPath' | 'taxonomyPath'>,
+      { modelPath: string; taxonomyPath: string }
     >
   >,
   Expect<
@@ -139,7 +137,6 @@ export type PublicApiTypeChecks = [
       BaseOptionKeys | 'uri' | 'mode' | 'commonAncestorRankType'
     >
   >,
-  Expect<Equal<ModelVersion, '2.30' | 'small_2'>>,
   // useGeomodel: true requires location
   Expect<
     Equal<

@@ -4,7 +4,6 @@ import type { InatVisionModel, ModelOptions } from '../../index';
 import type { NativeModel } from '../../specs/NativeModel.nitro';
 
 export const modelOptions: ModelOptions = {
-  version: '2.30',
   modelPath: '/model',
   taxonomyPath: '/taxonomy',
 };

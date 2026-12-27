@@ -17,7 +17,6 @@ export type { Location } from './specs/Location';
 export type { GeomodelOptions } from './specs/GeomodelOptions';
 export { MODE } from './specs/Mode';
 export type { ModelOptions } from './specs/ModelOptions';
-export type { ModelVersion } from './specs/ModelVersion';
 export type { NativePrediction } from './specs/NativePrediction';
 export type { Options } from './specs/Options';
 export type { OptionsForImage } from './specs/OptionsForImage';

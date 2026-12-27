@@ -66,7 +66,7 @@ Do this on both platforms before an app ships a new full model. The model files 
    ```
 
 4. Compare the log lines that start with `Observation` with the table below. They have the finest taxon of each photo and its score. The expected species needs a score above 70, otherwise the test fails. Also look for a score that dropped a lot on only one platform: that points to the conversion of the model for that platform.
-5. When the model is good, update the table. If the library does not support its version yet, add it to `ModelVersion` in [`src/specs/ModelVersion.ts`](../../src/specs/ModelVersion.ts) and to `supportedVersions` in [`src/validation.ts`](../../src/validation.ts). The suite does not need this: it creates every full model as `2.30`, and the native code does not read the version.
+5. When the model is good, update the table.
 
 Scores of 2.30, from an iPhone 17 Pro simulator (iOS 26.5) and an arm64 emulator (API 33) on a Mac with Apple silicon:
 

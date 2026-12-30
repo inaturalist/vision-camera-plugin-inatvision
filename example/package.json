@@ -21,7 +21,7 @@
     "react-native-image-picker": "8.2.1",
     "react-native-nitro-image": "0.15.2",
     "react-native-nitro-modules": "0.37.2",
-    "react-native-safe-area-context": "5.8.0",
+    "react-native-safe-area-context": "5.9.1",
     "react-native-vision-camera": "5.2.5",
     "react-native-vision-camera-location": "5.2.5",
     "react-native-vision-camera-worklets": "5.2.5",

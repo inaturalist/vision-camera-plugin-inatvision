@@ -19,12 +19,7 @@ def isNewArchitectureEnabled() {
 }
 
 apply plugin: "com.android.library"
-// AGP 9 has built-in Kotlin support and registers the `kotlin` extension
-// itself. Applying the Kotlin plugin on top of it fails, so only apply it when
-// the extension is missing.
-if (project.extensions.findByName("kotlin") == null) {
-  apply plugin: "org.jetbrains.kotlin.android"
-}
+apply plugin: "org.jetbrains.kotlin.android"
 apply from: '../nitrogen/generated/android/VisionCameraPluginInatVision+autolinking.gradle'
 apply from: "./fix-prefab.gradle"
 

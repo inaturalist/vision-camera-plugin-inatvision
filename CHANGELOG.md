@@ -42,9 +42,11 @@ in case of vulnerabilities.
 
 ### Changed
 
-- Updated example app and dev dependencies to React Native 0.86.3
+- Updated example app and dev dependencies to React Native 0.87.1
 - Updated the example app and dev dependencies to react-native-worklets 0.13.4
 - Android: the library is compiled for Java 17 instead of 1.8
+- Android: apps that do not set their own versions build the library with compile SDK 37 and Kotlin 2.2.0
+- Android: the library does not apply the Kotlin Gradle plugin when AGP 9 has already registered its built-in Kotlin
 - The `exports` entry that points at `src/` uses the condition `vision-camera-plugin-inatvision-source` instead of `source`
 - Breaking: frames are predicted with `model.predict(frame, options)` instead of `inatVision(frame, options)`. `modelPath`, `taxonomyPath` and `geomodelPath` are options of the model, no longer of every frame. See MIGRATION.md
 - Breaking: `addLogListener(callback)` returns a subscription, and `subscription.remove()` replaces `removeLogListener()`. Adding a second listener no longer removes the first

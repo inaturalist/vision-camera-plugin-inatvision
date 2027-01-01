@@ -43,6 +43,7 @@ in case of vulnerabilities.
 ### Changed
 
 - Updated example app and dev dependencies to React Native 0.86.3
+- Updated the example app and dev dependencies to react-native-worklets 0.13.4
 - Android: the library is compiled for Java 17 instead of 1.8
 - The `exports` entry that points at `src/` uses the condition `vision-camera-plugin-inatvision-source` instead of `source`
 - Breaking: frames are predicted with `model.predict(frame, options)` instead of `inatVision(frame, options)`. `modelPath`, `taxonomyPath` and `geomodelPath` are options of the model, no longer of every frame. See MIGRATION.md

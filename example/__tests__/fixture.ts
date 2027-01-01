@@ -20,6 +20,9 @@ export const EXPECTED_TAXON_ID = 6930;
  */
 export async function stageFixture(name = 'fixture.jpg'): Promise<string> {
   const source = Image.resolveAssetSource(require('./fixtures/fixture.jpg'));
+  if (source == null) {
+    throw new Error('Could not resolve the fixture image');
+  }
   const fromUrl = source.uri.replace('fixture.jpg', name);
   const toFile = `${CachesDirectoryPath}/harness-${name.replace('/', '-')}`;
   const { statusCode } = await downloadFile({
